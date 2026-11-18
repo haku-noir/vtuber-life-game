@@ -1,0 +1,60 @@
+{
+  "schema": "vtl-params-1",
+  "area": "core",
+  "entries": {
+    "run.periodMonths": {
+      "value": 180,
+      "from": "P-17a 観察期間（最初の公開から180暦月）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "speed.msPerMonthAt1x": {
+      "value": 20000,
+      "from": "P-17a 自動送り（平均約20秒／月相当）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "speed.multipliers": {
+      "value": [0.5, 1, 2, 4],
+      "from": "P-17a 自動送り（0.5・1・2・4倍）、仕様2.2",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "session.maxTickMs": {
+      "value": 250,
+      "from": "ARCHITECTURE D7（離席分を追いつかない1回の上限）",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "choices.maxMajorPerMonth": {
+      "value": 1,
+      "from": "仕様7.3（同じ暦月の重大選択を1件程度に抑える）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "limits.weeks": {
+      "value": 800,
+      "from": "ARCHITECTURE D10・D11（読込みの検査の上限。180暦月の週は最大783）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "limits.events": {
+      "value": 20000,
+      "from": "ARCHITECTURE D10・D11（読込みの検査の上限）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "limits.releases": {
+      "value": 5000,
+      "from": "ARCHITECTURE D10・D11（読込みの検査の上限）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "limits.textLength": {
+      "value": 400,
+      "from": "ARCHITECTURE D10・D11（読込みの検査の上限）",
+      "class": "ゲーム設定",
+      "provisional": false
+    }
+  }
+}

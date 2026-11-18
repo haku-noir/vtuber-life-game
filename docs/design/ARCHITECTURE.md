@@ -46,6 +46,7 @@ v0.1.0（利用者が2026-11-18に決めた範囲: 仕様21.2の段階A、21.3�
 | `docs/design/ARCHITECTURE.md` | 核 | この文書 |
 | `docs/design/<領域>.md` | 各領域 | 領域の設計（PERSON.md、ACTIVITY.md、LIFE.md、UI.md） |
 | `README.md` | 核 | 画面の領域は「遊び方」の節だけを書き足す |
+| `package.json` | 核 | `"type": "module"` の印だけ（依存は書かない） |
 
 - 領域どうしは互いのファイルを import しない。必要な情報は核の器（D3）か、期間の受け渡し欄（D2）を通す。核の器や受け渡し欄に足すものが要るときは、領域は自分で核を直さず、メモに書いて統括に伝える。
 - 重大選択は、その効果が変える状態の持ち主が登録する（配信開始は活動、上京・仕事・休止・卒業は生活）。
@@ -252,7 +253,7 @@ v0.1.0（利用者が2026-11-18に決めた範囲: 仕様21.2の段階A、21.3�
 
 | 操作（`src/api.js`） | 内容と仕様の論理操作（18.2） |
 |---|---|
-| `PARAM_FILES` | 読み込む調整値のファイル名の一覧 |
+| `PARAM_FILES` | 計算用の調整値のファイル名（core、person、activity、life）。画面の `ui.json` は画面が自分で読み、計算には渡さない |
 | `seedsFromMaster(n)` | 元の値から3つのシード |
 | `quickStart({ params, seeds })` | QS1の開始設定 `{ seeds, person, runSetup, provenance }`（人物の `setup.quickStart`）。quickStart |
 | `describeSetup({ params, setup })` | 確認カード・人物ダイジェスト用の表示（人物の `setup.describe`） |
@@ -312,7 +313,7 @@ v0.1.0（利用者が2026-11-18に決めた範囲: 仕様21.2の段階A、21.3�
 | 検討した他の案 | ATごとに複数の領域が試験を書く案: 同じATの合否の判断が分かれる。通し試験を各領域が書く案: 全領域がそろうまで通らず、誰の作業かが曖昧になる（核の統合の作業にまとめる）。 |
 | 決めた人・日付 | Claude（vtl-core）、2026-11-18。AGENTS.md、仕様21.2、22章、v0.1.0の範囲（利用者、2026-11-18）に基づく。 |
 
-共通の補助（核が作る）: `loadParams()`（`params/*.json` を読む）、`makeGame({ seed, areas, setup })`（実際の領域か、試験用の仮の領域で作る）、`runToEnd(game, answer)`（回答の決まりを渡して最後まで進める）、`stateHash(state)`、`withPeriodSlot(ctx, 欄, 値)`（D2の受け渡し欄に値を入れる）。
+共通の補助（核が作る）: `loadParams()`（`params/*.json` を読む）、`makeGame({ seed, areas, setup })`（実際の領域か、試験用の仮の領域で作る）、`runToEnd(game, answer)`（回答の決まりを渡して最後まで進める）、`stateHash(state)`、`withPeriodSlot(ctx, 欄, 値)`（D2の受け渡し欄に値を入れる）。`makeGame`・`runToEnd`・`withPeriodSlot` は境界の進行を作るwork 2で足す。
 
 v0.1.0のATの割り当て:
 

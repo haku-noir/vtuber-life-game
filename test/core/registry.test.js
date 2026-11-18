@@ -1,0 +1,110 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { AREAS } from '../../src/areas.js';
+import { AREA_IDS, PHASES, buildRegistry, createRegistry } from '../../src/core/registry.js';
+
+const noop = () => {};
+
+test('core: 領域の入口は person・activity・life の順で、空のまま登録できる', () => {
+  assert.deepEqual(AREAS.map((a) => a.id), AREA_IDS);
+  for (const area of AREAS) {
+    assert.equal(typeof area.version, 'string');
+    assert.equal(typeof area.register, 'function');
+  }
+  const tables = buildRegistry(AREAS).finalize();
+  assert.deepEqual(tables.areas.map((a) => a.id), AREA_IDS);
+  for (const phase of PHASES) assert.ok(Array.isArray(tables.steps[phase]));
+});
+
+function area(id, register) {
+  return { id, version: 't1', register };
+}
+
+test('core: 段階の番号は領域の帯の中だけで、同じ番号は拒む（D2）', () => {
+  const ok = createRegistry();
+  ok.addArea(area('life', (reg) => {
+    reg.processor({ id: 'timeBudget', phase: 'period', order: 10, run: noop });
+    reg.processor({ id: 'progress', phase: 'period', order: 30, run: noop });
+    reg.planner({ id: 'income', order: 10, run: noop });
+    reg.eventSource({ id: 'lifeEvents', order: 20, run: noop });
+  }));
+  ok.addArea(area('activity', (reg) => {
+    reg.processor({ id: 'progress', phase: 'period', order: 20, run: noop });
+    reg.planner({ id: 'reserve', order: 30, run: noop });
+    reg.processor({ id: 'weekly', phase: 'weekClose', order: 10, run: noop });
+  }));
+  ok.core().processor({ id: 'finalizeWeek', phase: 'weekClose', order: 90, run: noop });
+  const tables = ok.finalize();
+  assert.deepEqual(tables.steps.period.map((s) => `${s.area}.${s.id}`), ['life.timeBudget', 'activity.progress', 'life.progress']);
+  assert.deepEqual(tables.steps.monthOpen.map((s) => s.order), [10, 30]);
+  assert.deepEqual(tables.steps.weekClose.map((s) => s.area), ['activity', 'core']);
+  assert.throws(() => ok.addArea(area('extra', noop)), /finalized/);
+
+  const outside = [
+    ['activity', (reg) => reg.processor({ id: 'p', phase: 'period', order: 10, run: noop })],
+    ['life', (reg) => reg.processor({ id: 'p', phase: 'period', order: 20, run: noop })],
+    ['person', (reg) => reg.planner({ id: 'p', order: 10, run: noop })],
+    ['life', (reg) => reg.processor({ id: 'p', phase: 'achievements', order: 1, run: noop })],
+    ['life', (reg) => reg.processor({ id: 'p', phase: 'nope', order: 10, run: noop })],
+    ['life', (reg) => reg.processor({ id: 'p', phase: 'period', order: 10.5, run: noop })],
+  ];
+  for (const [id, register] of outside) {
+    assert.throws(() => createRegistry().addArea(area(id, register)), Error, id);
+  }
+  const dup = createRegistry();
+  assert.throws(() => dup.addArea(area('life', (reg) => {
+    reg.processor({ id: 'a', phase: 'period', order: 11, run: noop });
+    reg.processor({ id: 'b', phase: 'period', order: 11, run: noop });
+  })), /already used/);
+});
+
+test('core: 持ち主の決まった差込口と、名前の決まり', () => {
+  assert.throws(() => createRegistry().addArea(area('life', (reg) => reg.setup({ quickStart: noop, describe: noop }))), /only the person/);
+  assert.throws(() => createRegistry().addArea(area('activity', (reg) => reg.epilogue({ build: noop }))), /only the life/);
+  assert.throws(() => createRegistry().addArea(area('life', (reg) => reg.view({ name: 'activity.works', build: noop }))), /view name/);
+  assert.throws(() => createRegistry().addArea(area('life', (reg) => reg.text({ prefix: 'activity.', render: noop }))), /text prefix/);
+  assert.throws(() => createRegistry().addArea(area('life', (reg) => reg.slice({ init: noop }))), /validate/);
+  const r = createRegistry();
+  r.addArea(area('person', (reg) => {
+    reg.setup({ quickStart: noop, describe: noop });
+    reg.slice({ init: noop, validate: noop });
+    reg.view({ name: 'person.profile', build: noop });
+    reg.text({ prefix: 'person.', render: noop });
+  }));
+  const t = r.finalize();
+  assert.equal(t.setup.area, 'person');
+  assert.ok(t.views.has('person.profile'));
+  assert.throws(() => createRegistry().addArea({ id: 'core', version: '1', register: noop }), /reserved/);
+  const twice = createRegistry();
+  twice.addArea(area('life', noop));
+  assert.throws(() => twice.addArea(area('life', noop)), /already added/);
+  assert.throws(() => createRegistry().addArea({ id: 'life', version: '', register: noop }), /version/);
+});
+
+test('core: 出来事と重大選択の定義の形を検査する（D6）', () => {
+  const event = {
+    id: 'EV15', version: 1, category: 'daily', track: 'life', trigger: 'monthly', visibility: 'private',
+    textKey: 'life.ev15', eligible: noop, apply: noop,
+  };
+  const r = createRegistry();
+  r.addArea(area('life', (reg) => {
+    reg.eventDef(event);
+    reg.eventDef({ ...event, id: 'move', category: 'major', choice: 'life.moveToTokyo', apply: undefined });
+    reg.choice({ id: 'life.moveToTokyo', version: 1, eligible: noop, build: noop, apply: noop });
+  }));
+  const t = r.finalize();
+  assert.equal(t.eventDefs.get('EV15').area, 'life');
+  assert.equal(t.choices.get('life.moveToTokyo').urgent, false);
+  const bad = [
+    { ...event, category: 'rare' },
+    { ...event, track: 'both' },
+    { ...event, trigger: 'weekly' },
+    { ...event, visibility: 'secret' },
+    { ...event, textKey: 'activity.x' },
+    { ...event, version: 0 },
+    { ...event, apply: undefined },
+    { ...event, category: 'major' },
+  ];
+  for (const spec of bad) assert.throws(() => createRegistry().addArea(area('life', (reg) => reg.eventDef(spec))), Error);
+  assert.throws(() => createRegistry().addArea(area('life', (reg) => reg.choice({ id: 'c', version: 1, eligible: noop, build: noop }))), /apply/);
+});
