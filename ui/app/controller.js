@@ -13,6 +13,7 @@
 import { END_REASON, LOAD_REASON, REASON, SAVE_FAILED, speedLabel } from './labels.js';
 import { applySetting } from './settings.js';
 import { exportFileName } from './format.js';
+import { buildGraphModel, isMarkerEvent, lastIndexOf, spanFor, toMarker } from './graph-model.js';
 
 const SCREENS_WITH_GAME = new Set(['card', 'digest', 'observe', 'epilogue', 'result']);
 
@@ -36,6 +37,8 @@ export function createController({ api, params, ui, store, settings, persistSett
   let lastFrame = null;
   let dirty = false;
   let saving = { pending: null, queued: false };
+  // 週グラフの見え方（UI D4）。追従と「最新へ」は停止の理由を変えない（AT24）。
+  let graph = { range: settings.graphRange, following: true, end: null, axis: null };
 
   // ---------------- 知らせ ----------------
 
@@ -114,6 +117,8 @@ export function createController({ api, params, ui, store, settings, persistSett
       policy: tryView('activity.policy'),
       load: tryView('activity.load'),
       lifeStatus: tryView('life.status'),
+      skillNotes: tryView('activity.skillNotes'),
+      markers: view('events', {}).filter(isMarkerEvent).map(toMarker).reverse(),
       version: 0,
     };
     const w = view('weeks');
@@ -122,6 +127,7 @@ export function createController({ api, params, ui, store, settings, persistSett
       obs.events[track] = view('events', { track, limit: pageSize() }).slice();
       obs.eventsEnd[track] = obs.events[track].length < pageSize();
     }
+    graph = { range: current.graphRange, following: true, end: null, axis: null };
   }
 
   function refreshAfter(results) {
@@ -137,11 +143,13 @@ export function createController({ api, params, ui, store, settings, persistSett
     obs.currentWeek = view('currentWeek');
     if (weekClosed || results.some((r) => r.status !== 'RUNNING')) {
       const last = obs.weeks.length ? obs.weeks[obs.weeks.length - 1].weekIndex : 0;
-      const rows = view('weeks', { fromIndex: last + 1 }).rows;
-      if (rows.length) obs.weeks = obs.weeks.concat(rows);
+      const fresh = view('weeks', { fromIndex: last + 1 });
+      if (fresh.rows.length) obs.weeks = obs.weeks.concat(fresh.rows);
       obs.skills = view('skills');
       obs.load = tryView('activity.load');
       obs.lifeStatus = tryView('life.status');
+      obs.skillNotes = tryView('activity.skillNotes');
+      obs.weeksInfo = { ...obs.weeksInfo, closedDate: fresh.closedDate };
     }
     if (monthClosed) {
       obs.money = view('money');
@@ -153,6 +161,8 @@ export function createController({ api, params, ui, store, settings, persistSett
         const newest = obs.events[track][0];
         const added = view('events', newest ? { track, afterId: newest.id } : { track, limit: pageSize() });
         if (added.length) obs.events[track] = added.concat(obs.events[track]);
+        const known = new Set(obs.markers.map((m) => m.id));
+        for (const e of added.slice().reverse()) if (isMarkerEvent(e) && !known.has(e.id)) obs.markers.push(toMarker(e));
       }
     }
     obs.version += 1;
@@ -262,7 +272,10 @@ export function createController({ api, params, ui, store, settings, persistSett
       epilogue: view('epilogue'),
       meta: view('meta'),
       weeks: view('weeks').rows,
+      closedDate: view('weeks').closedDate,
+      markers: view('events', {}).filter(isMarkerEvent).map(toMarker).reverse(),
       skills: view('skills'),
+      skillNotes: tryView('activity.skillNotes'),
     });
     announce('結果');
   }
@@ -590,7 +603,8 @@ export function createController({ api, params, ui, store, settings, persistSett
           list.push('collapseChoice');
         } else {
           if (screen.choice) list.push('expandChoice');
-          list.push('togglePause', 'setSpeed', 'askEnd', 'toggleProfile', 'loadOlderEvents', 'exportSave', 'openSettings');
+          list.push('togglePause', 'setSpeed', 'graphRange', 'graphScroll', 'askEnd', 'toggleProfile', 'loadOlderEvents', 'exportSave', 'openSettings');
+          if (!graph.following) list.push('graphLatest');
         }
         break;
       case 'epilogue':
@@ -748,10 +762,52 @@ export function createController({ api, params, ui, store, settings, persistSett
       case 'dismissBanner':
         screen = { ...screen, banner: null };
         break;
+      case 'graphRange':
+        if (!ui.graph.ranges.includes(payload)) return;
+        graph = { ...graph, range: payload, axis: null };
+        current = applySetting(current, 'graphRange', payload, ui);
+        persistSettings(current);
+        break;
+      case 'graphScroll':
+        scrollGraph(payload);
+        break;
+      case 'graphLatest':
+        graph = { ...graph, following: true, end: null, axis: null };
+        break;
       default:
         return;
     }
     emit();
+  }
+
+  // 過去へ（負）・新しい方へ（正）週の数だけ動かす。最後の週まで戻れば追従に戻る。停止の理由は変えない（AT24）。
+  function scrollGraph(delta) {
+    if (!obs || !Number.isInteger(delta) || delta === 0) return;
+    const lastIndex = lastIndexOf(obs.weeks, obs.currentWeek);
+    if (graph.range === 'all') return;
+    const span = spanFor(graph.range, lastIndex);
+    const base = graph.following || graph.end === null ? lastIndex : graph.end;
+    const next = base + delta;
+    if (next >= lastIndex) graph = { ...graph, following: true, end: null, axis: null };
+    else graph = { ...graph, following: false, end: Math.max(Math.min(lastIndex, span), next), axis: null };
+  }
+
+  // 観察の画面の週グラフの形。目盛りの上端を覚えて、追従中は下げない（UI D4）。
+  function graphModel() {
+    if (!obs) return null;
+    const m = buildGraphModel({
+      weeks: obs.weeks,
+      current: obs.currentWeek,
+      markers: obs.markers,
+      range: graph.range,
+      following: graph.following,
+      end: graph.end,
+      axis: graph.axis,
+      closedDate: obs.weeksInfo.closedDate,
+      niceSteps: ui.graph.niceSteps,
+    });
+    graph = { ...graph, axis: m.axis, end: graph.following ? null : m.endIdx };
+    return m;
   }
 
   // ---------------- 公開 ----------------
@@ -823,6 +879,10 @@ export function createController({ api, params, ui, store, settings, persistSett
     endReasonText(reason) {
       return END_REASON[reason] ?? '';
     },
+    get graph() {
+      return graph;
+    },
+    graphModel,
     hasView: has,
     tryView,
   };

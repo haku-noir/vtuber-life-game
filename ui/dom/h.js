@@ -47,8 +47,11 @@ export function textBlock(value, depth = 0) {
   if (Array.isArray(value)) {
     if (value.length === 0) return null;
     if (value.every((x) => typeof x === 'string' || typeof x === 'number')) return h('ul', { class: 'lines' }, value.map((x) => h('li', null, String(x))));
-    if (value.every((x) => x && typeof x === 'object' && 'label' in x && 'value' in x)) {
-      return h('dl', { class: 'pairs' }, value.map((x) => [h('dt', null, String(x.label)), h('dd', null, x.value === null ? '—' : String(x.value))]));
+    if (value.every((x) => x && typeof x === 'object' && 'label' in x && ('value' in x || 'text' in x))) {
+      return h('dl', { class: 'pairs' }, value.map((x) => {
+        const v = 'text' in x ? x.text : x.value;
+        return [h('dt', null, String(x.label)), h('dd', null, v === null || v === undefined ? '—' : String(v))];
+      }));
     }
     return h('div', null, value.map((x) => textBlock(x, depth + 1)));
   }

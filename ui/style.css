@@ -20,6 +20,15 @@
   --bar: #2f6db5;
   --bar-bg: #dedbd4;
   --debut: #1d1d1f;
+  --series-s: #1f5fa8;
+  --series-c: #b4470e;
+  --series-g: #2c8a7a;
+  --grid: #e3e0d9;
+  --axis: #8a877f;
+  --marker-v: #6a3fb0;
+  --marker-life: #2f7d3a;
+  --radar-now: #1f5fa8;
+  --radar-debut: #55555c;
   --radius: 10px;
   color-scheme: light;
 }
@@ -44,6 +53,15 @@
     --bar: #7fb2f0;
     --bar-bg: #3a3a41;
     --debut: #ececef;
+    --series-s: #7fb2f0;
+    --series-c: #ffa36c;
+    --series-g: #5cc7b4;
+    --grid: #33333a;
+    --axis: #8d8d96;
+    --marker-v: #c3a6ff;
+    --marker-life: #8fd59a;
+    --radar-now: #7fb2f0;
+    --radar-debut: #b4b4bc;
     color-scheme: dark;
   }
 }
@@ -175,12 +193,75 @@ li.event time { color: var(--muted); font-size: 0.875rem; white-space: nowrap; }
 .new-pill { position: sticky; top: 0; z-index: 1; margin-bottom: 0.5rem; background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 .more { margin-top: 0.5rem; }
 
-.skill-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
-.skill-bars li { display: grid; grid-template-columns: 9rem 1fr; gap: 0.5rem; align-items: center; }
-.skill-bars .axis { font-size: 0.875rem; }
-.skill-bars .bar { position: relative; height: 0.75rem; background: var(--bar-bg); border-radius: 999px; overflow: visible; }
-.skill-bars .fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--bar); border-radius: 999px; }
-.skill-bars .debut-mark { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--debut); }
+/* 週グラフ（UI D4）: 系列を線の種類・棒・印の形でも分ける */
+.graph-toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
+.graph-toolbar .ranges, .graph-toolbar .nav { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
+.range.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.graph-legend { display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; align-items: center; margin-bottom: 0.25rem; }
+.legend-item { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.6rem; font-size: 0.875rem; }
+.legend-item.off { opacity: 0.55; text-decoration: line-through; }
+.graph-axes { display: flex; justify-content: space-between; gap: 0.5rem; color: var(--muted); font-size: 0.875rem; flex-wrap: wrap; }
+.graph-plot { position: relative; width: 100%; overflow: hidden; border-radius: 6px; }
+.graph-plot svg { display: block; }
+.graph-plot text { font-size: 14px; fill: var(--muted); }
+.graph-plot .tick-left { text-anchor: end; }
+.graph-plot .tick-right { text-anchor: start; }
+.graph-plot .x-label { text-anchor: middle; }
+.graph-plot .partial-label { fill: var(--text); font-weight: 700; }
+.grid-line { stroke: var(--grid); stroke-width: 1; }
+.axis-base { stroke: var(--axis); stroke-width: 1; }
+.line-s { fill: none; stroke: var(--series-s); stroke-width: 2.5; stroke-linejoin: round; }
+.line-c { fill: none; stroke: var(--series-c); stroke-width: 2; stroke-dasharray: 6 4; }
+.dot-s { fill: var(--series-s); }
+.dot-c { fill: var(--series-c); }
+.dot-s.partial, .dot-c.partial { fill: var(--surface); stroke-width: 2; }
+.dot-s.partial { stroke: var(--series-s); }
+.dot-c.partial { stroke: var(--series-c); }
+.bar-g { fill: var(--series-g); fill-opacity: 0.45; }
+.bar-g.partial { fill-opacity: 1; stroke: var(--series-g); stroke-dasharray: 3 2; }
+.hatch-bg { fill: var(--surface); }
+.hatch-line { stroke: var(--series-g); stroke-width: 2; }
+.peak { fill: var(--surface); stroke: var(--series-c); stroke-width: 2; }
+.end-line { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.graph-plot .end-text { fill: var(--text); }
+.cursor-line { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 2 3; }
+.capture { fill: transparent; cursor: grab; }
+.marker { cursor: pointer; }
+.marker-v path, .marker-v rect { fill: var(--marker-v); }
+.marker-life circle, .marker-life rect { fill: var(--marker-life); }
+.marker.on path, .marker.on rect, .marker.on circle { stroke: var(--focus); stroke-width: 2; }
+.graph-plot .marker-count { font-size: 12px; fill: var(--text); }
+.graph-info { margin-top: 0.5rem; padding: 0.5rem 0.75rem; background: var(--surface-2); border-radius: var(--radius); }
+.graph-info h3 { margin-top: 0; }
+dl.pairs.compact { grid-template-columns: repeat(auto-fill, minmax(9rem, max-content) minmax(5rem, 1fr)); }
+.attribution { margin-top: 0.25rem; }
+.graph-table { overflow-x: auto; }
+.graph-table table { border-collapse: collapse; font-size: 0.875rem; width: 100%; margin-top: 0.5rem; }
+.graph-table th, .graph-table td { border-bottom: 1px solid var(--grid); padding: 0.2rem 0.4rem; text-align: right; white-space: nowrap; }
+.graph-table th[scope="row"], .graph-table caption { text-align: left; }
+
+/* 能力レーダー（UI D5） */
+.radar { margin: 0; display: grid; justify-items: center; }
+.radar svg { display: block; max-width: 100%; height: auto; cursor: pointer; }
+.radar .ring { fill: none; stroke: var(--grid); stroke-width: 1; }
+.radar .ring.outer { stroke: var(--axis); }
+.radar .spoke { stroke: var(--grid); stroke-width: 1; }
+.radar .shape-now { fill: var(--radar-now); fill-opacity: 0.25; stroke: var(--radar-now); stroke-width: 2.5; }
+.radar .shape-debut { fill: none; stroke: var(--radar-debut); stroke-width: 2; stroke-dasharray: 5 4; }
+.radar .radar-label { font-size: 14px; fill: var(--text); }
+.radar figcaption { text-align: center; }
+.radar-details { justify-self: stretch; }
+.radar-table { border-collapse: collapse; font-size: 0.875rem; width: 100%; }
+.radar-table th, .radar-table td { border-bottom: 1px solid var(--grid); padding: 0.2rem 0.4rem; text-align: left; vertical-align: top; }
+
+/* 狭い画面のタブ（UI D3） */
+.obs-tabs { grid-column: 1 / -1; display: flex; gap: 0.25rem; border-bottom: 1px solid var(--border); }
+.obs-tabs [role="tab"] { border-radius: var(--radius) var(--radius) 0 0; border-bottom: 0; flex: 1 1 0; }
+.obs-tabs [role="tab"][aria-selected="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 700; }
+
+/* 確認カードの項目と値（2列。狭い画面では縦に寄せる） */
+.card-sub { font-size: 1rem; margin: 0.75rem 0 0.25rem; color: var(--muted); }
+dl.card-pairs { grid-template-columns: 6.5rem 1fr; }
 
 /* 選択の対話 */
 .choice-backdrop, .backdrop {
@@ -228,9 +309,12 @@ pre { white-space: pre-wrap; font-size: 0.875rem; }
 
 @media (max-width: 480px) {
   .screen { padding: 12px; }
-  .skill-bars li { grid-template-columns: 7rem 1fr; }
   dl.pairs { grid-template-columns: 1fr; gap: 0; }
   dl.pairs dd { margin-bottom: 0.25rem; }
+  .graph-toolbar button { padding: 0.4rem 0.5rem; }
+  .legend-item { padding: 0.2rem 0.45rem; }
+  dl.pairs.card-pairs { grid-template-columns: 5.5rem 1fr; gap: 0.15rem 0.75rem; }
+  dl.pairs.card-pairs dd { margin-bottom: 0; }
 }
 
 /* 動き軽減（UI D13）: 端末の設定に従うか、設定で選ぶ */

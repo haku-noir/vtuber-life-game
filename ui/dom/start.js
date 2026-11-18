@@ -2,7 +2,25 @@
 // 人物の引き直し・ランダム変更・ロック・編集の操作は置かない（AT92、AT127）。
 
 import { h, button, fill, textBlock } from './h.js';
-import { skillBars } from './parts.js';
+import { createRadar } from './radar.js';
+
+const isPairs = (list) => Array.isArray(list) && list.length > 0 && list.every((x) => x && typeof x === 'object' && typeof x.label === 'string');
+
+// 項目と値を2列に並べる（狭い画面では値を項目の下に寄せる）。
+function pairList(list) {
+  return h('dl', { class: 'pairs card-pairs' }, list.map((x) => [h('dt', null, x.label), h('dd', null, String(x.text ?? x.value ?? ''))]));
+}
+
+function cardBody(card) {
+  if (!card || typeof card !== 'object') return null;
+  if (isPairs(card.person) || isPairs(card.v)) {
+    return h('div', { class: 'card-body' },
+      isPairs(card.person) ? h('section', { 'aria-label': 'この人' }, h('h2', { class: 'card-sub' }, 'この人'), pairList(card.person)) : null,
+      isPairs(card.v) ? h('section', { 'aria-label': 'V' }, h('h2', { class: 'card-sub' }, 'Vとして'), pairList(card.v)) : null,
+      typeof card.method === 'string' ? h('p', { class: 'note' }, card.method) : null);
+  }
+  return textBlock({ ...card, title: undefined });
+}
 
 export function createCard(ctrl) {
   const el = h('main', { class: 'screen card-screen' });
@@ -10,7 +28,7 @@ export function createCard(ctrl) {
     const s = ctrl.screen;
     const card = s.card;
     const title = card && typeof card.title === 'string' ? card.title : 'この人の人生が始まります';
-    const body = card && typeof card === 'object' ? { ...card, title: undefined } : null;
+    const body = cardBody(card);
     fill(el,
       h('section', {
         class: `start-card${s.held ? ' held' : ''}`,
@@ -20,7 +38,7 @@ export function createCard(ctrl) {
         },
       },
       h('h1', { id: 'card-title' }, title),
-      body ? textBlock(body) : null,
+      body,
       s.traits && s.traits.length ? h('ul', { class: 'traits' }, s.traits.map((t) => h('li', null, String(t)))) : null,
       s.held
         ? h('div', { class: 'card-actions' }, button('このまま始める', () => ctrl.dispatch('startAsIs'), { class: 'primary', dataset: { focusKey: 'startAsIs' } }))
@@ -34,12 +52,12 @@ export function createCard(ctrl) {
   return { el, update: render };
 }
 
-export function createDigest(ctrl) {
+export function createDigest(ctrl, env) {
   const el = h('main', { class: 'screen digest-screen' });
   function render() {
     const s = ctrl.screen;
     const scene = s.scenes[s.index];
-    const age = scene && Number.isInteger(scene.age) ? `${scene.age}歳` : null;
+    const age = scene && typeof scene.ageText === 'string' ? scene.ageText : scene && Number.isInteger(scene.age) ? `${scene.age}歳` : null;
     const text = scene && typeof scene === 'object' ? (scene.text ?? scene.lines ?? null) : scene;
     fill(el,
       h('section', { class: 'digest', 'aria-labelledby': 'digest-title' },
@@ -61,10 +79,19 @@ export function createDigest(ctrl) {
           },
         },
         h('summary', null, 'はじめの能力'),
-        s.radarOpen && s.skills ? skillBars(s.skills, { debutOnly: true }) : null),
+        s.radarOpen && s.skills ? radarHost : null),
       ),
     );
+    if (s.radarOpen && s.skills) {
+      if (!radar) {
+        radar = createRadar({ skills: s.skills, debutOnly: true, ui: env.ui });
+        radarHost.append(radar.el);
+      }
+      radar.update();
+    }
   }
+  const radarHost = h('div');
+  let radar = null;
   render();
   return { el, update: render };
 }

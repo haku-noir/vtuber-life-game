@@ -1,9 +1,12 @@
-// 観察の画面（UI D3、D7、D8、D10）。見出しと操作、月内進捗、週の記録、横の欄、二つの生活の一覧、選択の対話。
-// 画面を作り直さずに部分ごとに更新し、一覧の読んでいる位置とフォーカスを保つ。
+// 観察の画面（UI D3、D4、D5、D7、D8、D10）。見出しと操作、月内進捗、週グラフ、横の欄（能力・暮らし）、
+// 二つの生活の一覧、選択の対話。画面を作り直さずに部分ごとに更新し、一覧の読んでいる位置とフォーカスを保つ。
+// 狭い画面（layout.wideMinPx 未満）では、週グラフの下を「出来事」「能力」「暮らし」のタブに分ける。
 
 import { h, button, clear, fill, textBlock } from './h.js';
-import { eventItem, skillBars, supportBlock } from './parts.js';
-import { formatElapsed, formatInt, formatPeople, formatYen, formatYmJa, formatMonthDay } from '../app/format.js';
+import { eventItem, supportBlock } from './parts.js';
+import { createGraph } from './graph.js';
+import { createRadar } from './radar.js';
+import { formatElapsed, formatYen, formatYmJa, formatMonthDay } from '../app/format.js';
 import { FORMAT, LIVE_MODE, PERSONA_STATUS, speedLabel } from '../app/labels.js';
 
 const TRACKS = [
@@ -11,7 +14,14 @@ const TRACKS = [
   ['life', '中の人としての出来事'],
 ];
 
+const TABS = [
+  ['events', '出来事'],
+  ['skills', '能力'],
+  ['life', '暮らし'],
+];
+
 export function createObserve(ctrl, env) {
+  const ui = env.ui;
   const headLine = h('p', { class: 'head-date' });
   const headPersona = h('p', { class: 'head-persona' });
   const reasonPill = h('p', { class: 'reason', role: 'status' });
@@ -20,8 +30,14 @@ export function createObserve(ctrl, env) {
   const progress = h('progress', { max: '1', value: '0', 'aria-label': '今月の進み' });
   const progressLabel = h('span', { class: 'progress-label' }, '今月の進み');
   const banner = h('div', { class: 'banner', role: 'status' });
-  const weekBox = h('div', { class: 'week-now' });
+  const graph = createGraph({
+    ctrl,
+    ui,
+    getModel: () => ctrl.graphModel(),
+    markersFor: (weekIndex) => (ctrl.obs ? ctrl.obs.markers.filter((m) => m.weekIndex === weekIndex) : []),
+  });
   const sideSkills = h('div');
+  let radar = null;
   const sideLife = h('div');
   const sideLoad = h('div');
   const sideMoney = h('div');
@@ -43,6 +59,55 @@ export function createObserve(ctrl, env) {
     lists[track] = { ol, pill, more, empty, ids: new Set(), section: h('section', { class: `lives-list lives-${track}`, 'aria-labelledby': `lives-${track}` }, h('h2', { id: `lives-${track}` }, title), pill, empty, ol, more) };
   }
 
+  // 狭い画面のタブ（UI D3）。広い画面ではタブを隠し、全部の欄を出す。
+  const panels = {
+    skills: h('section', { class: 'tab-panel', id: 'panel-skills', 'aria-labelledby': 'side-skills' }, h('h2', { id: 'side-skills' }, '能力'), sideSkills),
+    life: h('section', { class: 'tab-panel', id: 'panel-life', 'aria-labelledby': 'side-life' }, h('h2', { id: 'side-life' }, '今の暮らし'), sideLife, sideLoad, sideMoney),
+    events: h('div', { class: 'obs-lives tab-panel', id: 'panel-events' }, TRACKS.map(([track]) => lists[track].section)),
+  };
+  let activeTab = 'events';
+  const tabButtons = {};
+  const tablist = h('div', { class: 'obs-tabs', role: 'tablist', 'aria-label': '観察の欄' });
+  for (const [key, label] of TABS) {
+    tabButtons[key] = h('button', {
+      type: 'button',
+      role: 'tab',
+      id: `tab-${key}`,
+      'aria-controls': `panel-${key}`,
+      dataset: { focusKey: `tab-${key}` },
+      onclick: () => selectTab(key),
+      onkeydown: (event) => {
+        const k = TABS.findIndex(([x]) => x === key);
+        const next = event.key === 'ArrowRight' ? TABS[(k + 1) % TABS.length] : event.key === 'ArrowLeft' ? TABS[(k + TABS.length - 1) % TABS.length] : null;
+        if (next) {
+          event.preventDefault();
+          selectTab(next[0]);
+          tabButtons[next[0]].focus();
+        }
+      },
+    }, label);
+    tablist.append(tabButtons[key]);
+  }
+  const wideQuery = typeof window.matchMedia === 'function' ? window.matchMedia(`(min-width: ${ui.layout.wideMinPx}px)`) : null;
+  function applyTabs() {
+    const wide = wideQuery ? wideQuery.matches : true;
+    tablist.hidden = wide;
+    for (const [key] of TABS) {
+      const on = key === activeTab;
+      tabButtons[key].setAttribute('aria-selected', on ? 'true' : 'false');
+      tabButtons[key].tabIndex = on ? 0 : -1;
+      panels[key].hidden = !wide && !on;
+      if (wide) panels[key].removeAttribute('role');
+      else panels[key].setAttribute('role', 'tabpanel');
+    }
+  }
+  function selectTab(key) {
+    activeTab = key;
+    applyTabs();
+    if (key === 'skills' && radar) radar.update();
+  }
+  if (wideQuery) wideQuery.addEventListener('change', applyTabs);
+
   const el = h('main', { class: 'screen observe' },
     h('header', { class: 'obs-head' }, headLine, headPersona, reasonPill),
     h('div', { class: 'obs-controls' },
@@ -57,15 +122,15 @@ export function createObserve(ctrl, env) {
     banner,
     profile,
     choiceHost,
-    h('section', { class: 'obs-graph', 'aria-labelledby': 'obs-graph-title' }, h('h2', { id: 'obs-graph-title' }, '今週の記録'), weekBox),
-    h('aside', { class: 'obs-side' },
-      h('section', { 'aria-labelledby': 'side-skills' }, h('h2', { id: 'side-skills' }, '能力'), sideSkills),
-      h('section', { 'aria-labelledby': 'side-life' }, h('h2', { id: 'side-life' }, '今の暮らし'), sideLife, sideLoad, sideMoney)),
-    h('div', { class: 'obs-lives' }, TRACKS.map(([track]) => lists[track].section)),
+    h('section', { class: 'obs-graph', 'aria-labelledby': 'obs-graph-title' }, h('h2', { id: 'obs-graph-title' }, '週の記録'), graph.el),
+    tablist,
+    h('aside', { class: 'obs-side' }, panels.skills, panels.life),
+    panels.events,
   );
 
   let lastSpeedKey = '';
   let lastObsVersion = -1;
+  let lastGraphKey = '';
   let lastChoiceKey = '';
 
   function renderSpeeds(info) {
@@ -88,27 +153,25 @@ export function createObserve(ctrl, env) {
     const policy = obs.policy;
     const formatName = (policy && typeof policy.formatLabel === 'string' && policy.formatLabel) || FORMAT[p.format] || p.format;
     const liveName = (policy && typeof policy.liveModeLabel === 'string' && policy.liveModeLabel) || LIVE_MODE[p.liveMode] || p.liveMode;
-    const affiliation = obs.profile && typeof obs.profile.affiliationLabel === 'string' ? obs.profile.affiliationLabel : null;
+    const aff = obs.profile ? obs.profile.affiliation : null;
+    const affiliation = aff && typeof aff.label === 'string' ? aff.label : null;
     headPersona.textContent = [p.label, affiliation, formatName, liveName, PERSONA_STATUS[p.status] ?? p.status].filter(Boolean).join('・');
   }
 
-  function renderWeek(obs) {
-    const last = obs.weeks.length ? obs.weeks[obs.weeks.length - 1] : null;
-    const cur = obs.currentWeek;
-    const row = (label, value) => [h('dt', null, label), h('dd', null, value)];
-    fill(weekBox,
-      h('dl', { class: 'pairs' },
-        row('登録者', formatPeople(obs.header.subscribers)),
-        row('今週の新規登録（途中）', cur ? formatPeople(cur.newSubscribers) : '—'),
-        row('先週の新規登録', last ? formatPeople(last.newSubscribers) : '—'),
-        row('先週の同接', last ? (last.averageConcurrent === null ? '配信なし' : formatPeople(last.averageConcurrent)) : '—'),
-        row('先週の動画の再生', last ? formatInt(last.videoViews) : '—'),
-        row('記録した週', `${obs.weeks.length}週`)),
-    );
+  function renderGraph(obs) {
+    const g = ctrl.graph;
+    const key = `${obs.version}|${g.range}|${g.following}|${g.end}`;
+    if (key === lastGraphKey) return;
+    lastGraphKey = key;
+    graph.update();
   }
 
   function renderSide(obs) {
-    fill(sideSkills, skillBars(obs.skills));
+    if (!radar) {
+      radar = createRadar({ skills: obs.skills, notes: obs.skillNotes, ui });
+      fill(sideSkills, radar.el);
+    }
+    radar.update({ skills: obs.skills, notes: obs.skillNotes });
     const ls = obs.lifeStatus;
     fill(sideLife, ls ? textBlock(ls) : h('p', { class: 'empty' }, '暮らしの様子はまだ表示できません。'));
     fill(sideLoad, obs.load ? h('div', null, h('h3', null, '負荷'), textBlock(obs.load)) : null);
@@ -217,10 +280,10 @@ export function createObserve(ctrl, env) {
     if (obs && obs.version !== lastObsVersion) {
       lastObsVersion = obs.version;
       renderHeader(obs);
-      renderWeek(obs);
       renderSide(obs);
       renderLists(obs);
     }
+    if (obs) renderGraph(obs);
     frame();
   }
 
@@ -240,6 +303,7 @@ export function createObserve(ctrl, env) {
     reasonPill.hidden = text === '';
   }
 
+  applyTabs();
   update();
   return { el, update, frame };
 }

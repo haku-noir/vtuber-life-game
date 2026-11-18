@@ -1,7 +1,9 @@
 // 後日談・観察の終わりの時点、結果、エラーの画面（UI D9、D11）。総合点や勝敗は出さない。
 
 import { h, button, fill } from './h.js';
-import { skillBars } from './parts.js';
+import { createGraph } from './graph.js';
+import { createRadar } from './radar.js';
+import { buildGraphModel } from '../app/graph-model.js';
 import { formatDateJa, formatPeople, formatYmJa } from '../app/format.js';
 import { END_REASON } from '../app/labels.js';
 
@@ -46,8 +48,18 @@ function renderBlock(b) {
   return null;
 }
 
+// 結果（UI D9。15.5）。全期間の週グラフ（追従なし）とレーダーを、振り返りの節と並べる。
 export function createResult(ctrl, env) {
   const el = h('main', { class: 'screen result-screen' });
+  const first = ctrl.screen;
+  const graph = createGraph({
+    ctrl,
+    ui: env.ui,
+    interactive: false,
+    getModel: () => buildGraphModel({ weeks: first.weeks, markers: first.markers, range: 'all', closedDate: first.closedDate, niceSteps: env.ui.graph.niceSteps }),
+    markersFor: (weekIndex) => first.markers.filter((m) => m.weekIndex === weekIndex),
+  });
+  const radar = createRadar({ skills: first.skills, notes: first.skillNotes, ui: env.ui });
   function render() {
     const s = ctrl.screen;
     const sections = s.summary && Array.isArray(s.summary.sections) ? s.summary.sections : [];
@@ -58,12 +70,13 @@ export function createResult(ctrl, env) {
       h('h1', null, '結果'),
       h('p', { class: 'lead' }, `${s.header.persona.label}・${end ? `${formatDateJa(s.header.date)}　${END_REASON[end.reason] ?? ''}` : ''}`),
       h('section', { class: 'result-block', 'aria-labelledby': 'res-weeks' },
-        h('h2', { id: 'res-weeks' }, '週の記録'),
+        h('h2', { id: 'res-weeks' }, '週の記録（全期間）'),
         h('dl', { class: 'pairs' },
           h('dt', null, '記録した週'), h('dd', null, `${s.weeks.length}週`),
-          h('dt', null, '最後の週の登録者'), h('dd', null, lastWeek ? formatPeople(lastWeek.subscribers) : '—'))),
+          h('dt', null, '最後の週の登録者'), h('dd', null, lastWeek ? formatPeople(lastWeek.subscribers) : '—')),
+        graph.el),
       sections.map((sec) => h('section', { class: 'result-block' }, h('h2', null, sec.title), sec.blocks.map(renderBlock))),
-      h('section', { class: 'result-block', 'aria-labelledby': 'res-skills' }, h('h2', { id: 'res-skills' }, '能力'), skillBars(s.skills)),
+      h('section', { class: 'result-block', 'aria-labelledby': 'res-skills' }, h('h2', { id: 'res-skills' }, '能力'), radar.el),
       cards.length ? h('section', { class: 'result-block', 'aria-labelledby': 'res-epilogue' },
         h('h2', { id: 'res-epilogue' }, s.epilogue.kind === 'afterword' ? '後日談' : '観察の終わりの時点'),
         cards.map((c) => (c.text ? h('p', null, c.text) : null))) : null,
@@ -72,6 +85,8 @@ export function createResult(ctrl, env) {
         button('ファイルに書き出す', () => env.exportSave(), { dataset: { focusKey: 'export' } }),
         button('タイトルへ', () => ctrl.dispatch('toTitle'), { dataset: { focusKey: 'toTitle' } })),
     );
+    graph.update();
+    radar.update();
   }
   render();
   return { el, update: render };
