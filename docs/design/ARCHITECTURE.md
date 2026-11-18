@@ -395,7 +395,8 @@ v0.1.0のATの割り当て:
 - AT24の本文が参照する `docs/DECISIONS.md` のAT24-a〜fは、この repo にない（v3の試作の文書）。v0.1.0では、AT24を22.2の本文と2.3・6.3の規則で確かめる。停止の理由の独立、非表示からの自動再開、月内進捗が有効時間だけ進むことは核の停止の制御の試験（`AT24（一部）`）、追従・「最新へ」・閲覧中の位置の保持は画面の試験で確かめる。
 - AT72 だけは、統括の判断（2026-11-18、領域の設計の照合の後）で2つに分けて受け持つ: 基本気質の生成・凍結・ハッシュは人物、休止と仕事の変更の前後で変わらないことは核（統合）。どちらの試験も `AT72（一部）` と名乗る。
 - 範囲外（v0.1.0では試験しない）: AT12、AT13（転生・年代比較、段階C）、AT18（AI画像を持たない）、AT29（初期3D、段階C）、AT37、AT38（名称の確認、第24章。v0.1.0の名前はテストID）、AT40（旧版の保存を読まない、D10）、AT41〜AT71（夢・到達・関連企画・新しい活動、21.6）、AT73、AT74、AT76〜AT86、AT90（RP・公開表現・印象、21.7）、AT95、AT97〜AT100、AT102〜AT104、AT128、AT133（ランダム変更・ロック・たねコード・おまかせ、21.8の3つ目）、AT105〜AT112、AT129、AT132（キャラ設定の文面、21.8の2つ目）、AT113、AT115〜AT117、AT135（段階Dの追加候補）、AT118〜AT125（人生の位置、21.8の4つ目）、AT126（v0.4の保存）、AT134（仕様の文書どうしの照合で、ゲームの試験ではない）、AT146（別年代比較、段階C）。
-- 画面なしの通し試験（核の統合の作業、`test/integration/`）: 固定のseedから、初期の形式が動画で liveMode が off の人物と、配信の人物を探して使う（seedを1から順に調べ、最初に条件に合うもの）。回答の決まりは「いつも最初の選択肢」にしない（全員が休止と上京に進むため）。選択ごとに決まった乱数で選ぶ `answerKeyed` と、いくつかの固定の方針（例: 動画の人生では配信を始めない、活動を終えない）を使う。確かめること: RESULTまで進む、週の数と最後の週の `partial`、動画の人生の同接が全週 `null`、月の台帳が観察した暦月の数だけあり資金が負でない、同じseedと `opLog` で同じ `stateHash`、途中のいくつかの時点で保存・読込みしても最後の `stateHash` が同じ、かかった時間と保存の大きさを出力する。
+- 画面なしの通し試験（核の統合の作業、`test/integration/lives.test.js`、補助 `test/integration/support.js`）: 実際の人物・活動・生活で、QS1の開始設定（`quickStartWith`）から結果まで動かす。人物は開始設定の条件で seed を1から順に調べて選ぶ（動画で liveMode が off の最初の seed、配信の最初の seed、会社員か交代勤務の最初の seed）。回答の決まりは「いつも最初の選択肢」にしない（全員が休止と上京に進むため）。選択ごとに決まった乱数で選ぶ `answerKeyed` と、固定の方針 `videoOnly`（配信を始めず形式を変えない、活動を終えない、休止から戻る）・`keepGoing`（活動を終えない、休止から戻る）・`takeRest`（休養の相談では休む）を使い、書いていない選択は `answerKeyed` に任せる。休止・仕事の変更・低い知名度の人生は、固定の seed の並びから条件に合う最初の人生を使う。確かめること: AT26（動画の人生の同接が全週 `null`、liveMode が変わらない、作品コメントは出る）、配信の人生で配信した週にだけ同接が出る、AT03（止まるのは重大選択だけ）、AT91（画面の入口と停止の制御だけで結果まで進み、普通の繰り返しと同じ保存の文字列になる）、AT75、AT14（`opLog` からのやり直しと、選択待ち・週の途中での保存と読込みの後の続きが同じ）、AT20、AT72（一部）、1人生の時間・保存の大きさ・最大の保存の読込みの時間・重大選択の数を出力する。
+- 一括の測定（`test/integration/batch.js`、`VTL_BATCH=1` のときだけ登録。既定100人生）: 合否に使わず、時間・保存の大きさ・一周の重大選択の数の分布を出す。v0.1.0の実測（100人生、`answerKeyed`）: 1人生の時間は中央0.21秒・90%点0.61秒・最大1.98秒（目標2秒、上限10秒の内）、保存は中央1.34MB・90%点2.47MB・最大5.91MB（書出し0.31秒以内、最大の保存の読込み約0.2秒。画面の読込みの上限20MBの内）、一周の重大選択は平均5.20回（最少0、最多11。動画5.66、Shorts 5.85、楽曲5.21、配信4.29）。重大選択の数は利用者の判断（遊んでから決める）でこのままにし、調整しない。時間のかかる人生の主な部分は活動の計算（視聴者と寄与）で、核の検査とハッシュは15%程度。
 
 ## 影響範囲
 
@@ -408,10 +409,7 @@ v0.1.0のATの割り当て:
 
 | 論点 | 選択肢と推奨 | 決める人 | 決めるために必要なこと |
 |---|---|---|---|
-| 生活の重大イベント（EV93〜EV96）と休止を v0.1.0 に入れるか | 生活の設計で決める。推奨は「休止と復帰の代表の経路は入れ、EV93〜EV96は後の版」 | 生活の設計のセッション（利用者に伺う） | 生活の設計の範囲の見積もり |
-| 保存の頻度（毎境界か、月末・選択・終了だけか） | 画面の設計で決める。推奨は `saveHint` の時点だけ | 画面の設計のセッション | 保存の大きさと書込みの時間の実測 |
 | ブラウザの種類が違っても同じ結果になるか | `detmath` で揃える方針（D8）。確かめるのはたねコード（21.8の3つ目）の版 | 後の版の設計 | 複数のブラウザでの比較 |
-| 通し試験の時間の実測値 | 目標2秒、上限10秒（D12） | 核の統合の作業 | 全領域の実装 |
 
 ## 実装と確認
 
@@ -442,7 +440,7 @@ v0.1.0のATの割り当て:
   - work 1: `src/core/calendar.js`（`toDay`、`fromDay`、`daysInMonth`、`ym`、`addMonths`、`nextMonthStart`、`weekIndex`、`weekStart`、`endDateFor`）、`src/core/detmath.js`（`exp`、`log`、`pow`）、`src/core/hash.js`（`hash32`、`canonicalJson`、`hashJson`）、`src/core/rng.js`（`seedsFromMaster`、`keyedUniform`、`stream`、`bindRng(area, seed)`）、`src/core/params.js`（`validateParamsFile`、`unwrap`、`paramsHash`、`PARAM_FILES`）、`src/core/registry.js`（差込口、段階と番号の検査）、`src/core/version.js`（`SAVE_FORMAT`、`GAME_VERSION`、`CORE_VERSION`）、`src/areas.js`、領域の空の入口、`params/*.json`、`test/helpers/*.js`、`test/core/rules.test.js` ほか、README。
   - work 2: `src/core/state.js`、`src/core/entities.js`（名義・チャンネル・公開物・能力の関数）、`src/core/weeks.js`、`src/core/ledger.js`、`src/core/events.js`、`src/core/engine.js`（`startRun`、`resumeGame`、`advance`、`choose`、`endObservation`、`finishEpilogue`。選択待ちの出し方と回答もここ）、`src/core/views.js`、`test/helpers/stubAreas.js`、`test/helpers/game.js`。
   - work 3: `src/core/save.js`（`serializeState`、`parseSave`、`checkState`、`validateState`、`currentVersions`）、`src/core/setup.js`（`quickStartWith`、`describeSetupWith`）、`src/core/facade.js`（`toFacade`、`createSessionFor`）、`src/core/engine.js`（`loadGame`、`game.save`、核の節）、`src/core/views.js`（読取りの形）、`src/core/session.js`（`createSession`）、`src/api.js`、`test/helpers/game.js`（`replayOps`）。
-  - work 4: `test/integration/*.test.js`。
+  - work 4: `test/integration/support.js`（`runLife`、`findSeed`、`POLICIES`、`answerFor`、`statusPeriods`、`majorChoices`）、`test/integration/lives.test.js`、`test/integration/batch.js`。
 - 確認のコマンド: WCの作業場所の直下で `node --test`。全件が通り、失敗0件で通ったと判断する。work 4 は通し試験の所要時間と保存の大きさを出力する。
 - 受入条件の確認方法:
   - 設計が docs/design にあり採用されている: この文書のcommitと、統括による採用。
