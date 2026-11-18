@@ -18,5 +18,5 @@ v0.1.0 に入れる予定のもの（仕様の第21章）:
 
 - 作業の決まり: [AGENTS.md](AGENTS.md)
 - 版付けの方針: [docs/versioning.md](docs/versioning.md)
-- 設計: `docs/design/`
+- 設計: `docs/design/`。全体構成（部品の持ち主、状態、週と月の進め方、乱数、保存、調整値、試験）は [ARCHITECTURE.md](docs/design/ARCHITECTURE.md)
 - 仕様の写しと出典: [docs/spec/](docs/spec/)。出典は [PROVENANCE.json](docs/spec/PROVENANCE.json)。2026-11-18に `C:/Users/maedalab/dev/vtuber-life-v3` から、内容を変えずに写しました（SHA-256は出典の記録と一致）。v3のパイロットのコード・試験・記録は写していません。
