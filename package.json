@@ -1,0 +1,6 @@
+{
+  "name": "vtuber-life-game",
+  "private": true,
+  "type": "module",
+  "description": "VTuberの一生（依存なし。試験は node --test）"
+}
