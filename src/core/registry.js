@@ -117,6 +117,7 @@ export function createRegistry({ bands = ORDER_BANDS } = {}) {
         if (!(w === undefined || typeof w === 'function' || typeof w === 'string' || (Number.isFinite(w) && w >= 0 && w <= 1))) {
           fail(area, `eventDef ${spec.id} weight must be a probability, a param name or a function`);
         }
+        if (spec.trigger === 'boundary' && !(w === undefined || w === 1)) fail(area, `eventDef ${spec.id}: a boundary event has no weight (condition only; use trigger monthly for a probability)`);
         if (spec.cooldownMonths !== undefined && !(Number.isSafeInteger(spec.cooldownMonths) && spec.cooldownMonths >= 0)) fail(area, `eventDef ${spec.id} cooldownMonths must be a non-negative integer`);
         if (spec.once !== undefined && typeof spec.once !== 'boolean') fail(area, `eventDef ${spec.id} once must be true or false`);
         if (spec.group !== undefined && (typeof spec.group !== 'string' || !ID.test(spec.group))) fail(area, `eventDef ${spec.id} group must be an id`);

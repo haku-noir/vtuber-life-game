@@ -98,6 +98,33 @@ export function isPlanned(state, day) {
   return Boolean(month && month.planned);
 }
 
+// 観察が早く終わった月の観察した範囲と按分の係数を縮める（D4）。その月に払った額は戻さない。
+export function shortenMonth(state, name, endDay) {
+  const month = state.ledger.months[name];
+  if (!month || month.closed) throw new RangeError(`month ${name} cannot be shortened`);
+  const to = Math.min(month.to, Math.max(month.from, endDay));
+  if (to !== month.to) {
+    month.to = to;
+    month.factor = (to - month.from) / month.monthDays;
+  }
+}
+
+// その暦月の情報（読取り専用。記録は作らない）。
+function monthInfo(state, day) {
+  if (!Number.isSafeInteger(day) || day < state.run.startDate || day >= state.run.endDate) {
+    throw new RangeError(`day ${day} is outside the observation`);
+  }
+  const existing = state.ledger.months[ym(day)];
+  if (existing) {
+    const { ym: name, monthDays, from, to, factor, planned, closed } = existing;
+    return Object.freeze({ ym: name, monthDays, from, to, factor, planned, closed });
+  }
+  const from = Math.max(state.run.startDate, monthStart(day));
+  const to = Math.min(state.run.endDate, nextMonthStart(day));
+  const monthDays = daysInMonthOf(day);
+  return Object.freeze({ ym: ym(day), monthDays, from, to, factor: (to - from) / monthDays, planned: false, closed: false });
+}
+
 export function closeMonth(state, name) {
   const month = state.ledger.months[name];
   if (!month || month.closed) throw new RangeError(`month ${name} cannot be closed`);
@@ -142,7 +169,8 @@ export function ledgerApi(state, win) {
     cash: () => state.ledger.cash,
     available: () => available(state),
     reserved: (key) => state.ledger.reserves[reserveKey(key)] ?? 0,
-    month: (day = win.date) => ensureMonth(state, day),
+    // その暦月の情報（ym、日数、観察した範囲、按分の係数、計画済み・閉じたの印）。読取りだけで記録を作らない。
+    month: (day = win.date) => monthInfo(state, Math.min(day, state.run.endDate - 1)),
     receive(spec) {
       const date = common(spec, INCOME_KINDS);
       post(state, { ...spec, date, area });

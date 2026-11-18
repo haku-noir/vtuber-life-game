@@ -83,10 +83,12 @@ export function finalizeWeek(state, to, openNext, limits) {
   const week = state.week;
   if (!week || to <= week.startDate) throw new RangeError('no days to close in this week');
   if (to - week.startDate > 7) throw new RangeError('a week has at most 7 days');
+  // 最後の週（次の週を開かない）は、終わりの日の記録（最終の活動終了の選択など）も含める。
+  const last = openNext ? to - 1 : to;
   const eventIds = [];
   for (let i = week.firstEventIndex; i < state.events.length; i += 1) {
     const e = state.events[i];
-    if (e.date >= week.startDate && e.date < to) eventIds.push(e.id);
+    if (e.date >= week.startDate && e.date <= last) eventIds.push(e.id);
   }
   for (const channel of state.channels) {
     const acc = week.channels[channel.id];

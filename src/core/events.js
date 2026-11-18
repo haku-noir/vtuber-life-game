@@ -169,17 +169,15 @@ export function monthlyDraw(state, tables, ctxFor, day) {
   }
 }
 
-// 境界の出来事（trigger: 'boundary'）。条件が成り立ち、重み（確率、既定1）の抽選に当たれば、その日に起こす。
-// 日常・節目は apply して記録し、重大選択はその日の予定にする。
+// 境界の出来事（trigger: 'boundary'）。条件だけで起こす（抽選しない）。境界の数は予定の日で増えるので、
+// 境界ごとに確率で引くと結果が境界の数に依存する（D8）。確率で起こすものは trigger: 'monthly' にする（D6）。
+// 日常・節目は apply して記録し、重大選択はその日の予定にする。開始の日（startDate）には判定しない。
 export function boundaryCheck(state, tables, ctxFor, day, applyEvent) {
   const fired = [];
   for (const def of tables.eventDefs.values()) {
     if (def.trigger !== 'boundary' || !allowedByHistory(state, def, day) || alreadyScheduled(state, def)) continue;
     const ctx = ctxFor(def.area);
-    if (!def.eligible(ctx)) continue;
-    const p = weightOf(def, ctx);
-    const rng = bindRng(def.area, state.run.seeds.world);
-    if (p >= 1 || rng.uniform('boundary', def.id, day) < p) fired.push({ def, ctx });
+    if (def.eligible(ctx)) fired.push({ def, ctx });
   }
   for (const { def, ctx } of resolveGroups(fired)) {
     if (def.category === 'major') ctx.schedule.event(def.id, day);

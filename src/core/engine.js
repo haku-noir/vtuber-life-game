@@ -9,7 +9,7 @@ import { bindRng } from './rng.js';
 import { END_REASONS, assertJson, assertToken, createState } from './state.js';
 import { channelApi, personaApi, releaseApi, skillsApi } from './entities.js';
 import { metricsApi, finalizeWeek, openWeek } from './weeks.js';
-import { closeMonth, depositOpening, isPlanned, ledgerApi, planMonth } from './ledger.js';
+import { closeMonth, depositOpening, isPlanned, ledgerApi, planMonth, shortenMonth } from './ledger.js';
 import {
   addRecord, allowedByHistory, boundaryCheck, checkRecordSpec, compareItems, eventsApi,
   monthlyDraw, noteOccurrence, scheduleApi,
@@ -81,7 +81,7 @@ function makeGame({ paramSet, areas, options, createFrom }) {
       period: w.period,
       decision: w.decision,
       end(reason) {
-        if (!['choice', 'due'].includes(w.phase)) throw new RangeError(`ctx.end is allowed only in a choice or a scheduled event (${w.phase})`);
+        if (!w.allowEnd) throw new RangeError(`ctx.end is allowed only in a choice apply or a scheduled event apply (${w.phase})`);
         if (reason !== 'final_end') throw new RangeError('areas end a run only with final_end');
         endRequested = reason;
       },
@@ -130,7 +130,7 @@ function makeGame({ paramSet, areas, options, createFrom }) {
   state = createFrom(tables);
 
   function cancelLog(entry) {
-    state.decisions.push({ decisionId: null, optionId: null, ...entry });
+    state.decisions.push({ kind: 'choice', decisionId: null, optionId: null, ...entry });
   }
 
   function validateQuick(full) {
@@ -163,7 +163,9 @@ function makeGame({ paramSet, areas, options, createFrom }) {
     try {
       return fn();
     } catch (error) {
-      if (!(error instanceof RefusedError)) broken = error;
+      // 中で起きた例外は、領域の拒否（RefusedError）を含めて、状態を変えた後かもしれないのでゲームを止める。
+      // 利用者の操作の拒否は guard の外（状態を変える前）で投げる。
+      broken = error;
       throw error;
     }
   }
@@ -226,8 +228,12 @@ function makeGame({ paramSet, areas, options, createFrom }) {
       if (item.kind === 'event') {
         const def = tables.eventDefs.get(item.defId);
         if (!def) throw new RangeError(`no event definition ${item.defId}`);
-        const ctx = makeCtx(def.area, dayWin(def.area, 'due', day));
-        if (allowedByHistory(state, def, day) && def.eligible(ctx)) applyEvent(def, ctx, { defId: def.id, date: day, payload: item.payload });
+        const check = makeCtx(def.area, dayWin(def.area, 'due', day));
+        if (allowedByHistory(state, def, day) && def.eligible(check)) {
+          applyEvent(def, makeCtx(def.area, dayWin(def.area, 'due', day, { allowEnd: true })), { defId: def.id, date: day, payload: item.payload });
+        } else {
+          cancelLog({ kind: 'event', defId: def.id, date: day, status: 'canceled', reason: 'ineligible' });
+        }
       } else if (presentChoice(item, day)) return 'CHOICE';
       if (endRequested) return 'END';
     }
@@ -238,7 +244,9 @@ function makeGame({ paramSet, areas, options, createFrom }) {
     runPhase('weekClose', win(null, 'weekClose', { from: w.startDate, to, date: to - 1, dateMin: to - 1, dateMax: to - 1, minSchedule: to }));
   }
 
-  function closeMonthOf(month, to) {
+  // 月を閉じる。endDay は観察が早く終わった日（その月の観察した範囲と按分の係数を縮める。D4）。
+  function closeMonthOf(month, to, endDay) {
+    if (endDay !== undefined) shortenMonth(state, month.ym, endDay);
     const day = Math.max(to - 1, month.from);
     runPhase('monthClose', win(null, 'monthClose', { from: month.from, to, date: day, dateMin: day, dateMax: day, minSchedule: to }));
   }
@@ -252,15 +260,18 @@ function makeGame({ paramSet, areas, options, createFrom }) {
       if (state.week && day > state.week.startDate) closeWeekAt(day);
       state.week = null;
       for (const month of Object.values(state.ledger.months).sort((a, b) => (a.ym < b.ym ? -1 : 1))) {
-        if (!month.closed) closeMonthOf(month, Math.max(day, month.from));
+        if (!month.closed) closeMonthOf(month, Math.max(day, month.from), day);
       }
     } finally {
       finishing = false;
     }
     for (const item of state.schedule) {
       if (item.kind === 'choice') cancelLog({ choiceId: item.defId, date: item.date, status: 'canceled', reason: 'run_end' });
+      else cancelLog({ kind: 'event', defId: item.defId, date: item.date, status: 'canceled', reason: 'run_end' });
     }
     state.schedule = [];
+    // 観察が終わったので、確保した額（取りやめた制作などの分）は使える額に戻す。
+    state.ledger.reserves = {};
     if (state.pending) {
       cancelLog({ decisionId: state.pending.decisionId, choiceId: state.pending.choiceId, date: state.pending.date, status: 'canceled', reason: 'run_end' });
       state.pending = null;
@@ -288,7 +299,7 @@ function makeGame({ paramSet, areas, options, createFrom }) {
     if (due === 'CHOICE' || due === 'END') {
       state.run.stepCount += 1;
       if (due === 'END') finishRun('final_end', day);
-      else validateQuick(false);
+      else validateQuick(true);
       return { status: state.run.status, from: day, to: day, weekClosed: false, monthClosed: false, newEvents: state.events.length - eventsBefore, saveHint: true };
     }
     const end = state.run.endDate;
@@ -302,12 +313,16 @@ function makeGame({ paramSet, areas, options, createFrom }) {
     if (weekClosed) closeWeekAt(to);
     const monthClosed = to === nextMonthStart(day) || to === end;
     if (monthClosed) closeMonthOf(state.ledger.months[ym(day)], to);
-    if (to < end) runPhase('events', dayWin(null, 'events', to));
+    // 境界の出来事は暦の境界（週の始まり・月の始まり）でだけ判定する。予定の日で増えた境界では判定しないので、
+    // 結果が境界の数に依存しない（D6、D8）。
+    if (to < end && (weekClosed || monthClosed)) runPhase('events', dayWin(null, 'events', to));
     state.run.date = to;
     state.run.stepCount += 1;
-    validateQuick(monthClosed);
     if (to === end) finishRun('period_limit', end);
-    return { status: state.run.status, from: day, to, weekClosed, monthClosed, newEvents: state.events.length - eventsBefore, saveHint: monthClosed || state.run.status !== 'RUNNING' };
+    const saveHint = monthClosed || state.run.status !== 'RUNNING';
+    // 保存の目安の時点では、領域の検査を含めて全部を検査する（D5、D10）。
+    validateQuick(saveHint);
+    return { status: state.run.status, from: day, to, weekClosed, monthClosed, newEvents: state.events.length - eventsBefore, saveHint };
   }
 
   const game = {
@@ -342,8 +357,8 @@ function makeGame({ paramSet, areas, options, createFrom }) {
       return guard(() => {
         const def = tables.choices.get(p.choiceId);
         if (!def || def.version !== p.version) throw new RangeError(`choice definition ${p.choiceId} v${p.version} is not registered`);
-        const ctx = makeCtx(def.area, dayWin(def.area, 'choice', p.date, { decision: { decisionId, optionId } }));
-        const r = def.apply(ctx, p.instance, optionId) ?? {};
+        const ctx = makeCtx(def.area, dayWin(def.area, 'choice', p.date, { decision: { decisionId, optionId }, allowEnd: true }));
+        const r = def.apply(ctx, deepFreeze(cloneJson(p.instance)), optionId) ?? {};
         const spec = {
           category: 'major',
           track: def.track,
@@ -361,7 +376,7 @@ function makeGame({ paramSet, areas, options, createFrom }) {
         state.pending = null;
         state.run.status = 'RUNNING';
         if (endRequested) finishRun('final_end', p.date);
-        else validateQuick(false);
+        else validateQuick(true);
         return { status: state.run.status, saveHint: true };
       });
     },
@@ -390,6 +405,7 @@ function makeGame({ paramSet, areas, options, createFrom }) {
         state.summary = { sections };
         state.opLog.push({ op: 'finishEpilogue', date: day, step: state.run.stepCount });
         state.run.status = 'RESULT';
+        validateQuick(true);
         return { status: state.run.status, saveHint: true };
       });
     },

@@ -171,7 +171,7 @@ idの接頭辞（重ならない。数字は1からの連番）:
 週の記録（WeeklySnapshot、チャンネルごと。付録A.2、6.1、17.1）:
 
 - weekIndex、startDate、endDate（含まない）、partial、channelId、`subscribersStart`、`newSubscribers`（G）、`unsubscribers`（U）、`subscribersEnd`（S）、`regularStreamMinutes`、`regularViewerMinutes`、`averageConcurrent`（C）、特別配信の最高同接、`videoViews`、ライブチャット数、作品コメント数、eventIds、`attribution`（形は活動が決める）。
-- 活動は期間ごとに `ctx.metrics.add` で足す。人数・回数の欄（`newSubscribers`、`unsubscribers`、`videoViews`、`liveChatCount`、`workCommentCount`）は0以上の整数、分の欄（`regularStreamMinutes`、`regularViewerMinutes`）は0以上の数。G と U はその場でチャンネルの登録者数に反映し、U が登録者数を超えれば例外にする。特別配信の最高同接 `specialPeakConcurrent` は `ctx.metrics.max` で最大値を集める（なければ `null`）。週の `attribution` は活動が週末（段階5の番号10）に `ctx.metrics.setAttribution` で渡す。核は週末に `S = subscribersStart + G − U` を検査して確定し、`C = 視聴者分 ÷ 配信分`、配信分が0なら `null` にする（6.4、AT07）。名義・チャンネルの終了後と観察の終了後は週を作らない（0で埋めない。AT08）。
+- 活動は期間ごとに `ctx.metrics.add` で足す。人数・回数の欄（`newSubscribers`、`unsubscribers`、`videoViews`、`liveChatCount`、`workCommentCount`）は0以上の整数、分の欄（`regularStreamMinutes`、`regularViewerMinutes`）は0以上の数。G と U はその場でチャンネルの登録者数に反映し、U が登録者数を超えれば例外にする。特別配信の最高同接 `specialPeakConcurrent` は `ctx.metrics.max` で最大値を集める（なければ `null`）。週の `attribution` は活動が週末（段階5の番号10）に `ctx.metrics.setAttribution` で渡す。核は週末に `S = subscribersStart + G − U` を検査して確定し、`C = 視聴者分 ÷ 配信分`、配信分が0なら `null` にする（6.4、AT07）。名義・チャンネルの終了後と観察の終了後は週を作らない（0で埋めない。AT08）。最後の週（観察の終わりで閉じる週）の `eventIds` には、終わりの日の記録（最終の活動終了の選択など）も入れる。週の途中で開いたチャンネルの最初の週は、その週の始まりの日を `startDate` に持つ（v0.1.0のチャンネルはデビュー日に開く1つだけなので起きない）。
 - 進行中の週は、確定した期間の分だけを `partial: true` の週として読み出せる（7.3）。
 
 月次の台帳（MonthlyLedger。9.2、9.3、7.2、P-22）:
@@ -180,7 +180,7 @@ idの接頭辞（重ならない。数字は1からの連番）:
 - 記入は `{ txId, date, area, kind, category, amountYen, cash, paidYen }`。`txId` の形は全領域で共通の `<領域>|<区分>|<キー>…`（`ctx.ledger.txId(区分, キー…)` が作る。部分に `|` を含めない。例 `life|rent|2019-04`、`activity|production|rl0012`）。人生全体で一意で、同じ `txId` の2回目は例外にする（月額の二重適用を防ぐ。7.2）。金額は整数の円で、端数の切捨ては記入する領域が行う。閉じた月には記入できない。
 - 種類 `kind`: `opening`（初期の資金。核だけ）、`jobIncome`（本業収入）、`receipt`（本人受取）、`otherIncome`、`sales`（活動売上。現金でない記録）、`activityCost`、`livingCost`、`otherCost`。売上と受取と利益を混ぜない（9.2）。
 - 資金は整数で負にしない。`ctx.ledger` の関数:
-  - `cash()`、`available()`（確保分を除いた額）、`reserved(key)`、`month(day)`（その暦月の記録。按分の係数 `factor` を持つ）。
+  - `cash()`、`available()`（確保分を除いた額）、`reserved(key)`、`month(day)`（その暦月の情報 `{ ym, monthDays, from, to, factor, planned, closed }` を凍結して返す読取り。記録を作らず、観察の終わりより後の日は最後の月に寄せ、開始より前の日は拒む）。
   - `receive({ txId, kind, category, amountYen, date })`: 現金の入り（`jobIncome`、`receipt`、`otherIncome`）。
   - `pay({ … })`: 義務の支払い（生活費、引越しなど取りやめられない費用）。確保分を除いた資金から払える分だけ払い、残りを「生活上の不足」として記録し、`{ paidYen, shortYen }` を返す。確保分には手を付けない（承認済みの制作予算を先に確保する9.3）。
   - `spendOptional({ … })`: 任意の支出（レッスン、準備費など）。確保分を除いた資金で全額払えるときだけ払い、`true`／`false` を返す。不足を作らない。
@@ -189,6 +189,7 @@ idの接頭辞（重ならない。数字は1からの連番）:
   - `recordSales({ txId, category, amountYen, date })`: 現金でない売上の記録。
   - 借入や退職を核は行わない（AT09）。
 - 月の計画は月初（または観察の最初の日）に一度だけ、精算は月末（または観察の最後）に一度だけ行う。印は月ごとに保存するので、保存・読込みの後も重ならない（AT06）。
+- 観察が早く終わった月（最終の活動終了、利用者の観察の終了）は、閉じる前に観察した範囲の終わりを終わりの日に縮め、按分の係数を「観察した日数 ÷ 暦月の日数」に直す（月の初日に終わった月は0）。月初の計画で払った額は戻さない。
 
 ### D5: 1回の進行は「月初の計画→予定の出来事と選択→期間の進行→結果→週末→月末→境界の出来事→検査と確定」の順に1つの境界まで行う
 
@@ -206,11 +207,11 @@ idの接頭辞（重ならない。数字は1からの連番）:
 3. `D` 以前の予定を日付・優先度・登録順に処理する。出来事なら効果を適用して記録する。重大選択なら前提を再検査し（7.3）、成り立たなければ取り消して記録する。同じ暦月の重大選択が上限（D11の `choices.maxMajorPerMonth`、初期値1）に達していて緊急でなければ翌月の初日へ延ばす（観察の終わりを越えるなら取り消す）。それ以外は選択待ちを作り、状態を CHOICE にして返す。
 4. `to` を D4の規則で決め、`[D, to)` の期間の進行（段階3）と結果の反映（段階4）を行う。
 5. `to` が週の始まりか `endDate` なら週末の処理（段階5）、`to` が月の始まりか `endDate` なら月末の処理（段階6）を行う。
-6. `to` の日の境界の出来事（段階7）を判定する。出来事はその日の記録にし、重大選択は `to` の日の予定にする（次の `advance()` の手順3で止まる）。
+6. `to` が暦の境界（週の始まりか月の始まり）なら、その日の境界の出来事（段階7）を判定する。予定の日で増えた境界では判定しない（結果が境界の数に依存しないため。D8）。出来事はその日の記録にし、重大選択は `to` の日の予定にする（次の `advance()` の手順3で止まる）。
 7. 到達の判定（段階8、v0.1.0では空）、検査（段階9）を行い、`run.date = to` として確定する。`to = endDate` なら観察の上限による終了（D7）に進む。
-8. 返り値は `{ status, from, to, weekClosed, monthClosed, newEvents, saveHint }`。`saveHint` は月末、選択の出現と回答、後日談・結果の確定で `true`（17.2の保存の時点の目安。実際に保存するかは画面が決める）。
+8. 返り値は `{ status, from, to, weekClosed, monthClosed, newEvents, saveHint }`。`saveHint` は月末、選択の出現と回答、後日談・結果の確定で `true`（17.2の保存の時点の目安。実際に保存するかは画面が決める）。`saveHint` が `true` の時点では、`strict` でなくても領域の `slice.validate` を含めた全部の検査をしてから返す。
 
-- 原子性: 1回の進行や回答の途中で例外か検査の失敗が起きたら、そのゲームはエラーの状態になり、以後は進行も保存もできない。利用者は最後の保存から再開する。保存は確定の後にだけ行えるので、確定前の状態が保存に入ることはない。
+- 原子性: 1回の進行や回答の途中で例外か検査の失敗が起きたら、領域が投げた `RefusedError` を含めて、そのゲームはエラーの状態になり、以後は進行も保存もできない（状態を変えた後かもしれないため）。利用者の操作の拒否（選択待ちがない、選択肢がない、終わった後の操作）は状態を変える前に投げ、ゲームを止めない。利用者は最後の保存から再開する。保存は確定の後にだけ行えるので、確定前の状態が保存に入ることはない。保存の作業（work 3）は、エラーの状態のゲームの保存を拒む。
 - 未来を先に見せない（7.4）: 核は次の境界より先を計算しない。表示用の読取りは確定済みの状態だけを返す。
 
 ### D6: 出来事と重大選択の仕組みは核が持ち、内容は各領域が定義として登録する
@@ -223,12 +224,14 @@ idの接頭辞（重ならない。数字は1からの連番）:
 | 決めた人・日付 | Claude（vtl-core）、2026-11-18。仕様12.1〜12.3、7.3、付録A.1に基づく。 |
 
 - 出来事の分類（12.1）: `daily`（日常）、`milestone`（節目）、`major`（重大選択）。どちらの生活の出来事かを `track: 'v' | 'life'` で持つ（二つの生活の表示。5.2）。
-- 定義 `eventDef`: id、version、area、category、track、trigger（`monthly`＝月初に月ごとの確率で抽選し、その月の観察日から日を選んで予定にする／`boundary`＝境界ごとに条件で判定）、`eligible(ctx)`、`weight`（確率0〜1。`monthly` は月ごとの発生確率、`boundary` は条件が成り立った境界での確率で既定1。数、自分の調整値の名前、`(ctx) => 数` のどれか）、`cooldownMonths`（同じ定義が次に起こるまでの暦月の数）、`once`、`group`（競合グループ。同じ抽選で当たったものは優先度の高い1件だけ）、`priority`、`apply(ctx, inst)`（`inst = { defId, date, payload }`。記録に入れる `{ args, targetIds, effects, visibility }` を返す。`false` なら記録しない）、textKey、公開範囲（`public`／`private`）。`major` は `apply` の代わりに `choice` の id を持つ。予定の日にも `eligible` を確かめ直す。同じ定義の予定（月の上限で延びた選択を含む）が残っている間は、その定義を重ねて抽選しない。乱数のキーは出来事のid・月または日・対象id（D8）。
+- 定義 `eventDef`: id、version、area、category、track、trigger（`monthly`＝月初に月ごとの確率で抽選し、その月の観察日から日を選んで予定にする／`boundary`＝暦の境界ごとに条件だけで判定）、`eligible(ctx)`、`weight`（`monthly` だけ。月ごとの発生確率0〜1で、数、自分の調整値の名前、`(ctx) => 数` のどれか。`boundary` は持たない）、`cooldownMonths`（同じ定義が次に起こるまでの暦月の数）、`once`、`group`（競合グループ。同じ抽選で当たったものは優先度の高い1件だけ）、`priority`、`apply(ctx, inst)`（`inst = { defId, date, payload }`。記録に入れる `{ args, targetIds, effects, visibility }` を返す。`false` なら記録しない）、textKey、公開範囲（`public`／`private`）。`major` は `apply` の代わりに `choice` の id を持つ。予定の日にも `eligible` を確かめ直す。同じ定義の予定（月の上限で延びた選択を含む）が残っている間は、その定義を重ねて抽選しない。乱数のキーは出来事のid・月または日・対象id（D8）。
 - 重大選択 `choice`: id、version、track、textKey、visibility（既定 `private`）、priority、`urgent`（生活上の緊急事項。月の上限の例外。7.3）、`eligible(ctx, payload)`、`build(ctx, payload)`（その時点の事実と選択肢 `{ textKey, args, facts, options: [{ id, textKey, args }] }`、選択肢は2つ以上。費用・日付など回答で変わらない内容をここで固定する）、`apply(ctx, inst, optionId)`（記録に入れる `{ args, targetIds, effects, visibility }` を返す。結果の抽選は `ctx.decision` の decisionId と optionId をキーに入れる）。
-- 選択待ち（PendingDecision）: decisionId（`<定義id>@<日>`）、定義のidと版、日、`build` の結果、乱数のキー。保存に入り、読込み後も同じ内容で回答できる（7.3）。
+- 選択待ち（PendingDecision）: decisionId（`<定義id>@<日>`。同じ選択が同じ日に2度目なら `<定義id>@<日>#2` のように番号を足す）、定義のidと版、日、`build` の結果、乱数のキー。保存に入り、読込み後も同じ内容で回答できる（7.3）。`apply` には `build` の結果の凍結した写しを渡す。
+- 境界の出来事（`trigger: 'boundary'`）は条件だけで起こし、抽選しない（`weight` は書かないか1。それ以外は登録で拒む）。確率で起こすものは `monthly` にする。判定は暦の境界（週の始まり・月の始まり）だけで、開始の日には判定しない（開始の日の事実は `slice.init` で記録する）。
+- `ctx.end('final_end')` は選択の `apply` と予定の出来事の `apply` の中だけで使える。`eligible`・`build` の中で呼ぶと例外になり、ゲームが止まる。
 - 回答 `choose(decisionId, optionId)`: 今の選択待ちのidと選択肢が一致するときだけ、一度だけ適用する。2回目や古いidは拒否する（AT04）。回答は出来事の記録（選んだ選択肢付き）と `opLog` に残る。
 - 出来事の記録（EventRecord。17.1）: id、定義のidと版（定義のない記録は `null`）、area、日、weekIndex、ym、category、track、対象id、textKey と文章の引数、選択と回答、効果の要約、公開範囲、優先度。文章は表示のときに `text` の関数で作る（保存には引数だけを入れる）。処理の中で事実が決まった出来事は `ctx.events.record({ category: 'daily'|'milestone', track, visibility, textKey, args, targetIds, effects, priority, date })` で定義なしに記録でき、記録のidが返る。核の読取り `events` は `track`・`visibility` で絞れる。
-- 活動終了・観察終了で無効になった予定と選択待ちは取り消して記録する（7.3）。
+- 活動終了・観察終了で無効になった予定と選択待ち、予定の日に条件が成り立たなかった出来事と選択は、取り消しとして `state.decisions` に記録する（`kind: 'choice'|'event'`、理由 `ineligible`・`no_month_left`・`run_end`。7.3）。
 
 ### D7: 計算の状態は RUNNING・CHOICE・EPILOGUE・RESULT とし、停止の理由と速度は核の停止の制御（session）が持つ
 
@@ -255,7 +258,7 @@ idの接頭辞（重ならない。数字は1からの連番）:
 | `endDate` に到達 | `period_limit` | 観察終了時の生活の描写（`kind: 'snapshot'`、「まだ活動中」）→ EPILOGUE → RESULT |
 | 利用者が観察を終える（`endObservation()`。選択待ちでもよい） | `observer_end` | 同上（`snapshot`） |
 
-- 終了の時点では、進行中の週を `partial` で確定し、開いている月を閉じ、予定と選択待ちを取り消して記録する。月初に払った額は戻さない。名義を卒業扱いにしない（`period_limit`・`observer_end` は名義の状態を変えない。AT16）。
+- 終了の時点では、進行中の週を `partial` で確定し、開いている月を観察した範囲に縮めて閉じ（D4）、予定と選択待ちを取り消して記録し、台帳の確保（取りやめた制作などの分）をすべて使える額に戻す。月初に払った額は戻さない。名義を卒業扱いにしない（`period_limit`・`observer_end` は名義の状態を変えない。AT16）。
 - EPILOGUE の中身は生活の `epilogue.build` が作る EpilogueRecord（根拠の記録idと、後日談として足した内容を分けて持つ。15.3）。生活が未登録なら核は文章のない最小の記録を作る。観察終了時の描写にも同じ EPILOGUE の状態を使い、`kind` で区別する（2.4の「短い生活スナップショットを経てRESULTへ」を同じ画面の流れで扱うため）。
 - `finishEpilogue()` で `summary` の各節を作って RESULT にする。v0.1.0では転生（段階C）を扱わない。
 
