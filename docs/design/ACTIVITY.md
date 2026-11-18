@@ -52,6 +52,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | `music` | 160時間 | 5,000円 | 2 | 0.5, 0, 0, 0, 0, 0, 0.2, 0.3 | P-22 formats.music |
 | `stream_video` | 40時間 | 500円 | 0.6 | 0, 0, 0, 0.2, 0.4, 0.2, 0.1, 0.1 | P-22 formats.stream（配信者が作る企画・まとめの動画と解釈） |
 
+- 公開物の種類はこの表の4つで、核の器はこの値を受け付ける（ARCHITECTURE D3）。
 - Shortsは2021-01-01以降だけ作る（P-18b）。`mixed` で日付がそれより前なら shorts の重みを0にして残りで分ける。人物の初期値も同じ条件を守る（人物の設計）。
 - 配信1回は、`stream` 形式なら本番2時間＋準備1時間、他の形式なら本番3時間＋準備1時間（P-22の streamSessionHours、streamPreparationHours）。配信の能力の重みは `stream_video` と同じ行（P-22 formats.stream）を使う。
 - 楽曲は自動ではカバー（歌ってみた）だけを作る。オリジナル曲は高額制作の選択（EV08）で、後の版にする。
@@ -61,13 +62,14 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 
 | 項目 | 内容 |
 |---|---|
-| 決めたこと | 期間 `[from, to)`（n日）ごとに、使う時間 H = A × 距離感の割合 × ペース × 疲労の係数。A は生活が書く `ctx.period.timeBudget.availableHours`（欄が `null` なら0）。距離感の割合は `time.distanceShare`（趣味0.4、両立0.7、専業志向1.0）、ペースは通常1.0・控えめ0.6（`time.calmPace`。D10の選択で変わる）、疲労の係数は `1 − maxFatigueReduction × F ÷ fatigueLimit`（F は期間の始めの疲労）。H から、その月のレッスン（D8）の分を先に取り、残りを D1 の割合で制作・配信・練習に分ける。期間の終わりに `F ← min(fatigueLimit, max(0, F + fatiguePerHour × H − recoveryPerDay × n))`。名義が活動中でない（休止・終了）期間は H = 0。使った時間を `ctx.period.activityHours` に書く。 |
+| 決めたこと | 期間 `[from, to)`（n日）ごとに、使う時間 H = A × 距離感の割合 × ペース × 疲労の係数。A は生活が書く `ctx.period.timeBudget.availableHours`（欄が `null` なら0）。距離感の割合は `time.distanceShare`（`hobby` 趣味0.4、`balanced` 本業と両立0.7、`career` 将来は専業志向1.0。値の集合は4.1と人物の設計に合わせる）、ペースは通常1.0・控えめ0.6（`time.calmPace`。D10の選択で変わる）、疲労の係数は `1 − maxFatigueReduction × F ÷ fatigueLimit`（F は期間の始めの疲労）。H から、その月のレッスン（D8）の分を先に取り、残りを D1 の割合で制作・配信・練習に分ける。期間の終わりに `F ← min(fatigueLimit, max(0, F + fatiguePerHour × H − recoveryPerDay × n))`。名義が活動中でない（休止・終了）期間は H = 0。使った時間を `ctx.period.activityHours` に書く。 |
 | 理由 | 9.1の「生活から自動的に活動可能量を決め、時間表を埋めさせない」と、4.1の距離感（時間・投資の傾向）を1つの式で表せる。P-22の値では1日5時間を超えて使うと疲労がたまり、疲労が使える時間を減らして釣り合うので、専業化しても疲労と制作負担の限界が残る（9.1）。疲労は技術値を下げない（8.1、P-22 time）。 |
 | 検討した他の案 | 空き時間を全部使う案: 兼業の趣味の人まで毎日5時間活動し、距離感の設定が効かない。疲労を日ごとに計算する案: 期間は最長7日で、期間の始めの値で十分に近く、日ごとの繰返しを避けられる。 |
 | 決めた人・日付 | Claude（vtl-activity）、2026-11-18。仕様4.1、8.1、9.1、9.4、P-22 time、ARCHITECTURE D2・D11に基づく。距離感の割合とペースは設計の仮置き。 |
 
 - 小さな調整は自動で行う（9.1）: 疲労で使える時間が減るのが自動の縮小。疲労の係数が `events.fatigueFactorLow`（0.6）を下回ったら「疲れがたまり、ペースが落ちた」を記録する（D11）。大きな縮小（ペースを落とす）は選択にする（D10）。
 - 疲労は活動が持ち、表示用に読み出す（D14）。疲労を病名や卒業の判定に使わない（9.4）。
+- ペースは2つあり、どちらも掛ける: 活動のペース（`state.areas.activity.policy.pace`。形式の見直しの選択で決め、変えるまで続く）と、生活のペース（生活の期限付きの調整 `modifiers.pace`。休止明けなど生活の側の理由で一時的に掛かり、生活が `availableHours` に掛けた後の値を渡す）。理由と期間が別の決定なので、片方がもう片方を打ち消さない設計にした。今の値では、2つが重なったときのペースの係数の最小は 0.6 × 0.6 = 0.36（生活の `rest.paceFactor` 0.6 と活動の `time.calmPace` 0.6）。距離感（趣味0.4）と疲労の係数（最小0.2）まで重ねた、休止以外で H が空き時間に占める割合の下限は 0.4 × 0.36 × 0.2 ≈ 0.029 だが、使う時間が少ないと疲労はたまらないので、実際の下限はほぼ 0.4 × 0.36 ≈ 0.14。
 - 時間と疲労は期間の始めの値で計算するので、期間の分け方が違えば制作の進み方が少し変わる。境界の日はseedと操作の列で決まる（ARCHITECTURE D4、D5）ので、同じseedと操作の列なら同じ結果になり、保存と読込みの後も変わらない。期間の分け方に依存しないのは、公開済みの作品の再生と再発見の日（D4）。
 
 ### D3: 制作は1件ずつ時間を積み、費用を確保できたものだけを進め、作り終えた日に公開する
@@ -164,7 +166,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 
 | 項目 | 内容 |
 |---|---|
-| 決めたこと | 期間ごとに、制作の時間は作った種類の重み、配信の時間は配信の重み、練習の時間はその期間の制作と配信の重みの時間加重平均（どちらもなければ形式の主な種類の重み）で8軸に配り、軸 j の伸び `practiceGainPerHour × 時間_j × (100 − 能力_j) ÷ 100 × 適性の係数_j` を `ctx` の関数で器の能力に足す。適性の係数は `ability.aptitudeBase + 人物の適性_j`（0.5〜1.5。人物の適性がなければ1）。ボイトレ（方針 `voiceTraining`）は月初（段階1、番号31）に、費用 `lesson.monthlyCostYen` を台帳の確保分を除いた資金で払えて、前の月に活動に使った時間（H の合計。最初の月は条件なし）が `lesson.monthlyHours` 以上なら行う。その月の期間ごとに時間を日割りで取り、歌唱を `lessonGainPerHour × 時間 × 残距離 × 適性の係数` 伸ばす。払えない・時間がない月は見送り、方針は残す。初月と最終月は費用と時間を観察した日数で按分する（円未満切捨て）。能力は公開物の品質（D4）にだけ使う。 |
+| 決めたこと | 期間ごとに、制作の時間は作った種類の重み、配信の時間は配信の重み、練習の時間はその期間の制作と配信の重みの時間加重平均（どちらもなければ形式の主な種類の重み）で8軸に配り、軸 j の伸び `practiceGainPerHour × 時間_j × (100 − 能力_j) ÷ 100 × 適性の係数_j` を `ctx` の関数で器の能力に足す。適性の係数は `ability.aptitudeBase + 人物の適性_j`（0.5〜1.5。人物の適性がなければ1）。軸 j は核の軸のid（ARCHITECTURE D3）で、能力・適性・能力の重みはどれもそのidをキーにしたオブジェクトで持つ。ボイトレ（方針 `voiceTraining`）は月初（段階1、番号31）に、費用 `lesson.monthlyCostYen` を台帳の確保分を除いた資金で払えて、前の月に活動に使った時間（H の合計。最初の月は条件なし）が `lesson.monthlyHours` 以上なら行う。その月の期間ごとに時間を日割りで取り、歌唱を `lessonGainPerHour × 時間 × 残距離 × 適性の係数` 伸ばす。払えない・時間がない月は見送り、方針は残す。初月と最終月は費用と時間を観察した日数で按分する（円未満切捨て）。能力は公開物の品質（D4）にだけ使う。 |
 | 理由 | 4.3（習慣は費用と時間が許す間継続し、余裕がなければ見送り）、8.1（経験で伸び、疲労で縮めない）、P-22 ability・lesson をそのまま写せる。品質の幅は0.4〜1.0に収まり、偶然とバズより小さいので、能力が人気を決めない（8.2、受入条件3行目）。適性は人物が作る値（PERSONの受け渡し）で、同じ活動でも伸び方に個人差が出る。 |
 | 検討した他の案 | 練習の時間だけで伸ばす案: P-22の「経験とボイトレの時間当たり増分」と違い、配信や制作を続けても上達しない。能力を登録や同接に直接掛ける案: 8.2に反する。適性を使わない案: 全員が同じ速さで伸び、人物の違いが初期値だけになる。 |
 | 決めた人・日付 | Claude（vtl-activity）、2026-11-18。仕様4.3、8.1、8.2、8.5、P-22 ability・lesson、P-18aに基づく。適性の係数は設計の仮置き。 |
@@ -182,7 +184,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | 決めた人・日付 | Claude（vtl-activity）、2026-11-18。仕様8.4、9.2、9.3、9.5、P-22 money、ARCHITECTURE D4に基づく。Shortsの広告単価は設計の仮置き。 |
 
 - `money.adYenPerView` は種類ごとの表で、video・music・stream_video は0.15（P-22）、shorts は0.015（再生1回の広告が動画より小さいという向きだけを入れた仮置き。現実の単価ではない）。
-- 取引idは人生全体で一意: `activity:sales:<YYYY-MM>:<収入源>`、`activity:receipt:<YYYY-MM>:<収入源>`、`activity:prod:<公開物id>`、`activity:lesson:<YYYY-MM>`、`activity:prep:<選択のid>`。
+- 取引idは核が決める全領域で共通の形式に従い、人生全体で一意にする。活動の取引は次の要素で区別する: 売上（暦月、収入源）、受取（暦月、収入源）、制作費（公開物id）、ボイトレ（暦月）、準備費（選択のid）。
 - 任意の支出（制作費、ボイトレ、準備費）は、払える分がないときは行わない。生活上の不足を作らない。借入の記入、仕事・居住の変更を活動は一切しない（AT09）。
 - 所属による分配の違い（9.2「所属・契約条件による分配後」）は v0.1.0 では入れず、全員 `receiptShare`（0.8）にする（未決事項）。
 
@@ -223,6 +225,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | `video`・`shorts`・`music`・`mixed`（regular） | 「配信をやめて投稿に戻る」（liveMode=off、形式はそのまま）、「配信を中心にする」（`stream`）、上の行の行き先（liveMode=regular のまま） |
 | `stream`（regular） | 「動画も作る」（`mixed`、regular のまま）、「配信をやめて動画に戻る」（`video`、off） |
 
+- 2つの選択は、一周の重大選択の数（P-17a「一周3～5回程度」。生活の選択と合わせた全体の数）に入る。全体の数は核の統合の作業が測って報告し、活動は自分の月ごとの確率と再通知の間隔で調整する。
 - 方針の画面から配信開始を検討する経路（4.4）と、日常の方針の変更（queuePolicyChange）は、画面の操作が要るので後の版にする（ARCHITECTURE D9）。
 
 ### D11: 活動の出来事は、デビュー・公開・バズ・再発見・節目・成長・負荷を事実として記録し、注記と履歴に使う
@@ -327,13 +330,13 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | 名前 | 値 | 由来 | 暫定 |
 |---|---|---|---|
 | `formats.<形式>` | D1の表（作る種類の重み、制作・配信・練習の割合） | P-22 formats.*（`mixed` は ACTIVITY D1） | true |
-| `kinds.<種類>` | D1の表（制作時間、制作費、到達の倍率、能力の重み） | P-22 formats.* | true |
+| `kinds.<種類>` | D1の表（制作時間、制作費、到達の倍率、能力の重み。能力の重みは軸のidをキーにしたオブジェクトで、8軸すべてを書く） | P-22 formats.* | true |
 | `kinds.shorts.availableFrom` | `2021-01-01` | P-18b 主活動 | false |
 | `themes.<種類>` | 題材の候補の id と名前（各3〜5） | ACTIVITY D1 | false |
 | `live.regularStreamShare` | 0.3 | ACTIVITY D1 | true |
 | `stream.sessionHours` | `{ stream: 2, other: 3 }` | P-22 formats.*.streamSessionHours | true |
 | `stream.preparationHours` | 1 | P-22 formats.*.streamPreparationHours | true |
-| `stream.abilityWeights` | 0, 0, 0, 0.2, 0.4, 0.2, 0.1, 0.1 | P-22 formats.stream.abilityWeights | true |
+| `stream.abilityWeights` | `{ gaming: 0.2, talk: 0.4, collaboration: 0.2, planning: 0.1, editing: 0.1 }`（ほかの軸は0） | P-22 formats.stream.abilityWeights | true |
 | `time.distanceShare` | `{ hobby: 0.4, balanced: 0.7, career: 1.0 }` | ACTIVITY D2 | true |
 | `time.calmPace` | 0.6 | ACTIVITY D2 | true |
 | `time.fatiguePerHour`、`recoveryPerDay`、`fatigueLimit`、`maxFatigueReduction` | 0.3、1.5、100、0.8 | P-22 time | true |
@@ -395,11 +398,11 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 |---|---|---|
 | `runSetup.persona.format` | 初期の形式（`video`／`shorts`／`music`／`stream`。`mixed` も受け付ける） | 必須 |
 | `runSetup.persona.liveMode` | 初期の liveMode（`off`／`regular`。`one_off` は受け付けない） | 必須 |
-| `runSetup.policy.distance` | 使う時間の割合（`hobby`／`balanced`。`career` も受け付ける） | 必須 |
+| `runSetup.policy.distance` | 使う時間の割合。値は人物の設計と同じ、4.1の3つ（趣味 `hobby`、本業と両立 `balanced`、将来は専業志向 `career`）。QS1は `hobby` と `balanced` だけを作るが、3つとも受け付ける | 必須 |
 | `runSetup.policy.voiceTraining` | ボイトレの継続（真偽） | 必須 |
-| `person.aptitude` | 8軸の適性0〜1（能力の伸びの係数。表示しない） | 係数1 |
+| `person.aptitude` | 8軸の適性0〜1（能力の伸びの係数。表示しない）。核の軸のid（`singing`、`drawing`、`dance`、`gaming`、`talk`、`collaboration`、`planning`、`editing`。ARCHITECTURE D3）をキーにしたオブジェクトで読む | 係数1 |
 
-- 開始の日（`run.startDate`）と初期能力（器の `skills`）は核が開始設定から写したものを読む。
+- 開始の日（`run.startDate`）と初期能力（器の `skills`）は核が開始設定から写したものを読む。初期能力（`person.skillsInitial`）も器の能力も、上と同じ軸のidをキーにしたオブジェクトで、並びの位置では読まない。
 - 活動は v0.1.0 で、所属（`person.affiliation`）、題材（`runSetup.topics`）、見た目の方式（`appearance.model`）、基本気質、キャラ設定（CharacterProfile）を計算に使わない。キャラ設定と基本気質で能力・人気・収支が変わらない（21.8の2つ目、R36）。
 
 生活（期間の受け渡し欄、period 10〜19 で書く）:
