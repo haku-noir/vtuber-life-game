@@ -67,7 +67,7 @@ v0.1.0 の範囲（利用者、2026-11-18）は仕様21.2の段階A、21.3の段
 
 | 項目 | 内容 |
 |---|---|
-| 決めたこと | 各BGに「関係する技術の軸」（0〜2軸、下の表、ゲーム設定・仮置き）を調整値として持つ。BGの記録の期間（続いている記録は開始時まで）のうち最大72か月を経験の年数とし、年あたり30〜80時間（記録ごとに一様）をその軸の経験の時間にする。各軸の初期の技術 `skillsInitial` は `5 + 適性×20 + (趣味の練習の時間 + 経歴の経験の時間)×0.08` を四捨五入し、0〜100に収めた整数とする。適性 `aptitude`（8軸、0〜1）は人物に保存するが、画面には出さない。 |
+| 決めたこと | 各BGに「関係する技術の軸」（0〜2軸、下の表、ゲーム設定・仮置き）を調整値として持つ。BGの記録の期間（続いている記録は開始時まで）のうち最大72か月を経験の年数とし、年あたり30〜80時間（記録ごとに一様）をその軸の経験の時間にする。各軸の初期の技術 `skillsInitial` は `5 + 適性×20 + (趣味の練習の時間 + 経歴の経験の時間)×0.08` を四捨五入し、0〜100に収めた整数とする。`skillsInitial` と適性 `aptitude`（0〜1、人物に保存するが画面には出さない）は、どちらも全体構成D3の核の軸のid（`singing`、`drawing`、`dance`、`gaming`、`talk`、`collaboration`、`planning`、`editing`）をキーにしたオブジェクトで、キーはこの順に入れる（例 `{ singing: 34, drawing: 12, … }`）。 |
 | 理由 | 利用者の決定（2026-11-18、「経歴の経験を技術に足す」）。人物の説明（「イラストの仕事をしてきた」）と技術が食い違いにくくなり、仕様3.1の「技術は経験と適性から」、32.4の「職業経験は技能へ反映し得る」に合う。加算は経験の年数と時間に比例し、同じ式を通るので、職業を選んだこと自体による一律の加算ではない（P-04b、AT137の「経験系列による差だけ」）。 |
 | 検討した他の案 | P-18aのとおり8軸を経歴と無関係に引く案: 最も単純だが、「イラストの仕事」の人の絵の技術が低いことがある。利用者は採らなかった。BGごとに固定の点を足す案: 仕様が禁じる職業による一律の加算になる（AT137）。 |
 | 決めた人・日付 | 利用者、2026-11-18（伺いへの回答）。式の係数はP-18a、関係する軸の表と時間の幅はClaude（vtl-person）の仮置き。 |
@@ -95,7 +95,7 @@ v0.1.0 の範囲（利用者、2026-11-18）は仕様21.2の段階A、21.3の段
 
 | 項目 | 内容 |
 |---|---|
-| 決めたこと | 生活条件 `life`: 居住区分（地方の実家／地方都市／首都圏）、活動への思い（趣味／表現／仕事への関心）を各1.0、生活費（月60,000〜120,000円）と初期資金（100,000〜800,000円）を1,000円単位の一様で引く（P-18a）。婚姻・家族の初期状態 `household`（HouseholdTemplate）は下の手順でP-20の値から決める。子供の育児負荷の時間、子供がいるときの活動時間帯、育児の費用、関係の変化は、子供の月齢とパートナーの分担比から生活の領域が計算する（人物は持たない）。家族の個人名・顔・学校・住所は作らない。 |
+| 決めたこと | 生活条件 `life`: 居住区分（地方の実家／地方都市／首都圏）、活動への思い（趣味／表現／仕事への関心）を各1.0、生活費（月60,000〜120,000円）と初期資金（100,000〜800,000円）を1,000円単位の一様で引く（P-18a）。生活費 `livingCostYen` は開始時の住まいの家賃を含む月の額で、家賃を別の値として持たない（転居の後の家賃と生活費は生活の領域が決める）。婚姻・家族の初期状態 `household`（HouseholdTemplate）は下の手順でP-20の値から決める。子供の育児負荷の時間、子供がいるときの活動時間帯、育児の費用、関係の変化は、子供の月齢とパートナーの分担比から生活の領域が計算する（人物は持たない）。家族の個人名・顔・学校・住所は作らない。 |
 | 理由 | 37.1〜37.3、P-20のとおり、婚姻状態・パートナー・子供は人物の一部で、開始時に固定する。時間とともに変わる値（子の年齢に応じた負荷、関係の良好度）は生活の状態（全体構成D3の `areas.life`）なので、計算する側の生活が調整値ごと持つ（全体構成D11）。 |
 | 検討した他の案 | 人物が開始時の週の育児時間も計算して渡す案: 同じ値を人物と生活が別々に持ち、子の年齢が進んだときに食い違う。 |
 | 決めた人・日付 | Claude（vtl-person）、2026-11-18。仕様3.1、37.1〜37.4、P-18a、P-20に基づく。 |
@@ -122,8 +122,8 @@ v0.1.0 の範囲（利用者、2026-11-18）は仕様21.2の段階A、21.3の段
 
 | 項目 | 内容 |
 |---|---|
-| 決めたこと | RunSetupTemplate（`setup.runSetup`）の項目と決め方は下の表のとおり。名義の名前はテスト用のIDの台帳（`VT-01`〜`VT-12`）から一様に引く。主活動は動画・Shorts・音楽・配信の4つで、Shortsは2021年以降だけ候補にする。基本の重み1、動画はBG05・BG15・BG30、音楽はBG16・BG24・BG32で×2。動画・Shorts・音楽は liveMode `off`、配信は `regular`。夢は未設定、重大選択のおまかせはOFF。 |
-| 理由 | 名前は利用者の決定（2026-11-18、「テスト用のID」）で、仕様21.2と全体構成D3（名義はテストID）のとおり。名称の確認（第24章）を入れる版で確認済みの名前に替える。主活動と liveMode はP-18bと4.2のとおりで、Shortsの年の条件は11.2とAT11。見せたいキャラ、夢、おまかせは33.3の初期値。 |
+| 決めたこと | RunSetupTemplate（`setup.runSetup`）の項目と決め方は下の表のとおり。名義の名前はテスト用のIDの台帳（`VT-01`〜`VT-12`）から一様に引く。主活動は動画・Shorts・音楽・配信の4つで、Shortsは2021年以降だけ候補にする。基本の重み1、動画はBG05・BG15・BG30、音楽はBG16・BG24・BG32で×2。動画・Shorts・音楽は liveMode `off`、配信は `regular`。活動との距離感 `policy.distance` の値は、4.1の3つ（趣味 `hobby`、本業と両立 `balanced`、将来は専業志向 `career`）とする。QS1の自動の候補（P-18bの継続方針 CS93_00〜CS93_02）は `hobby` と `balanced` だけなので、v0.1.0 では `career` は生まれないが、値の型と検査は3つとも受け付ける。夢は未設定、重大選択のおまかせはOFF。 |
+| 理由 | 名前は利用者の決定（2026-11-18、「テスト用のID」）で、仕様21.2と全体構成D3（名義はテストID）のとおり。名称の確認（第24章）を入れる版で確認済みの名前に替える。主活動と liveMode はP-18bと4.2のとおりで、距離感の3つの値は4.1にある（P-18bとパラメータ集のJSONには `hobby` と `balanced` だけがある）。Shortsの年の条件は11.2とAT11。見せたいキャラ、夢、おまかせは33.3の初期値。 |
 | 検討した他の案 | パラメータ集の開発用の仮の架空名（3件）を使う案: 画面は楽しくなるが、名称の確認がなく、同じ名前が繰り返し出る。利用者は採らなかった。 |
 | 決めた人・日付 | 利用者、2026-11-18（名前）。他はClaude（vtl-person）、2026-11-18。仕様4.1、4.2、11.2、33.3、P-18、P-18bに基づく。 |
 
@@ -134,7 +134,7 @@ v0.1.0 の範囲（利用者、2026-11-18）は仕様21.2の段階A、21.3の段
 | `mainActivityId` | `CS92_00`〜`CS92_03` | 経歴と開始年による重み付きの抽選 |
 | `appearance` | `{ id: 'CS91_0x', hair, outfit, color, model: 'illustration'｜'2d'｜'3d', productionSupport: null｜'self_made' }` | P-18bの3組から一様 |
 | `personaStyle` | `{ primary: 'natural', secondary: null }` | 既定の「自然体」（30.4、33.3） |
-| `policy` | `{ id: 'CS93_0x', distance: 'hobby'｜'balanced', voiceTraining: true｜false }` | P-18bの3つから一様 |
+| `policy` | `{ id: 'CS93_0x', distance: 'hobby'｜'balanced'｜'career', voiceTraining: true｜false }` | P-18bの3つから一様（`hobby`、`balanced` だけが出る） |
 | `topics` | `{ main: 'broad', secondary: null }` | 既定の「幅広く」（4.1） |
 | `characterProfile` | D8 | D8 |
 | `dream` | `null` | 未設定（26.1、33.3） |
@@ -176,7 +176,7 @@ v0.1.0 の範囲（利用者、2026-11-18）は仕様21.2の段階A、21.3の段
 
 | 項目 | 内容 |
 |---|---|
-| 決めたこと | `setup.describe({ params, setup })` は `{ card, digest, traits }` を返す（核の `describeSetup` から呼ばれる）。`card` は「この人の人生が始まります」の題と、人物の行（始まりの年月、年齢、住まい、仕事、家族、好み、経験）、Vの行（名前、一人称、種族、職業・地位、キャラ、主活動、夢）、「開始年の決め方: 一様［仮置き］」の行。`digest` は3〜5場面（練習の始まり、経歴の始まり、今の暮らし、始めるきっかけ、デビュー）で、各場面は年齢と1〜2文。`traits` は3〜6項目（「歌は得意」「平日は会社で働いている」「配信の経験はない」等）。開始後は読取り `person.profile` が同じ内容と、基本気質の中立的な説明3項目、経歴の一覧、家族の要約、Vの設定の表示名を返す。文は `src/person/text.js` の関数で作り、`text({ prefix: 'person', ... })` にも登録する。 |
+| 決めたこと | `setup.describe({ params, setup })` は `{ card, digest, traits }` を返す（核の `describeSetup` から呼ばれる）。`card` は「この人の人生が始まります」の題と、人物の行（始まりの年月、年齢、住まい、仕事、家族、好み、経験）、Vの行（名前、一人称、種族、職業・地位、キャラ、主活動、夢）、「開始年の決め方: 一様［仮置き］」の行。`digest` は3〜5場面（練習の始まり、経歴の始まり、今の暮らし、始めるきっかけ、デビュー）で、各場面は年齢と1〜2文。`traits` は3〜6項目（「歌は得意」「平日は会社で働いている」「配信の経験はない」等）。開始後は読取り `person.profile` が同じ内容と、基本気質の中立的な説明3項目、経歴の一覧、家族の要約、Vの設定の表示名を返す。文は `src/person/text.js` の関数で作り、`text({ prefix: 'person.', ... })` にも登録する（textKey は `person.` で始まる）。 |
 | 理由 | 2.6、3.2、32.6、33.8のとおり。文を作る関数を人物に置けば、画面は日本語を表示するだけでよい（全体構成D1、D9）。能力の点数、才能の上限、希少度、成功確率、予想の登録者は出さない（3.2、33.4）。気質は観察者にだけ概要を出す（30.1、30.2）ので、確認カードには入れない。 |
 | 検討した他の案 | 画面が人物の値から文を作る案: 人物の値の形が変わるたびに画面が壊れ、全体構成D9に反する。 |
 | 決めた人・日付 | Claude（vtl-person）、2026-11-18。仕様2.6、3.2、30.2、32.6、33.8、全体構成D9に基づく。 |
@@ -191,7 +191,7 @@ v0.1.0 の範囲（利用者、2026-11-18）は仕様21.2の段階A、21.3の段
 
 | 項目 | 内容 |
 |---|---|
-| 決めたこと | `src/person/index.js` は `{ id: 'person', version, register(reg) }` を書き出し、`reg.setup({ quickStart, describe })`、`reg.slice({ init, validate })`、`reg.view({ name: 'person.profile', build })`、`reg.text({ prefix: 'person', render })` だけを登録する。`planner`、`processor`、出来事、選択は登録しない。`slice.init` は空の `{}` を返す（`state.areas.person` に変わる値はない）。`slice.validate` は、`setup.person`・`setup.runSetup`・`setup.provenance` の形と範囲（ID が調整値の候補にあること、日付・年齢・金額・技術の範囲、`ageOn(birthDay, startDate) === ageAtStart`、記録の期間、家族の整合、文字列の長さ、由来の項目が一覧と一致すること）と、`coreDispositionHash` が気質から計算した値と一致することを確かめる。人物は核の `src/core/rng.js`、`calendar.js`、`detmath.js`、`hash.js` を import し、他の領域のファイルは import しない。 |
+| 決めたこと | `src/person/index.js` は `{ id: 'person', version, register(reg) }` を書き出し、`reg.setup({ quickStart, describe })`、`reg.slice({ init, validate })`、`reg.view({ name: 'person.profile', build })`、`reg.text({ prefix: 'person.', render })` だけを登録する。`planner`、`processor`、出来事、選択は登録しない。`slice.init` は空の `{}` を返す（`state.areas.person` に変わる値はない）。`slice.validate` は、`setup.person`・`setup.runSetup`・`setup.provenance` の形と範囲（ID が調整値の候補にあること、日付・年齢・金額・技術の範囲、`ageOn(birthDay, startDate) === ageAtStart`、記録の期間、家族の整合、文字列の長さ、由来の項目が一覧と一致すること）と、`coreDispositionHash` が気質から計算した値と一致することを確かめる。人物は核の `src/core/rng.js`、`calendar.js`、`detmath.js`、`hash.js` を import し、他の領域のファイルは import しない。 |
 | 理由 | 人物の固定の情報は開始時に凍結され（全体構成D3）、変わる仕事・居住・家族は生活が持つ。読込みの検査（17.4）で開始設定の形を確かめるのは、その形を決めた人物の役目。気質のハッシュを境界ごとの検査（全体構成D5の段階9）で確かめれば、気質が進行の前後で変わらないこと（AT72）を毎回保証できる。 |
 | 検討した他の案 | 人物が気質の写しや変更の履歴を `areas.person` に持つ案: v0.1.0 では開始後の変更（方針画面、33.6）を扱わないので、持つものがない。後の版で CharacterProfileHistory・StyleHistory を足すときに `areas.person` を使う。 |
 | 決めた人・日付 | Claude（vtl-person）、2026-11-18。全体構成D1〜D3、D5、D9、D10、仕様17.4に基づく。 |
@@ -217,7 +217,7 @@ v0.1.0 の範囲（利用者、2026-11-18）は仕様21.2の段階A、21.3の段
 | `background.experienceHoursPerYear`、`background.experienceMaxMonths` | 30〜80、72 | PERSON D4・仮置き（暫定） |
 | `work.profiles`、`work.incomeStepYen` | P-18aの6つの型、1000 | P-18a・仮置き（暫定）、刻みは PERSON D3・ゲーム設定 |
 | `practice.*`、`skill.*` | 開始12歳、0〜6年、20〜100時間、適性0〜1、基準5、適性×20、時間×0.08 | P-18a・仮置き（暫定） |
-| `skills.axes`、`skills.labels` | P-22の8軸の順と表示名（歌、絵、ダンス、ゲーム、トーク、コラボ、企画、編集） | P-22、P-17a・ゲーム設定 |
+| `skills.axes`、`skills.labels` | 核の軸のid（全体構成D3、P-22の順）と表示名（歌、絵、ダンス、ゲーム、トーク、コラボ、企画、編集） | 全体構成D3、P-22、P-17a・ゲーム設定 |
 | `life.regions`、`life.motivations`、`life.livingCostYen`、`life.openingBalanceYen`、`life.moneyStepYen` | 3区分、3つ、60,000〜120,000、100,000〜800,000、1000 | P-18a・仮置き（暫定） |
 | `household.*` | D5の値（年齢帯の基準値、活動開始者の補正、職業の補正、内訳、交際中、ひとり親、子供の有無・人数・年齢、分担比、収入区分、birthRole、良好度） | P-20・推定／仮置き（暫定）。BG22はP-18a |
 | `disposition.axes` | 8軸、0〜1の一様 | P-18a・仮置き |
@@ -248,9 +248,9 @@ v0.1.0 の範囲（利用者、2026-11-18）は仕様21.2の段階A、21.3の段
 | `background` | `{ id, category, kind, lifeProfile, label }` | 生活 | 仕事の型と文面。活動は読まない（技術は `skillsInitial` に入っている） |
 | `work` | `{ profile: 'salary'｜'shift'｜'student'｜'creative'｜'care'｜'homemaker', backgroundId, monthlyIncomeYen, hoursPerWeek }` | 生活 | 開始時の本業・通学の収入と週の時間。転職・退職の後は生活の状態が正 |
 | `career` | `{ employment, education, experience, qualifications }`（D3の記録） | 生活 | 文面と出来事の条件だけ。記録から技術を計算し直さない |
-| `aptitude` | 8軸0〜1 | 活動 | 使うなら伸びの速さだけに使い、画面に出さない。使わなくてもよい |
-| `skillsInitial` | 8軸の整数0〜100 | 核 | 核が器 `skills` の初期値とデビュー時の値にする |
-| `life` | `{ region: 'regional_family_home'｜'regional_city'｜'metropolitan_area', motivation: 'hobby'｜'expression'｜'professional_interest', livingCostYen, openingBalanceYen }` | 生活（初期資金は核。下の「核に求めること」） | 首都圏の人には上京の出来事を作らない（3.5） |
+| `aptitude` | 核の軸のidをキーにしたオブジェクト、各0〜1 | 活動 | 使うなら伸びの速さだけに使い、画面に出さない。使わなくてもよい |
+| `skillsInitial` | 核の軸のidをキーにしたオブジェクト、各整数0〜100 | 核 | 核が器 `skills` の初期値とデビュー時の値にする |
+| `life` | `{ region: 'regional_family_home'｜'regional_city'｜'metropolitan_area', motivation: 'hobby'｜'expression'｜'professional_interest', livingCostYen, openingBalanceYen }` | 生活（初期資金は核。下の「核に求めること」） | `livingCostYen` は開始時の住まいの家賃を含む月の生活費。首都圏の人には上京の出来事を作らない（3.5） |
 | `household` | `{ status: 'single'｜'dating'｜'married'｜'partnered', singleParent, partner: null｜{ id: 'np1', cohabiting, incomeBand: 'low'｜'mid'｜'high'｜null, careShare: 0.30〜0.70｜null, goodness: 60〜85 }, children: [{ id: 'nc1', ageMonthsAtStart }], birthRole: 'self'｜'partner'｜'not_applicable' }` | 生活 | 生活が `areas.life` の HouseholdState の初期値にする。育児の時間・費用・活動時間帯は生活の調整値で計算する |
 | `coreDisposition`、`coreDispositionHash` | 8軸0〜1、検査用のハッシュ | 活動、生活（読むだけ） | 文面や選択の傾向に使ってよいが、登録者・再生・技術・収支の倍率にしない（30.2、30.5） |
 | `naturalSpeech` | `{ firstPerson, acknowledgement }` | なし（v0.1.0） | 素がにじむ出来事（EV56、EV69）の版で使う |
@@ -262,17 +262,17 @@ v0.1.0 の範囲（利用者、2026-11-18）は仕様21.2の段階A、21.3の段
 |---|---|---|---|
 | `persona` | `{ label: 'VT-07', format: 'video'｜'shorts'｜'music'｜'stream', liveMode: 'off'｜'regular' }` | 核、活動 | 核が名義・チャンネルを作る。形式の名前はP-22の `formats` の名前と同じ |
 | `appearance` | `{ id, hair, outfit, color, model: 'illustration'｜'2d'｜'3d', productionSupport }` | 画面、活動（使うなら） | 3Dの効果を付けるかは活動が決める |
-| `policy` | `{ id, distance: 'hobby'｜'balanced', voiceTraining }` | 活動、生活 | `voiceTraining` はボイトレの習慣（4.1、4.3、P-22 `lesson`） |
+| `policy` | `{ id, distance: 'hobby'｜'balanced'｜'career', voiceTraining }` | 活動、生活 | `distance` は4.1の活動との距離感（趣味／本業と両立／将来は専業志向）。QS1は `hobby` と `balanced` だけを作るが、3つとも受け付ける。`voiceTraining` はボイトレの習慣（4.1、4.3、P-22 `lesson`） |
 | `topics` | `{ main: 'broad', secondary: null }` | 活動（使うなら） | |
 | `personaStyle` | `{ primary: 'natural', secondary: null }` | なし（v0.1.0） | |
 | `characterProfile` | CS01〜CS15の候補IDと `formerTitle` | 画面（人物の読取り経由） | 計算に使わない（34.4、34.12） |
 | `dream`、`omakase` | `null`、`false` | なし | |
 
-人物が持たないもの（生活が決める）: 友人など繰り返し登場する人物（10.2）、家賃、時間とともに変わる育児の負荷と活動時間帯、関係の良好度と緊張度の変化、転職・上京の後の仕事と居住。
+人物が持たないもの（生活が決める）: 友人など繰り返し登場する人物（10.2）、転居の後の家賃と生活費、時間とともに変わる育児の負荷と活動時間帯、関係の良好度と緊張度の変化、転職・上京の後の仕事と居住。
 
 ## 核に求めること
 
-人物の実装の前に、核の作業で次があることを前提にする。核のファイルは人物が編集しない（統括に伝える）。
+人物の実装の前に、核の作業で次があることを前提にする。核のファイルは人物が編集しない。統括が受け入れ、核が作業2で全体構成に書き込む。
 
 | 求めること | 理由 |
 |---|---|
@@ -294,7 +294,6 @@ v0.1.0 の範囲（利用者、2026-11-18）は仕様21.2の段階A、21.3の段
 
 | 論点 | 選択肢と推奨 | 決める人 | 決めるために必要なこと |
 |---|---|---|---|
-| 初期資金を核と生活のどちらが台帳に入れるか | 推奨は核の `startRun`（「核に求めること」） | 統括（核と生活のセッションと合わせる） | 核の作業2の台帳の形 |
 | 3Dの見た目と初期所属に v0.1.0 で効果を付けるか | 活動・生活の設計が決める。人物は値を作るだけ | 活動・生活の設計 | 各領域の範囲 |
 | 実際の名前（確認済みの名前の台帳） | 名称の確認（第24章）を入れる版でテスト用のIDを替える | 後の版の設計 | 名称の確認の手順と台帳 |
 | QS2・QS3、Vの設定のランダム変更・ロック、たねコード、CharacterProfileの文面への接続と変更の履歴 | 21.8の2つ目と3つ目の版。今回の項目の一覧（D9）と生成の順（D1）はそのまま使える | 後の版の設計 | なし |
