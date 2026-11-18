@@ -4,6 +4,7 @@
 import { canonicalJson, hashJson } from './hash.js';
 import { SKILL_AXES, PERSONA_STATUSES, LIVE_MODES, RELEASE_STATUSES, RUN_STATUSES, END_REASONS, validateSetup } from './state.js';
 import { LEDGER_KINDS } from './ledger.js';
+import { checkSummarySection } from './views.js';
 import { CORE_VERSION, GAME_VERSION, SAVE_FORMAT } from './version.js';
 
 export const SAVE_KIND = 'vtuber-life-save';
@@ -93,14 +94,75 @@ const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const TOKEN = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
 const isToken = (v) => typeof v === 'string' && TOKEN.test(v);
 
-export function validateState(state, { tables, paramSet }) {
+// 保存と読込みで同じ検査（D10）: 状態の形の検査（validateState）と、領域の slice.validate。
+// 例外は投げず、問題の文の一覧を返す（形の壊れた保存でも読込みが例外で止まらないように）。
+export function checkState(state, { tables, paramSet }) {
+  let problems;
+  try {
+    problems = validateState(state, { tables, paramSet });
+  } catch (error) {
+    return [`state check failed: ${error && error.message ? error.message : String(error)}`];
+  }
+  if (problems.length > 0) return problems;
+  for (const [area, slice] of Object.entries(tables.slices)) {
+    if (state.areas[area] === undefined) {
+      problems.push(`area slice ${area} is missing`);
+      continue;
+    }
+    try {
+      const found = slice.validate(state, paramSet.values[area] ?? {});
+      if (!Array.isArray(found)) problems.push(`${area} slice.validate must return a list`);
+      else problems.push(...found.map((x) => `${area}: ${x}`));
+    } catch (error) {
+      problems.push(`${area} slice.validate failed: ${error && error.message ? error.message : String(error)}`);
+    }
+  }
+  return problems;
+}
+
+// 最上位の形（配列・オブジェクト）。違えば中を読まない。
+const SHAPE = Object.freeze({
+  run: 'object', setup: 'object', skills: 'object', personas: 'array', channels: 'array', releases: 'array', areas: 'object',
+  week: 'object?', weeks: 'array', ledger: 'object', events: 'array', eventMeta: 'object', schedule: 'array', pending: 'object?',
+  decisions: 'array', majorByMonth: 'object', epilogue: 'object?', summary: 'object?', opLog: 'array', nextIds: 'object',
+});
+
+function shapeProblems(state) {
+  if (!isObj(state)) return ['state must be an object'];
   const p = [];
-  const limits = paramSet.values.core.limits;
-  const need = (cond, message) => { if (!cond) p.push(message); };
-  for (const key of ['run', 'setup', 'skills', 'personas', 'channels', 'releases', 'areas', 'weeks', 'ledger', 'events', 'eventMeta', 'schedule', 'decisions', 'majorByMonth', 'opLog', 'nextIds']) {
-    if (!(key in state)) p.push(`missing ${key}`);
+  for (const [key, kind] of Object.entries(SHAPE)) {
+    const v = state[key];
+    const ok = kind === 'array' ? Array.isArray(v) : kind === 'object' ? isObj(v) : v === null || isObj(v);
+    if (!ok) p.push(`${key} must be ${kind}`);
   }
   if (p.length) return p;
+  const each = (list, name, test) => list.forEach((x, i) => { if (!test(x)) p.push(`${name}[${i}] has a wrong shape`); });
+  each(state.personas, 'personas', (x) => isObj(x) && Array.isArray(x.history) && x.history.every(isObj));
+  each(state.channels, 'channels', isObj);
+  each(state.releases, 'releases', (x) => isObj(x) && isObj(x.totals) && isObj(x.data));
+  each(state.weeks, 'weeks', (x) => isObj(x) && Array.isArray(x.eventIds));
+  each(state.events, 'events', (x) => isObj(x) && Array.isArray(x.targetIds) && isObj(x.args) && Array.isArray(x.effects) && (x.choice === null || isObj(x.choice)));
+  each(state.schedule, 'schedule', isObj);
+  each(state.decisions, 'decisions', isObj);
+  each(state.opLog, 'opLog', isObj);
+  if (!isObj(state.run.seeds) || !isObj(state.run.versions)) p.push('run.seeds and run.versions must be objects');
+  if (!isObj(state.skills.current) || !isObj(state.skills.atDebut)) p.push('skills must have current and atDebut');
+  if (!isObj(state.ledger.reserves) || !isObj(state.ledger.months)) p.push('ledger.reserves and ledger.months must be objects');
+  else for (const [name, m] of Object.entries(state.ledger.months)) {
+    if (!isObj(m) || !Array.isArray(m.entries) || !Array.isArray(m.shortfalls) || !m.entries.every(isObj) || !m.shortfalls.every(isObj)) p.push(`ledger month ${name} has a wrong shape`);
+  }
+  if (state.week !== null && !isObj(state.week.channels)) p.push('week.channels must be an object');
+  if (state.pending !== null && (!isObj(state.pending.instance) || !Array.isArray(state.pending.instance.options) || !state.pending.instance.options.every(isObj))) p.push('pending has a wrong shape');
+  if (state.epilogue !== null && !Array.isArray(state.epilogue.cards)) p.push('epilogue.cards must be an array');
+  if (state.summary !== null && (!Array.isArray(state.summary.sections) || !state.summary.sections.every(isObj))) p.push('summary.sections must be an array');
+  return p;
+}
+
+export function validateState(state, { tables, paramSet }) {
+  const p = shapeProblems(state);
+  if (p.length) return p;
+  const limits = paramSet.values.core.limits;
+  const need = (cond, message) => { if (!cond) p.push(message); };
 
   // 文字列の長さと制御文字（どこにあっても）。
   walkStrings(state, (s, path) => {
@@ -241,8 +303,33 @@ export function validateState(state, { tables, paramSet }) {
   } else {
     need(run.status !== 'CHOICE', 'CHOICE without a pending decision');
   }
-  need(Array.isArray(state.decisions) && Array.isArray(state.opLog), 'decisions and opLog');
-  need(isObj(state.nextIds) && Object.values(state.nextIds).every((n) => isCount(n) && n >= 1), 'nextIds');
+  for (const d of state.decisions) need(['answered', 'canceled'].includes(d.status) && isInt(d.date), 'a decision entry');
+  for (const op of state.opLog) need(['choose', 'endObservation', 'finishEpilogue'].includes(op.op) && isInt(op.date) && isCount(op.step), 'an opLog entry');
+  for (const [name, month] of Object.entries(ledger.months)) {
+    need(typeof month.planned === 'boolean' && typeof month.closed === 'boolean' && Number.isFinite(month.factor), `month ${name} flags`);
+    if (month.closed) need(isObj(month.totals) && ['income', 'costs', 'sales', 'shortfall'].every((k) => isCount(month.totals[k])), `month ${name} totals`);
+    else need(month.totals === null, `month ${name} has totals before it closes`);
+  }
+  // 後日談と結果（終わった人生だけが持つ）。
+  if (run.end) {
+    const e = state.epilogue;
+    need(e !== null && e.kind === (run.end.reason === 'final_end' ? 'afterword' : 'snapshot') && e.reason === run.end.reason && e.date === run.end.date, 'epilogue does not match the end');
+    if (e) for (const c of e.cards) need(isObj(c) && (c.textKey === undefined || typeof c.textKey === 'string'), 'an epilogue card');
+  } else need(state.epilogue === null, 'a running run has no epilogue');
+  if (run.status === 'RESULT') {
+    need(state.summary !== null, 'a result needs the summary');
+    if (state.summary) {
+      for (const s of state.summary.sections) {
+        try {
+          need(typeof s.id === 'string' && typeof s.area === 'string', 'a summary section id');
+          checkSummarySection(s.area, s.id, s.data);
+        } catch (error) {
+          p.push(error.message);
+        }
+      }
+    }
+  } else need(state.summary === null, 'only a result has the summary');
+  need(Object.values(state.nextIds).every((n) => isCount(n) && n >= 1), 'nextIds');
   need(isObj(state.areas), 'areas');
   for (const id of Object.keys(state.areas)) need(tables.slices[id] !== undefined, `area slice ${id} is not registered`);
   return p;

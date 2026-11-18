@@ -259,7 +259,7 @@ idの接頭辞（重ならない。数字は1からの連番）:
 - `setManual(on)`: 手動の理由だけを変える。`setHidden(on)`: 非表示の理由だけを変え、戻ったときは他の理由がなければ自動で再開する。閲覧や「最新へ」は理由を変えない（画面の決まり）。選択待ちの理由は選択待ちの有無、終了の理由は EPILOGUE・RESULT、エラーの理由はエラーから決まる。
 - `setSpeed(x)`: 0.5、1、2、4倍。次の境界までの残りの有効時間を保つ。停止・再開・速度の変更のたびに `generation` を増やし、古い呼出しを画面が見分けられるようにする（2.3）。
 - `monthProgress()`: 今の暦月の有効時間の割合（0〜1、読取り専用。6.3）。範囲は暦月の初日から翌月の初日で、月の途中で始めた人生は開始日の位置から始まり、月の境で0に戻る。
-- 読取り: `speeds`（選べる速度の一覧）、`speed`（今の速度）、`reasons()`（5つの理由の真偽）、`activeReasons()`（今立っている理由の名前の一覧、`manual`・`hidden`・`choice`・`end`・`error` の順）、`isRunning()`、`displayState()`（`RUNNING`・`PAUSED`・`CHOICE`・`EPILOGUE`・`RESULT`、エラーなら `ERROR`）、`errorText`（エラーの開発用の文）、`generation`。
+- 読取り: `speeds`（選べる速度の一覧）、`speed`（今の速度）、`reasons()`（5つの理由の真偽）、`activeReasons()`（今立っている理由の名前の一覧、`manual`・`hidden`・`choice`・`end`・`error` の順）、`isRunning()`、`displayState()`（`RUNNING`・`PAUSED`・`CHOICE`・`EPILOGUE`・`RESULT`、エラーなら `ERROR`）、`errorText`（エラーの開発用の文）、`generation`。`generation` は、停止・再開・速度の変更のほか、選択の出現と回答、終わり、エラーのように停止の制御の外で理由の組が変わったときも、次に読んだ時点で増える。`tick` は正の数だけを数え、`Infinity` は上限（`session.maxTickMs`）、`NaN`・0・負の数は0として数える。
 - 停止の理由（手動・非表示）と速度は保存しない。読込みの後は停止の理由なしで始まり、選択待ちがあれば選択待ちの理由が戻る。
 
 終了の条件（2.4、15.3、15.4）:
@@ -285,7 +285,7 @@ idの接頭辞（重ならない。数字は1からの連番）:
 
 - キーの例: `activity|discovery|rl0012|<日番号>`、`life|monthly|EV15|2019-04`、`person|age`。日ごとの確率（P-22の発見の機会など）は日番号をキーにするので、境界の数に依存しない（P-22の「分割境界の数には依存しない」）。
 - 同じseedと同じ操作の列（`opLog`）から、同じ週の記録・台帳・出来事・後日談になる（AT14）。表示速度、停止、表示用の読取りの呼出しは結果を変えない（AT05）。
-- 環境による差をなくすため、`src/` では次を使わない（核の試験 `test/core/rules.test.js` がソースを検査する）: `Math.random`、`Date`、`performance`、`setTimeout`／`setInterval`、通信（`fetch`、`XMLHttpRequest`、`WebSocket`）、保存領域（`localStorage` 等）、`document`／`window`、`process`、`require`、`node:` の import、`eval`、`new Function`、`Intl`、`toLocale…`、エンジンにより最後の桁が変わり得る `Math.exp`／`log`／`pow`／三角関数など、べき乗演算子 `**`。指数・対数・べき乗は核の `detmath.js`（四則演算だけで作る決定的な版）を使う。`Math.sqrt`、`floor`、`round`、`min`、`max`、`abs` は使ってよい。
+- 環境による差をなくすため、`src/` では次を使わない（核の試験 `test/core/rules.test.js` がソースを検査する）: `Math.random`、`Date`、`performance`、`setTimeout`／`setInterval`、通信（`fetch`、`XMLHttpRequest`、`WebSocket`）、保存領域（`localStorage` 等）、`document`／`window`、`process`、`require`、`node:` の import、`eval`、`new Function`、`Intl`、`toLocale…`、エンジンにより最後の桁が変わり得る `Math.exp`／`log`／`pow`／三角関数など、べき乗演算子 `**`。指数・対数・べき乗は核の `detmath.js`（四則演算だけで作る決定的な版）を使う。`Math.sqrt`、`floor`、`round`、`min`、`max`、`abs` は使ってよい。名前の禁止は文字列の中の語には当てない（例: 人物の値 `'self'` は使える。`node:` の import は文字列で見る）。
 - オブジェクトのキーの順は挿入順で決まるので、計算は決まった順で挿入する。並べ替えには全順序の比較関数を渡す。保存と読込みはキーの並びを保つが、結果がオブジェクトのキーの並びに依存しないように、順番が意味を持つものは配列で持つ。
 
 ### D9: 画面は `src/api.js` だけを使い、計算への書込みは決まった操作だけにする
@@ -303,14 +303,14 @@ idの接頭辞（重ならない。数字は1からの連番）:
 | `seedsFromMaster(n)` | 元の値から3つのシード |
 | `quickStart({ params, seeds })` | QS1の開始設定 `{ seeds, person, runSetup, provenance }`（核が人物の `setup.quickStart({ params: 人物の調整値, seeds })` を呼ぶ）。quickStart |
 | `describeSetup({ params, setup })` | 確認カード・人物ダイジェスト用の表示（人物の `setup.describe`） |
-| `startRun({ params, setup })` | ゲームを作る。createRun |
+| `startRun({ params, setup })` | ゲームを作る。createRun。画面に渡すのは窓口（下の注） |
 | `game.advance()` | 次の境界まで進む。advanceToBoundary |
 | `game.choose(decisionId, optionId)` | 回答。resolveDecision |
 | `game.endObservation()`、`game.finishEpilogue()` | 観察の終了、後日談から結果へ。buildEpilogue、buildSummary は核が内部で呼ぶ |
 | `game.status`、`game.error`、`game.view(name, args)`、`game.views()` | 状態、エラーの開発用の文（なければ `null`）、読取り（核の読取りは下の表）。領域の読取り: `person.*`、`activity.*`（作品カード、代表コメント等）、`life.*`（二つの生活等） |
-| `game.save()` | 保存の文字列。エラーの状態のゲームは `RefusedError`（`BROKEN`）。saveRun |
-| `loadGame({ params, text })` | `{ ok: true, game }` か `{ ok: false, reason, detail }`。loadRun |
-| `createSession(game, { speed })` | D7の停止の制御 |
+| `game.save()` | 保存の文字列。エラーの状態のゲームは `RefusedError`（`BROKEN`）。読込みと同じ検査（D10）を通らない状態は保存せず、`RefusedError`（`INVALID_STATE`）を投げてゲームを止める。saveRun |
+| `loadGame({ params, text })` | `{ ok: true, game }` か `{ ok: false, reason, detail }`。例外は投げない。loadRun |
+| `createSession(game, { speed })` | D7の停止の制御。`startRun`・`loadGame` が返した窓口だけを受け付ける |
 | `RefusedError`、`LOAD_REASONS`、`PAUSE_REASONS` | 利用者の操作の拒否（`code`）、読込みの拒否の理由の一覧、停止の理由の一覧 |
 
 核の読取り（画面の設計 UI.md の「核と他の領域に求めること」の形。日付は `YYYY-MM-DD`）:
@@ -329,6 +329,8 @@ idの接頭辞（重ならない。数字は1からの連番）:
 | `ledger({ ym })` | その暦月の台帳の記録 |
 | `meta` | runId、versions、end、stepCount |
 
+- 窓口（`src/core/facade.js`）: 画面に渡すゲームは凍結した窓口で、`status`、`error`、`advance`、`choose`、`endObservation`、`finishEpilogue`、`view`、`views`、`save` だけを持つ。状態そのもの（`state`）、次の境界の日、登録の表、調整値は見せない（D7、7.4）。試験は核の関数（`test/helpers`）から中のゲームを使う。`quickStart` は人物の結果に、渡したシードを必ず入れて返す（人物の領域は `seeds` を返さなくてよい）。
+- 読取りの引数は検査し、違えば `RangeError`（知らないチャンネル、整数でない番号、1未満の `limit`、`track`・`visibility` の知らない値、文字列でない id）。領域の読取りが JSON でない値（`NaN`、`Infinity`、`undefined`）を返したら `TypeError`（黙って `null` に変えない）。出来事の `releaseId` は、対象のうち器に実際にある最初の公開物の id。
 - 18.2の残りの論理操作（createAlternateEraRun、夢、RP、公開表現、印象、ランダム変更、たねコード、おまかせ、統計）は v0.1.0 の範囲外で、追加するときに同じ表に足す。方針の変更（queuePolicyChange）は、範囲に入れる領域が出たときに「次の月初の計画で反映する」形で核に足す（4.4）。
 
 ### D10: 保存は版付きの1つのJSON文字列とし、版が1つでも違えば読み込まない
@@ -340,10 +342,11 @@ idの接頭辞（重ならない。数字は1からの連番）:
 | 検討した他の案 | 保存形式の版だけを比べ、計算と調整値の違いは知らせて続ける案: 違う規則で途中から進む人生ができ、再現の試験の意味が曖昧になる。操作の列だけを保存して読込みで再計算する案: 版が変わると再計算の結果も変わり、読込みが重くなる。 |
 | 決めた人・日付 | Claude（vtl-core）、2026-11-18。仕様17.2〜17.4、AT19、利用者の決まり（2026-11-15）に基づく。 |
 
+- 保存と読込みは同じ検査（`checkState` = 下の形の検査 + 各領域の `slice.validate`）を使う。どの境界・回答の後に書いた保存も読み込める（試験で毎境界の保存を読み込んで確かめる）。`loadGame` は例外を投げず、形の壊れた保存（配列でない欄、入れ子の壊れ、領域の検査の例外）は `invalid_state`、中の版の欄が読めないものは `corrupt` にする。
 - 拒否の理由: `not_a_save`（JSONでない・種類が違う。保存の印を含むのに解釈できない文字列は `corrupt`）、`corrupt`（途中で切れた・checksumの不一致・中の版の食い違い）、`other_version`（`saveFormat`・ゲームの版・核と領域の版・調整値のハッシュのどれかの違い）、`invalid_state`（検査の失敗、領域の `slice.validate` の失敗を含む）。画面は日本語の文に直して示す。拒否したときは何も作らず、渡された文字列も変えない。保存→読込み→保存は同じ文字列になる。
-- 検査（17.4）: idの重複と参照先、数が有限で非負（人数・再生・金額）、整数であるべき値（円、人数）、日付が `[startDate, endDate]` にある、文字列の長さ、配列の数の上限（D11の `limits.*`）、週の番号が連続し `S = 前週のS + G − U`、台帳の `txId` が一意で、記入から計算した資金が `cash` と一致し、確保の合計が資金以下、文字列に制御文字がない、選択待ち・予定の定義が登録済み、計算の状態と終わり・選択待ち・進行中の週の有無が合う。領域は自分の `areas.<id>` を `slice.validate` で検査する（読込みでも呼ぶ）。
+- 検査（17.4）: idの重複と参照先、数が有限で非負（人数・再生・金額）、整数であるべき値（円、人数）、日付が `[startDate, endDate]` にある、文字列の長さ、配列の数の上限（D11の `limits.*`）、週の番号が連続し `S = 前週のS + G − U`、台帳の `txId` が一意で、記入から計算した資金が `cash` と一致し、確保の合計が資金以下、文字列に制御文字がない、選択待ち・予定の定義が登録済み、計算の状態と終わり・選択待ち・進行中の週の有無が合う、後日談が終わりの理由と日に合う（走っている人生は持たない）、結果の節が D2 の形（結果の前は持たない）、閉じた月だけが合計を持つ、操作の列と選択の記録の形。最上位と入れ子の欄が配列・オブジェクトであることを先に確かめ、違えば中を読まない。領域は自分の `areas.<id>` を `slice.validate` で検査する（読込みでも呼ぶ）。
 - 版の上げ方: 状態の形（器・記録）を変えたら核の `saveFormat`、領域の状態の形や計算を変えたらその領域の `version` を上げる。調整値の違いは `paramsHash` が自動で拾う。
-- 保存先（ブラウザの保存、ファイルの書出し・読込み）、壊れた保存で原本を上書きしないこと、保存の頻度は画面が持つ（17.2。画面の設計 UI D11）。保存の大きさを通しの試験で測って記録する（18.4）。仮の領域の180暦月の人生は約54万文字（work 3 の試験）。
+- 保存先（ブラウザの保存、ファイルの書出し・読込み）、壊れた保存で原本を上書きしないこと、保存の頻度は画面が持つ（17.2。画面の設計 UI D11）。保存の大きさを通しの試験で測って記録する（18.4）。仮の領域の180暦月の人生は約54万文字（work 3 の試験）、実際の3領域では0.65〜2.4MB（統括の試しの統合、5人生）。正規化JSONは場所の文字列を誤りのときだけ作り、JSONかどうかの検査（`checkJson`）は並べ替えずに行う。公開物は id の番号の位置で引く（数千件でも一定の手間）。
 
 ### D11: 調整値は領域ごとの `params/<領域>.json` に、値と由来と暫定の印を並べて置く
 
@@ -438,7 +441,7 @@ v0.1.0のATの割り当て:
 - 変更するファイルと関数（このrepo。すべて新規、README だけ変更）:
   - work 1: `src/core/calendar.js`（`toDay`、`fromDay`、`daysInMonth`、`ym`、`addMonths`、`nextMonthStart`、`weekIndex`、`weekStart`、`endDateFor`）、`src/core/detmath.js`（`exp`、`log`、`pow`）、`src/core/hash.js`（`hash32`、`canonicalJson`、`hashJson`）、`src/core/rng.js`（`seedsFromMaster`、`keyedUniform`、`stream`、`bindRng(area, seed)`）、`src/core/params.js`（`validateParamsFile`、`unwrap`、`paramsHash`、`PARAM_FILES`）、`src/core/registry.js`（差込口、段階と番号の検査）、`src/core/version.js`（`SAVE_FORMAT`、`GAME_VERSION`、`CORE_VERSION`）、`src/areas.js`、領域の空の入口、`params/*.json`、`test/helpers/*.js`、`test/core/rules.test.js` ほか、README。
   - work 2: `src/core/state.js`、`src/core/entities.js`（名義・チャンネル・公開物・能力の関数）、`src/core/weeks.js`、`src/core/ledger.js`、`src/core/events.js`、`src/core/engine.js`（`startRun`、`resumeGame`、`advance`、`choose`、`endObservation`、`finishEpilogue`。選択待ちの出し方と回答もここ）、`src/core/views.js`、`test/helpers/stubAreas.js`、`test/helpers/game.js`。
-  - work 3: `src/core/save.js`（`serializeState`、`parseSave`、`validateState`、`currentVersions`）、`src/core/engine.js`（`loadGame`、`game.save`、核の節）、`src/core/views.js`（読取りの形）、`src/core/session.js`（`createSession`）、`src/api.js`、`test/helpers/game.js`（`replayOps`）。
+  - work 3: `src/core/save.js`（`serializeState`、`parseSave`、`checkState`、`validateState`、`currentVersions`）、`src/core/setup.js`（`quickStartWith`、`describeSetupWith`）、`src/core/facade.js`（`toFacade`、`createSessionFor`）、`src/core/engine.js`（`loadGame`、`game.save`、核の節）、`src/core/views.js`（読取りの形）、`src/core/session.js`（`createSession`）、`src/api.js`、`test/helpers/game.js`（`replayOps`）。
   - work 4: `test/integration/*.test.js`。
 - 確認のコマンド: WCの作業場所の直下で `node --test`。全件が通り、失敗0件で通ったと判断する。work 4 は通し試験の所要時間と保存の大きさを出力する。
 - 受入条件の確認方法:

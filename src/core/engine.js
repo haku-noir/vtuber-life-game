@@ -2,7 +2,7 @@
 // 領域の一覧は呼ぶ側が渡す（核は src/areas.js を import しない。D1）。
 
 import { nextBoundary, nextMonthStart, toIso, weekIndex, ym } from './calendar.js';
-import { canonicalJson, deepFreeze } from './hash.js';
+import { checkJson, deepFreeze } from './hash.js';
 import { loadParamSet } from './params.js';
 import { buildRegistry } from './registry.js';
 import { bindRng } from './rng.js';
@@ -15,7 +15,7 @@ import {
   monthlyDraw, noteOccurrence, scheduleApi,
 } from './events.js';
 import { buildView, checkSummarySection, viewNames } from './views.js';
-import { LoadRefused, currentVersions, parseSave, serializeState, validateState } from './save.js';
+import { LoadRefused, checkState, currentVersions, parseSave, serializeState } from './save.js';
 
 // 利用者の操作を受け付けられないとき（ゲームは壊さない）。
 export class RefusedError extends Error {
@@ -30,7 +30,7 @@ const DEVLOG_LIMIT = 500;
 
 // JSONのデータか確かめて写す。キーの並びは保つ（保存と読込みでも並びは変わらない）。
 function cloneJson(value) {
-  canonicalJson(value);
+  checkJson(value);
   return JSON.parse(JSON.stringify(value));
 }
 
@@ -430,9 +430,15 @@ function makeGame({ paramSet, areas, options, createFrom }) {
     devlog() {
       return devlog.slice();
     },
-    // 保存の文字列（D10）。エラーの状態のゲームは保存しない（D5）。
+    // 保存の文字列（D10）。エラーの状態のゲームは保存しない（D5）。読込みと同じ検査を通ったときだけ書く。
+    // 検査を通らない状態は計算か領域の誤りなので、ゲームを止める。
     save() {
       if (broken) throw new RefusedError('BROKEN', `the game stopped after an error: ${broken.message}`);
+      const problems = checkState(state, { tables, paramSet });
+      if (problems.length > 0) {
+        broken = new RangeError(`the state failed the save check: ${problems.slice(0, 5).join('; ')}`);
+        throw new RefusedError('INVALID_STATE', broken.message);
+      }
       return serializeState(state);
     },
   };
@@ -535,19 +541,19 @@ export function loadGame({ params, text, areas, options = {} }) {
   if (!Array.isArray(areas)) throw new TypeError('loadGame needs the list of areas');
   const paramSet = loadParamSet(params);
   const tables = buildRegistry(areas).finalize();
+  let state;
   try {
-    const state = parseSave(text, currentVersions(tables, paramSet));
-    const problems = validateState(state, { tables, paramSet });
-    if (problems.length > 0) throw new LoadRefused('invalid_state', problems.slice(0, 5).join('; '));
-    let game;
-    try {
-      game = resumeGame({ params, state, areas, options });
-    } catch (error) {
-      throw new LoadRefused('invalid_state', error.message);
-    }
-    return { ok: true, game };
+    state = parseSave(text, currentVersions(tables, paramSet));
   } catch (error) {
     if (error instanceof LoadRefused) return { ok: false, reason: error.reason, detail: error.detail };
-    throw error;
+    return { ok: false, reason: 'corrupt', detail: error && error.message ? error.message : String(error) };
+  }
+  // ここから先の失敗はすべて invalid_state（形の壊れた保存でも例外を投げない）。
+  try {
+    const problems = checkState(state, { tables, paramSet });
+    if (problems.length > 0) return { ok: false, reason: 'invalid_state', detail: problems.slice(0, 5).join('; ') };
+    return { ok: true, game: resumeGame({ params, state, areas, options }) };
+  } catch (error) {
+    return { ok: false, reason: 'invalid_state', detail: error && error.message ? error.message : String(error) };
   }
 }

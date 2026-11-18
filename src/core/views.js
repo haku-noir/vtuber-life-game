@@ -2,10 +2,11 @@
 // 形は画面の設計（UI.md「核と他の領域に求めること」）に合わせる。
 
 import { ageOn, monthIndex, toIso, ym } from './calendar.js';
-import { canonicalJson, deepFreeze, hash32 } from './hash.js';
+import { canonicalJson, checkJson, deepFreeze, hash32 } from './hash.js';
 import { bindRng } from './rng.js';
 import { SKILL_AXES } from './state.js';
 import { currentWeekView } from './weeks.js';
+import { findRelease } from './entities.js';
 
 // 核が自分で持つ文（核の節と、核の値の名前）。
 const STATUS_NAMES = Object.freeze({ preparing: '準備中', active: '活動中', hiatus: '休止中', ended: '活動終了' });
@@ -40,8 +41,33 @@ export function displayRngFor(state) {
   return bindRng('display', hash32('display', state.run.seeds.world));
 }
 
+// 写しを凍結して返す。JSONでない値（NaN、Infinity、undefined、関数）は黙って変えずに例外にする。
 function copy(value) {
-  return deepFreeze(JSON.parse(JSON.stringify(value ?? null)));
+  const v = value ?? null;
+  checkJson(v);
+  return deepFreeze(JSON.parse(JSON.stringify(v)));
+}
+
+// 読取りの引数の検査。違えば RangeError（D9）。
+function argInt(args, name) {
+  const v = args[name];
+  if (v === undefined) return undefined;
+  if (!Number.isSafeInteger(v)) throw new RangeError(`${name} must be an integer`);
+  return v;
+}
+
+function argOneOf(args, name, values) {
+  const v = args[name];
+  if (v === undefined) return undefined;
+  if (!values.includes(v)) throw new RangeError(`${name} must be one of ${values.join('/')}`);
+  return v;
+}
+
+function argId(args, name) {
+  const v = args[name];
+  if (v === undefined) return undefined;
+  if (typeof v !== 'string' || v.length === 0) throw new RangeError(`${name} must be an id`);
+  return v;
 }
 
 // ---------------- 結果の振り返りの節の形（D2、UI D9） ----------------
@@ -117,8 +143,16 @@ function weekRow(w) {
   };
 }
 
-function releaseOf(e) {
-  return e.targetIds.find((id) => id.startsWith('rl')) ?? null;
+// 対象のうち、器にある公開物の最初の id。
+function releaseOf(state, e) {
+  for (const id of e.targetIds) {
+    try {
+      return findRelease(state, id).id;
+    } catch {
+      // 公開物でない対象は飛ばす
+    }
+  }
+  return null;
 }
 
 function lines(render, list) {
@@ -152,8 +186,8 @@ export const CORE_VIEWS = Object.freeze({
     const channel = state.channels.find((c) => c.id === channelId);
     if (!channel) throw new RangeError(`no such channel: ${channelId}`);
     const persona = state.personas.find((p) => p.id === channel.personaId);
-    const from = args.fromIndex ?? 1;
-    const to = args.toIndex ?? Infinity;
+    const from = argInt(args, 'fromIndex') ?? 1;
+    const to = argInt(args, 'toIndex') ?? Infinity;
     return {
       channelId,
       label: persona ? persona.label : null,
@@ -168,13 +202,19 @@ export const CORE_VIEWS = Object.freeze({
   },
   // 新しい順。beforeId より前・afterId より後に絞り、limit 件まで。
   events(state, args = {}, { render }) {
+    const track = argOneOf(args, 'track', ['v', 'life']);
+    const visibility = argOneOf(args, 'visibility', ['public', 'private']);
+    const beforeId = argId(args, 'beforeId');
+    const afterId = argId(args, 'afterId');
+    const limit = argInt(args, 'limit');
+    if (limit !== undefined && limit < 1) throw new RangeError('limit must be a positive integer');
     let list = state.events;
-    if (args.track) list = list.filter((e) => e.track === args.track);
-    if (args.visibility) list = list.filter((e) => e.visibility === args.visibility);
-    if (args.beforeId) list = list.filter((e) => e.id < args.beforeId);
-    if (args.afterId) list = list.filter((e) => e.id > args.afterId);
+    if (track) list = list.filter((e) => e.track === track);
+    if (visibility) list = list.filter((e) => e.visibility === visibility);
+    if (beforeId) list = list.filter((e) => e.id < beforeId);
+    if (afterId) list = list.filter((e) => e.id > afterId);
     const newestFirst = list.slice().reverse();
-    const picked = args.limit ? newestFirst.slice(0, args.limit) : newestFirst;
+    const picked = limit ? newestFirst.slice(0, limit) : newestFirst;
     return picked.map((e) => ({
       id: e.id,
       date: toIso(e.date),
@@ -186,7 +226,7 @@ export const CORE_VIEWS = Object.freeze({
       area: e.area,
       defId: e.defId,
       text: render(e.textKey, e.args),
-      releaseId: releaseOf(e),
+      releaseId: releaseOf(state, e),
       targetIds: e.targetIds,
       optionId: e.choice ? e.choice.optionId : null,
       optionText: e.choice && e.choice.textKey ? render(e.choice.textKey, e.choice.args) : null,

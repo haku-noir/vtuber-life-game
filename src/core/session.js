@@ -21,7 +21,7 @@ export function createSession(game, { speed = 1 } = {}) {
 
   const msPerDay = (day) => msPerMonth / daysInMonthOf(day);
 
-  function reasons() {
+  function rawReasons() {
     const status = game.status;
     return {
       manual,
@@ -32,8 +32,27 @@ export function createSession(game, { speed = 1 } = {}) {
     };
   }
 
+  // 理由の組が変わったら generation を増やす。選択の出現・回答・終わり・エラーのように、
+  // 停止の制御の外で理由が変わったときも、次に読んだ時点で増える（古い呼出しを見分けられる）。
+  let lastSignature = '';
+  function sync() {
+    const r = rawReasons();
+    const signature = PAUSE_REASONS.filter((name) => r[name]).join(',');
+    if (signature !== lastSignature) {
+      lastSignature = signature;
+      generation += 1;
+    }
+    return r;
+  }
+  sync();
+  generation = 0;
+
+  function reasons() {
+    return sync();
+  }
+
   function activeReasons() {
-    const r = reasons();
+    const r = sync();
     return PAUSE_REASONS.filter((name) => r[name]);
   }
 
@@ -46,7 +65,8 @@ export function createSession(game, { speed = 1 } = {}) {
     // その呼出しで行った advance() の結果の配列を返す。advance() の例外は受け止めてエラーの理由にする。
     tick(elapsedMs) {
       const results = [];
-      let ms = Number.isFinite(elapsedMs) && elapsedMs > 0 ? Math.min(elapsedMs, maxTickMs) : 0;
+      // 正の数だけを数え、上限で切る（Infinity は上限、NaN・0・負の数は0）。
+      const ms = typeof elapsedMs === 'number' && elapsedMs > 0 ? Math.min(elapsedMs, maxTickMs) : 0;
       if (activeReasons().length > 0 || ms === 0) return results;
       let budget = ms * current;
       while (results.length < MAX_STEPS_PER_TICK) {
@@ -69,6 +89,7 @@ export function createSession(game, { speed = 1 } = {}) {
         }
         if (game.status !== 'RUNNING') break;
       }
+      sync();
       return results;
     },
     // 手動の理由だけを変える。
@@ -105,6 +126,7 @@ export function createSession(game, { speed = 1 } = {}) {
       return [...multipliers];
     },
     get generation() {
+      sync();
       return generation;
     },
     get errorText() {
@@ -117,6 +139,7 @@ export function createSession(game, { speed = 1 } = {}) {
     },
     // 表示用の状態の名前（2.1）。エラーは ERROR。
     displayState() {
+      sync();
       const status = game.status;
       if (game.error || errorText) return 'ERROR';
       if (status === 'CHOICE' || status === 'EPILOGUE' || status === 'RESULT') return status;
