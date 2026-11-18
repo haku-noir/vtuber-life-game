@@ -51,6 +51,29 @@ export function runToEnd(game, answer = answerFirst, { maxSteps = 5000, onStep, 
   return { steps, choices };
 }
 
+// 開始設定と操作の列（opLog）から人生をやり直す（AT14）。
+export function replayOps({ setup, opLog, areas = STUB_AREAS, params = loadParamFiles(), options = { strict: true } }) {
+  const game = startRun({ params, setup, areas, options });
+  let i = 0;
+  for (let guard = 0; guard < 20000; guard += 1) {
+    const op = opLog[i];
+    if (game.status === 'RUNNING' || game.status === 'CHOICE') {
+      if (op && op.op === 'endObservation' && op.step === game.state.run.stepCount) {
+        game.endObservation();
+        i += 1;
+      } else if (game.status === 'CHOICE') {
+        if (!op || op.op !== 'choose' || op.decisionId !== game.state.pending.decisionId) throw new Error(`replay: expected an answer to ${game.state.pending.decisionId}`);
+        game.choose(op.decisionId, op.optionId);
+        i += 1;
+      } else game.advance();
+    } else if (game.status === 'EPILOGUE' && op && op.op === 'finishEpilogue') {
+      game.finishEpilogue();
+      i += 1;
+    } else break;
+  }
+  return game;
+}
+
 // 受け渡し欄（D2）に値を入れる仮の領域。timeBudget は生活（period 10）、activityHours は活動（period 20）の番号で書く。
 export function withPeriodSlot(slot, value) {
   const spec = slot === 'timeBudget' ? { id: 'life', order: 10 } : { id: 'activity', order: 20 };

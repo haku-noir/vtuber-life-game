@@ -143,7 +143,7 @@ test('core: 定義のない出来事の記録は id を返し、読取りは tra
   game.advance();
   assert.deepEqual(ids, ['ev000001', 'ev000002']);
   const v = game.view('events', { track: 'v' });
-  assert.deepEqual(v.map((e) => [e.id, e.text, e.date]), [['ev000001', 'デビュー1', START + 1]]);
+  assert.deepEqual(v.map((e) => [e.id, e.text, e.day, e.releaseId]), [['ev000001', 'デビュー1', START + 1, 'rl0001']]);
   const lifeEvents = game.view('events', { track: 'life' });
   assert.deepEqual(lifeEvents.map((e) => [e.id, e.text]), [['ev000002', 'life.work']], 'no renderer: the key is shown');
   assert.ok(Object.isFrozen(v[0]));
@@ -200,7 +200,7 @@ test('core: 画面用の読取りは確定した値の写しを凍結して返�
   assert.equal(header.persona.label, 'VT-01');
   assert.match(header.date, /^\d{4}-\d{2}-\d{2}$/);
   assert.ok(header.age >= 18);
-  const weeks = game.view('weeks');
+  const weeks = game.view('weeks').rows;
   assert.equal(weeks.length, game.state.weeks.length);
   assert.ok(Object.isFrozen(weeks) && Object.isFrozen(weeks[0]));
   assert.throws(() => { weeks[0].newSubscribers = 1; }, TypeError);

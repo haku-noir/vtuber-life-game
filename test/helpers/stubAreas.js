@@ -94,7 +94,17 @@ export const stubLife = {
     reg.choice({
       id: 'life.checkpoint', version: 1, track: 'life', textKey: 'life.checkpoint',
       eligible: (ctx) => ctx.persona.get('pn1').status === 'active',
-      build: (ctx) => ({ textKey: 'life.checkpoint', facts: { cash: ctx.ledger.cash() }, options: [{ id: 'continue' }, { id: 'rest' }, { id: 'end' }] }),
+      build: (ctx) => ({
+        textKey: 'life.checkpoint',
+        args: { supportCard: true },
+        situation: { textKey: 'life.checkpoint.situation', args: { cash: ctx.ledger.cash() } },
+        facts: [{ textKey: 'life.fact.cash', args: { cash: ctx.ledger.cash() } }],
+        options: [
+          { id: 'continue', textKey: 'life.checkpoint.continue', facts: [{ textKey: 'life.fact.same' }] },
+          { id: 'rest', textKey: 'life.checkpoint.rest', args: { months: 2 }, facts: [{ textKey: 'life.fact.rest', args: { months: 2 } }] },
+          { id: 'end', textKey: 'life.checkpoint.end' },
+        ],
+      }),
       apply: (ctx, inst, optionId) => {
         if (optionId === 'rest') {
           ctx.persona.setStatus('pn1', 'hiatus', 'rest');
@@ -128,7 +138,7 @@ export const stubLife = {
         cards: [{ id: 'c1', when: 'now', textKey: 'life.epilogue', args: {}, basis: [], added: [] }],
       }),
     });
-    reg.summary({ id: 'life', order: 50, build: (ctx) => ({ friendsMet: lifeOf(ctx).friendsMet }) });
+    reg.summary({ id: 'life', order: 50, build: (ctx) => ({ titleKey: 'life.summary', blocks: [{ type: 'pairs', items: [{ labelKey: 'life.friends', value: lifeOf(ctx).friendsMet }] }] }) });
     reg.text({ prefix: 'life.', render: (key, args) => `生活:${key}:${JSON.stringify(args)}` });
   },
 };
@@ -233,7 +243,7 @@ export const stubActivity = {
       apply: (ctx) => ({ args: { subscribers: ctx.channel.get('ch1').subscribers }, targetIds: ['ch1'] }),
     });
     reg.view({ name: 'activity.works', build: ({ state, displayRng }) => ({ count: state.releases.length, pick: displayRng.uniform('works', 1) }) });
-    reg.summary({ id: 'activity', order: 10, build: (ctx) => ({ releases: ctx.state.releases.length }) });
+    reg.summary({ id: 'activity', order: 10, build: (ctx) => ({ titleKey: 'activity.summary', blocks: [{ type: 'releases', ids: ctx.state.releases.slice(0, 3).map((r) => r.id) }, { type: 'text', textKey: 'activity.count', args: { n: ctx.state.releases.length } }] }) });
     reg.text({ prefix: 'activity.', render: (key) => `活動:${key}` });
   },
 };

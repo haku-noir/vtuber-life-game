@@ -32,7 +32,7 @@ test('core: 仮の領域で観察の上限まで画面なしで進み、観察�
   const segments = monthSegments(start, end);
   assert.deepEqual(Object.keys(s.ledger.months), segments.map((m) => m.ym));
   for (const month of Object.values(s.ledger.months)) assert.ok(month.planned && month.closed, month.ym);
-  assert.deepEqual(s.summary.sections.map((x) => x.id), ['activity', 'life']);
+  assert.deepEqual(s.summary.sections.map((x) => x.id), ['persona', 'activity', 'life']);
 });
 
 test('AT03: 重大選択への回答だけで最後まで進み、毎月・毎週の入力待ちがない', () => {

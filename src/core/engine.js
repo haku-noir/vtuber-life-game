@@ -1,7 +1,7 @@
 // 境界の進行（ARCHITECTURE D5、D6、D7）。startRun でゲームを作り、advance で次の境界まで進む。
 // 領域の一覧は呼ぶ側が渡す（核は src/areas.js を import しない。D1）。
 
-import { nextBoundary, nextMonthStart, weekIndex, ym } from './calendar.js';
+import { nextBoundary, nextMonthStart, toIso, weekIndex, ym } from './calendar.js';
 import { canonicalJson, deepFreeze } from './hash.js';
 import { loadParamSet } from './params.js';
 import { buildRegistry } from './registry.js';
@@ -14,7 +14,8 @@ import {
   addRecord, allowedByHistory, boundaryCheck, checkRecordSpec, compareItems, eventsApi,
   monthlyDraw, noteOccurrence, scheduleApi,
 } from './events.js';
-import { buildView, viewNames } from './views.js';
+import { buildView, checkSummarySection, viewNames } from './views.js';
+import { LoadRefused, currentVersions, parseSave, serializeState, validateState } from './save.js';
 
 // 利用者の操作を受け付けられないとき（ゲームは壊さない）。
 export class RefusedError extends Error {
@@ -124,6 +125,7 @@ function makeGame({ paramSet, areas, options, createFrom }) {
   coreReg.processor({ id: 'finalizeWeek', phase: 'weekClose', order: 90, run: (ctx) => finalizeWeek(state, ctx.to, ctx.to < state.run.endDate && state.run.status === 'RUNNING' && !finishing, limits) });
   coreReg.processor({ id: 'closeMonth', phase: 'monthClose', order: 90, run: (ctx) => closeMonth(state, ctx.ym) });
   coreReg.eventSource({ id: 'boundaryEvents', order: 90, run: (ctx) => boundaryCheck(state, tables, (a) => ctx.forArea(a), ctx.date, applyEvent) });
+  coreReg.summary({ id: 'persona', order: 0, build: () => personaSection(state) });
   tables = registry.finalize();
   let finishing = false;
 
@@ -370,7 +372,9 @@ function makeGame({ paramSet, areas, options, createFrom }) {
           priority: def.priority,
         };
         checkRecordSpec(def.area, spec, { allowMajor: true });
-        addRecord(state, limits, { ...spec, area: def.area, date: p.date, defId: def.id, defVersion: def.version, choice: { decisionId, choiceId: def.id, optionId } });
+        const option = p.instance.options.find((o) => o.id === optionId);
+        const choice = { decisionId, choiceId: def.id, optionId, textKey: option.textKey ?? null, args: option.args ?? {} };
+        addRecord(state, limits, { ...spec, area: def.area, date: p.date, defId: def.id, defVersion: def.version, choice });
         state.decisions.push({ decisionId, choiceId: def.id, optionId, date: p.date, status: 'answered' });
         state.opLog.push({ op: 'choose', decisionId, optionId, date: p.date, step: state.run.stepCount });
         state.pending = null;
@@ -399,8 +403,8 @@ function makeGame({ paramSet, areas, options, createFrom }) {
         const sections = [];
         for (const s of tables.summaries) {
           const data = s.build(makeCtx(s.area, dayWin(s.area, 'summary', day)));
-          assertJson(data ?? null, `summary ${s.id}`);
-          sections.push({ id: s.id, area: s.area, data: data === undefined ? null : cloneJson(data) });
+          checkSummarySection(s.area, s.id, data);
+          sections.push({ id: s.id, area: s.area, data: cloneJson(data) });
         }
         state.summary = { sections };
         state.opLog.push({ op: 'finishEpilogue', date: day, step: state.run.stepCount });
@@ -426,7 +430,13 @@ function makeGame({ paramSet, areas, options, createFrom }) {
     devlog() {
       return devlog.slice();
     },
+    // 保存の文字列（D10）。エラーの状態のゲームは保存しない（D5）。
+    save() {
+      if (broken) throw new RefusedError('BROKEN', `the game stopped after an error: ${broken.message}`);
+      return serializeState(state);
+    },
   };
+  game._check = () => guard(() => validateQuick(true));
 
   game._init = (setupOpening) => guard(() => {
     depositOpening(state, setupOpening);
@@ -443,6 +453,44 @@ function makeGame({ paramSet, areas, options, createFrom }) {
   return game;
 }
 
+// 結果の振り返りの核の節: 名義の区間（デビューの日、活動中・休止中の期間、終わりの日と理由。15.5）。
+function personaSection(state) {
+  const persona = state.personas[0];
+  const periods = [];
+  let since = state.run.startDate;
+  let status = 'active';
+  for (const h of persona.history) {
+    if (h.field !== 'status') continue;
+    periods.push({ status, from: since, to: h.date });
+    status = h.to;
+    since = h.date;
+  }
+  const end = state.run.end;
+  if (status !== 'ended') periods.push({ status, from: since, to: end ? end.date : state.run.date });
+  return {
+    titleKey: 'core.summary.persona',
+    args: {},
+    blocks: [
+      {
+        type: 'pairs',
+        items: [
+          { labelKey: 'core.persona.label', value: persona.label },
+          { labelKey: 'core.persona.debut', value: toIso(state.run.startDate) },
+          { labelKey: 'core.persona.end', value: end ? toIso(end.date) : null, args: { reason: end ? end.reason : null } },
+        ],
+      },
+      {
+        type: 'rows',
+        rows: periods.filter((x) => x.to > x.from || x.status !== 'active').map((x) => ({
+          date: x.from,
+          textKey: 'core.persona.period',
+          args: { status: x.status, from: toIso(x.from), to: toIso(Math.max(x.from, x.to - 1)) },
+        })),
+      },
+    ],
+  };
+}
+
 // ゲームを作る（createRun。D9）。params は params/*.json の中身 { core, person, activity, life }。
 export function startRun({ params, setup, areas, options = {} }) {
   if (!Array.isArray(areas)) throw new TypeError('startRun needs the list of areas');
@@ -455,6 +503,7 @@ export function startRun({ params, setup, areas, options = {} }) {
   });
   game._init(setup.person.life.openingBalanceYen);
   delete game._init;
+  delete game._check;
   return game;
 }
 
@@ -475,5 +524,30 @@ export function resumeGame({ params, state, areas, options = {} }) {
     },
   });
   delete game._init;
+  game._check();
+  delete game._check;
   return game;
+}
+
+// 保存の文字列からゲームを作る（loadRun。D10）。版・checksum・状態の検査を通ったときだけ作り、
+// 通らなければ { ok: false, reason, detail } を返す（何も作らず、渡された文字列は変えない）。
+export function loadGame({ params, text, areas, options = {} }) {
+  if (!Array.isArray(areas)) throw new TypeError('loadGame needs the list of areas');
+  const paramSet = loadParamSet(params);
+  const tables = buildRegistry(areas).finalize();
+  try {
+    const state = parseSave(text, currentVersions(tables, paramSet));
+    const problems = validateState(state, { tables, paramSet });
+    if (problems.length > 0) throw new LoadRefused('invalid_state', problems.slice(0, 5).join('; '));
+    let game;
+    try {
+      game = resumeGame({ params, state, areas, options });
+    } catch (error) {
+      throw new LoadRefused('invalid_state', error.message);
+    }
+    return { ok: true, game };
+  } catch (error) {
+    if (error instanceof LoadRefused) return { ok: false, reason: error.reason, detail: error.detail };
+    throw error;
+  }
 }
