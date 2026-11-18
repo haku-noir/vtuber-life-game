@@ -62,10 +62,10 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）では、二�
 | 欄 | 中身 |
 |---|---|
 | `job` | `profile`（`salary`／`shift`／`student`／`creative`／`care`／`homemaker`／`parttime`／`none`＝活動に専念）、`incomeYen`（本人の月収、整数）、`hoursPerWeek`、`sinceDay`、`studentEndDay`（学生のときの学業の終わりの日。D7）、`extra`（暮らしの見直しで増やしたアルバイト `{ incomeYen, hoursPerWeek }` か `null`） |
-| `home` | `region`（`regional_family_home`／`regional_city`／`metropolitan_area`）、`sinceDay`、`commute`（必要な時だけ通う）、`apart`（単身で移った）、`moveOffers`（上京の提示の回数） |
-| `household` | `status`（`single`／`dating`／`married`／`partnered`）、`singleParent`、`partnerId`、`cohabiting`、`careShare`（パートナーが受け持つ家事・育児の割合0〜1）、`incomeBand`（パートナーの収入区分）、`birthRole`（`self`／`partner`／`not_applicable`）、`children`（`[{ id, birthDay }]`） |
-| `people` | 繰り返し登場する人 `[{ id, kind: 'friend'|'partner'|'acquaintance', origin, sinceDay, good, tension, state, hintCount, neglectWeeks, lastMetWeek, knowsActivity, eventIds }]`。`good` は良好度・親しさ（0〜100）、`tension` は緊張度（0〜100）、`neglectWeeks` は十分な時間を過ごしていない連続週数、`lastMetWeek` はその人との出来事があった最後の週（D9）、`state` は `normal`／`estranged`（疎遠）／`ended`（別れた） |
-| `week`、`recentWeeks`、`over45Streak` | 進行中の週の積算（自由時間、活動に使える時間、活動に使った時間、休止の日数）と、直近26週の記録、45時間超の連続週数（D3、D9） |
+| `home` | `region`（`regional_family_home`／`regional_city`／`metropolitan_area`）、`startRegion`（開始の住まい。家賃の差額の基準）、`sinceDay`、`commute`（必要な時だけ通う）、`apart`（単身で移った）、`moveOffers`（上京の提示の回数） |
+| `household` | `status`（`single`／`dating`／`married`／`partnered`）、`singleParent`、`partnerId`、`cohabiting`、`careShare`（パートナーが受け持つ家事・育児の割合0〜1）、`incomeBand`（パートナーの収入区分）、`birthRole`（`self`／`partner`／`not_applicable`）、`livingCostFactor`（結婚・同居で掛ける生活費の倍率）、`children`（`[{ id, birthDay }]`） |
+| `people` | 繰り返し登場する人 `[{ id, kind: 'friend'|'partner'|'acquaintance', origin, sinceDay, good, tension, state, hintCount, neglectWeeks, lastMetDay, knowsActivity, eventIds }]`。`good` は良好度・親しさ（0〜100）、`tension` は緊張度（0〜100）、`neglectWeeks` は十分な時間を過ごしていない連続週数、`lastMetDay` はその人との出来事があった最後の日（D9）、`state` は `normal`／`estranged`（疎遠）／`ended`（別れた） |
+| `week`、`recentWeeks`、`over45Streak`、`monthAcc` | 進行中の週の積算（日数、自由時間、活動に使える時間、活動に使った時間、私生活の時間、休止の日数）と、直近26週の記録、45時間超の連続週数、進行中の月の私生活の時間の積算（D3、D6、D9） |
 | `modifiers` | 期限付きの調整 `[{ id, kind: 'pace'|'busy'|'move'|'together', factor, hours, fromDay, untilDay, eventId }]`（D3） |
 | `hiatus` | `null` か `{ kind: 'rest'|'family'|'consider', sinceDay, returnDay, extensions }`（D8） |
 | `family` | EV93の提示の回数と次に提示できる日、授かる予定（`{ option, arrivalDay, leaveFromDay, leaveUntilDay }` か `null`）（D9） |
@@ -74,7 +74,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）では、二�
 | `ending` | `null` か `{ day, reason }`（最終の活動終了の日と理由。D10） |
 | `nextIds` | 人（`fr`、`np`、`nc`）、年表、調整の次の番号 |
 
-- 開始時（`slice.init`）: 人物の `work`、`life`、`household` を写す。パートナーがいれば人物のID（`np1`）のまま `people` に入れる（`good` は人物の良好度、`tension` は0）。友人は `1 + floor(sociability × 2)` 人（1〜3人）を作り、良好度50〜80、活動を知っている確率0.3で決める（乱数キー `life|init|friend|<n>`）。学生なら学業の終わりの日に就職の選択を予定する（D7）。
+- 開始時（`slice.init`）: 人物の `work`、`life`、`household` を写す。パートナーがいれば人物のID（`np1`）のまま `people` に入れる（`good` は人物の良好度、`tension` は0）。友人は `1 + min(2, floor(sociability × 3))` 人（社交性を3等分して1〜3人）を作り、良好度50〜80、活動を知っている確率0.3で決める（乱数キー `life|init|friend|<n>`）。学生なら学業の終わりの日に就職の選択を予定する（D7）。
 - `slice.validate`（17.4）: 円が整数で非負、時間が有限で非負、0〜100の値の範囲、IDの一意、`partnerId`・`eventIds`・`history.eventId` の参照先、日付が `[startDate, endDate]`、配列の上限、`hiatus` と名義の状態の一致（休止中の名義なら `hiatus` があり、その逆も成り立つ）。
 
 ### D3: 活動に使える時間は、本業・通学・育児・生活・休養と私生活の取り分を引いた残りを期間ごとに `timeBudget` に書き、活動に使った時間を週ごとに積算する
@@ -172,7 +172,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）では、二�
 | `life.family.arrival` | 37.5 | 節目 | 予定の日（D9） | — | 子が増える |
 
 - 選択の効果として記録するもの（定義の抽選によらない記録。`ctx.events.record`）: `life.hiatus.start`・`life.hiatus.end`（休止に入る・戻る。公開、理由なし）、`life.end.final`（活動を終える。公開、理由なし）、`life.family.leave`（家族の休業に入る。予定の日に起き、公開は休止の告知だけ）、`life.job.changed`、`life.home.moved`、`life.household.changed`、`life.person.met`（非公開）。
-- 人との出来事（遊び、相談、応援、交際中の日常、家族との出来事、再会）は、その人の `lastMetWeek` を出来事の日の週にする（D9の「十分な時間を過ごした週」）。
+- 人との出来事（遊び、相談、応援、交際中の日常、家族との出来事、再会）は、その人の `lastMetDay` を出来事の日にする（D9の「十分な時間を過ごした週」と、月の親しさの変化の「会った月」に使う）。
 - 親しさの月の変化（月末の番号20）: 友人ごとに、その月に会った週がなく、月の私生活の時間が週平均8時間未満なら−2。上京した月（上京する・家族で転居）は地元の友人の親しさ−10、単身で移った月は−5、必要な時だけ通うときは変えない（D10）。
 - 知り合いは、交際の選択（D7）で断ると、友人が4人未満なら友人になり、そうでなければ記録から消えずに `ended` になる。
 
@@ -376,7 +376,7 @@ EV95の結果（P-21。緊張度70〜100で線形に変える。友人には「�
 | `job.extraWork` | 月収 [40000, 80000]、週 [8, 15] | LIFE D7・仮置き○ |
 | `job.reduceFactor`、`job.fulltimeReceiptShare` | 0.6、0.5 | LIFE D7・ゲーム設定○ |
 | `job.raise` | [0.03, 0.08] | LIFE D6・仮置き○ |
-| `friends.initialBase`、`friends.initialPerSociability`、`friends.max`、`friends.knowsActivityChance`、`friends.goodInitial` | 1、2（人数は `1 + floor(社交性×2)`）、4、0.3、[50, 80] | LIFE D2・ゲーム設定○ |
+| `friends.initialBase`、`friends.initialPerSociability`、`friends.max`、`friends.knowsActivityChance`、`friends.goodInitial` | 1、2（人数は `1 + min(2, floor(社交性×3))`）、4、0.3、[50, 80] | LIFE D2・ゲーム設定○ |
 | `relation.goodInitial` | [60, 85] | P-20 関係の良好度の初期値・仮置き○ |
 | `events.<id>.monthly`、`.intervalMonths`、`.maxPerRun` | D6〜D10の表の値 | 生活の出来事: LIFE D6〜D10・仮置き○。EV25は P-18（0.01、12か月）、EV93・EV94・EV95は P-21 |
 | `rest.healthLeaveMonths`、`rest.extendMonths`、`rest.paceFactor`、`rest.reduceMonths`、`rest.returnPaceMonths` | 1、3、0.6、3、6 | P-22 `healthLeave`・仮置き○、ほかは LIFE D8○ |
