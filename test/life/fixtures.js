@@ -4,6 +4,7 @@
 import { addMonths, toDay } from '../../src/core/calendar.js';
 import { stubPerson, stubSetup } from '../helpers/stubAreas.js';
 import { makeGame, withPeriodSlot } from '../helpers/game.js';
+import { loadParamFiles } from '../helpers/params.js';
 import life from '../../src/life/index.js';
 
 export const START = toDay(2020, 4, 10);
@@ -57,8 +58,33 @@ export function lifeAreas(hours = () => 0) {
   return [stubPerson, withPeriodSlot('activityHours', (ctx) => ({ total: hours(ctx) })), life];
 }
 
-export function lifeGame({ setup = lifeSetup(), hours } = {}) {
-  return makeGame({ setup, areas: lifeAreas(hours) });
+// 調整値のファイルの写しに、生活の値の一部を上書きする（{ 'choices.homeMove': { monthly: 1 } } は値の欄に混ぜる）。
+export function paramsWith(edits = {}) {
+  const files = loadParamFiles();
+  const life = JSON.parse(JSON.stringify(files.life));
+  for (const [name, value] of Object.entries(edits)) {
+    const entry = life.entries[name];
+    if (!entry) throw new Error(`no life param ${name}`);
+    entry.value = value !== null && typeof value === 'object' && !Array.isArray(value) ? { ...entry.value, ...value } : value;
+  }
+  return { ...files, life };
+}
+
+export function lifeGame({ setup = lifeSetup(), hours, params, areas } = {}) {
+  return makeGame({ setup, areas: areas ?? lifeAreas(hours), ...(params ? { params } : {}) });
+}
+
+// 選択待ちになるまで進める（月の上限まで）。choiceId を渡すとその選択まで進め、ほかの選択は first の答えで答える。
+export function advanceToChoice(game, choiceId, { maxSteps = 3000, answer = (p) => p.instance.options[0].id } = {}) {
+  for (let i = 0; i < maxSteps; i += 1) {
+    if (game.status === 'CHOICE') {
+      const p = game.state.pending;
+      if (!choiceId || p.choiceId === choiceId) return p;
+      game.choose(p.decisionId, answer(p));
+    } else if (game.status === 'RUNNING') game.advance();
+    else return null;
+  }
+  return null;
 }
 
 // 期間ごとの timeBudget を集める仮の活動（life の period 10 の後、period 20 で読む）。

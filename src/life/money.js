@@ -23,9 +23,22 @@ export function jobIncome(ctx) {
   if (amountYen > 0) ctx.ledger.receive({ txId: ctx.ledger.txId('job', ctx.ym), kind: 'jobIncome', category: 'job', amountYen });
 }
 
+// 世帯の分担（37.4「世帯収入とパートナーの収入区分を生活費の余裕に反映する」）。同居のパートナーがいる間、
+// 生活費・家賃の差額・育児費のうち、本人の月収 ÷（本人の月収＋パートナーの月収の目安）の割合を本人が払う。
+// パートナーの収入を本人の収入には足さない（P-18a）。分担がなければ1。
+export function householdShare(life, params) {
+  const hh = life.household;
+  const partner = hh.partnerId ? life.people.find((x) => x.id === hh.partnerId && x.state === 'normal') : null;
+  const table = params.money.partnerIncomeByBand;
+  if (!table || !partner || !hh.cohabiting) return 1;
+  const own = life.job.incomeYen + (life.job.extra ? life.job.extra.incomeYen : 0);
+  const other = table[hh.incomeBand ?? 'mid'];
+  return own + other > 0 ? own / (own + other) : 1;
+}
+
 export function livingCost(ctx) {
   const life = lifeOf(ctx);
-  const base = Math.floor(ctx.state.setup.person.life.livingCostYen * life.household.livingCostFactor);
+  const base = Math.floor(ctx.state.setup.person.life.livingCostYen * life.household.livingCostFactor * householdShare(life, ctx.params));
   const amountYen = monthly(ctx, base);
   if (amountYen > 0) ctx.ledger.pay({ txId: ctx.ledger.txId('living', ctx.ym), kind: 'livingCost', category: 'living', amountYen });
 }
@@ -37,7 +50,8 @@ export function rentDelta(life, params) {
 }
 
 export function rent(ctx) {
-  const delta = rentDelta(lifeOf(ctx), ctx.params);
+  const life = lifeOf(ctx);
+  const delta = Math.floor(rentDelta(life, ctx.params) * householdShare(life, ctx.params));
   const amountYen = delta > 0 ? monthly(ctx, delta) : 0;
   if (amountYen > 0) ctx.ledger.pay({ txId: ctx.ledger.txId('rent', ctx.ym), kind: 'livingCost', category: 'rent', amountYen });
 }
@@ -46,7 +60,7 @@ export function rent(ctx) {
 export function childcare(ctx) {
   const life = lifeOf(ctx);
   const count = life.household.children.filter((c) => c.birthDay <= ctx.date).length;
-  const amountYen = monthly(ctx, count * ctx.params.money.childcareMonthlyYen);
+  const amountYen = monthly(ctx, Math.floor(count * ctx.params.money.childcareMonthlyYen * householdShare(life, ctx.params)));
   if (amountYen > 0) ctx.ledger.pay({ txId: ctx.ledger.txId('childcare', ctx.ym), kind: 'livingCost', category: 'childcare', amountYen });
 }
 

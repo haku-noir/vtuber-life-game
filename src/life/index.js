@@ -1,15 +1,19 @@
 // 生活・イベント・活動の終わりの領域の入口（ARCHITECTURE D1、D2、LIFE.md）。
-// 中の人の暮らし（仕事・住まい・世帯・人）と時間を、活動と同じ時間軸で進める。
+// 中の人の暮らし（仕事・住まい・世帯・人）と時間を、活動と同じ時間軸で進め、生活の出来事と重大選択を起こす。
 
 import { initLife, validateLife } from './state.js';
 import { maybeCloseWeek, monthCloseFriends, takeActivityHours, writeTimeBudget } from './time.js';
 import { childcare, commute, jobIncome, livingCost, rent } from './money.js';
-import { statusView } from './views.js';
+import { statusView, supportCardView } from './views.js';
 import { render } from './text.js';
+import { EVENT_DEFS } from './events.js';
+import { CHOICES, CHOICE_EVENT_DEFS } from './choices.js';
+import { moveChoice, moveEventDef } from './move.js';
+import { restConsider, restEventDef, restReturn } from './rest.js';
 
 export default {
   id: 'life',
-  version: '1',
+  version: '2',
   register(reg) {
     reg.slice({ init: initLife, validate: validateLife });
     // 月初の計画（LIFE D4）: 本業の収入、生活費、家賃の差額、育児費、通いの交通費の順。
@@ -23,7 +27,12 @@ export default {
     reg.processor({ id: 'activityHours', phase: 'period', order: 30, run: takeActivityHours });
     reg.processor({ id: 'weekClose', phase: 'afterPeriod', order: 20, run: maybeCloseWeek });
     reg.processor({ id: 'friendsMonth', phase: 'monthClose', order: 20, run: monthCloseFriends });
+    // 出来事と重大選択（LIFE D6〜D8、D10）。
+    for (const def of EVENT_DEFS) reg.eventDef(def);
+    for (const def of [...CHOICE_EVENT_DEFS, moveEventDef, restEventDef]) reg.eventDef(def);
+    for (const choice of [...CHOICES, moveChoice, restConsider, restReturn]) reg.choice(choice);
     reg.view({ name: 'life.status', build: statusView });
+    reg.view({ name: 'life.supportCard', build: supportCardView });
     reg.text({ prefix: 'life.', render });
   },
 };

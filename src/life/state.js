@@ -35,15 +35,18 @@ export function studentEndDay(person, startDate) {
   return april >= from ? april : toDay(y + 1, 4, 1);
 }
 
-function newPerson(fields) {
+// 繰り返し登場する人（LIFE D2）。relationSinceDay は交際・婚姻の始まり、stateSinceDay は今の関係の状態になった日。
+export function newPerson(fields) {
   return {
     id: fields.id,
     kind: fields.kind,
     origin: fields.origin,
     sinceDay: fields.sinceDay,
+    relationSinceDay: fields.kind === 'partner' ? fields.sinceDay : null,
     good: fields.good,
     tension: 0,
     state: 'normal',
+    stateSinceDay: fields.sinceDay,
     hintCount: 0,
     neglectWeeks: 0,
     lastMetDay: null,
@@ -81,13 +84,16 @@ export function initLife(ctx) {
   }
   const children = hh.children.map((c) => ({ id: c.id, birthDay: addMonths(start, -c.ageMonthsAtStart) }));
   const work = person.work;
+  const schoolEnd = work.profile === 'student' ? studentEndDay(person, start) : null;
+  // 学生は学業の終わりの日に就職の選択を予定する（LIFE D7。観察の終わりより後なら予定しない）。
+  if (schoolEnd !== null) ctx.schedule.choice('life.job.first', schoolEnd);
   return {
     job: {
       profile: work.profile,
       incomeYen: work.monthlyIncomeYen,
       hoursPerWeek: work.hoursPerWeek,
       sinceDay: start,
-      studentEndDay: work.profile === 'student' ? studentEndDay(person, start) : null,
+      studentEndDay: schoolEnd,
       extra: null,
     },
     home: { region: person.life.region, startRegion: person.life.region, sinceDay: start, commute: false, apart: false, moveOffers: 0 },
@@ -160,7 +166,8 @@ export function validateLife(state, params) {
     if (!/^(fr|np)[0-9]+$/.test(x.id)) out.push(`person id ${x.id} has an unknown prefix`);
     if (!PERSON_KINDS.includes(x.kind) || !PERSON_STATES.includes(x.state) || !PERSON_ORIGINS.includes(x.origin)) out.push(`person ${x.id} has an invalid kind, state or origin`);
     if (!score(x.good) || !score(x.tension)) out.push(`person ${x.id} good/tension out of range`);
-    if (!inRun(x.sinceDay)) out.push(`person ${x.id} sinceDay is outside the run`);
+    if (!inRun(x.sinceDay) || !inRun(x.stateSinceDay)) out.push(`person ${x.id} sinceDay is outside the run`);
+    if (x.relationSinceDay !== null && !inRun(x.relationSinceDay)) out.push(`person ${x.id} relationSinceDay is outside the run`);
     if (!isInt(x.hintCount) || x.hintCount < 0 || !isInt(x.neglectWeeks) || x.neglectWeeks < 0) out.push(`person ${x.id} counters are invalid`);
     if (x.lastMetDay !== null && !inRun(x.lastMetDay)) out.push(`person ${x.id} lastMetDay is outside the run`);
     if (typeof x.knowsActivity !== 'boolean' || !Array.isArray(x.eventIds)) out.push(`person ${x.id} fields are invalid`);
@@ -211,3 +218,13 @@ export function validateLife(state, params) {
   if (life.ending !== null && !(inRun(life.ending.day) && typeof life.ending.reason === 'string')) out.push('ending is invalid');
   return out;
 }
+
+// 年表の行を足す（LIFE D2。仕事・住まい・世帯・人・休止・終わりの変化だけ）。
+export function addHistory(life, day, kind, data = {}) {
+  const id = `lh${String(life.nextIds.history).padStart(4, '0')}`;
+  life.nextIds.history += 1;
+  life.history.push({ id, day, kind, eventId: null, data });
+  return id;
+}
+
+export const HISTORY_KINDS = Object.freeze(['job', 'home', 'household', 'person', 'hiatus', 'end']);
