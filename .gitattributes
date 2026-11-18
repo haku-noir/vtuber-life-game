@@ -1,0 +1,2 @@
+# Preserve the copied reference snapshot byte-for-byte across checkouts.
+docs/spec/* -text

@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "copied_at": "2026-11-07T21:51:05.9769598+09:00",
+  "source_repository": "C:/Users/maedalab/dev/vtuber-life",
+  "source_head": "d9297cac3bb22887ef5dee9d7779bb4edcdb4bf2",
+  "source_spec_commit": "36b5628068c108818c38be82bee9048f22b26a17",
+  "source_spec_header": "VTL-SPEC-001 v0.5 / 2026-10-18",
+  "copy_scope": "Specification reference bundle only. No code, tests, Git history, operational data, or old decisions were migrated.",
+  "files": [
+    {
+      "file": "docs/spec/spec-main.md",
+      "source_file": "docs/spec/spec-main.md",
+      "sha256": "e4bc77cb90ea1ce0fccef086798724efbafcd1579af987307125801d00dc93a9",
+      "bytes": 298773
+    },
+    {
+      "file": "docs/spec/params.md",
+      "source_file": "docs/spec/params.md",
+      "sha256": "3792a81e51912bf3ceceedb5e07d5944d639aac410bce318bfce24c06a4004b9",
+      "bytes": 86993
+    },
+    {
+      "file": "docs/spec/params.json",
+      "source_file": "docs/spec/params.json",
+      "sha256": "adb1085adde0260e526388d6b6d54739c88ded1b116b00fd151414117e2d95cd",
+      "bytes": 258693
+    },
+    {
+      "file": "docs/spec/research-data.md",
+      "source_file": "docs/spec/research-data.md",
+      "sha256": "17e7b777606f5dda22f3e6b237d26f2bf9247a65a0527580452d785e27c3d391",
+      "bytes": 46388
+    },
+    {
+      "file": "docs/spec/stats-sample.json",
+      "source_file": "docs/spec/stats-sample.json",
+      "sha256": "230a50ba1e1968c7195e410419a492a1a97259fa030605d7b8673b9f217ea095",
+      "bytes": 7123
+    }
+  ]
+}
