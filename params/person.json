@@ -1,5 +1,2185 @@
 {
   "schema": "vtl-params-1",
   "area": "person",
-  "entries": {}
+  "entries": {
+    "affiliation.candidates": {
+      "value": [
+        {
+          "value": "independent",
+          "minYear": 2016,
+          "minPracticeYears": 0,
+          "weight": 8
+        },
+        {
+          "value": "small_agency",
+          "minYear": 2017,
+          "minPracticeYears": 1,
+          "weight": 2
+        },
+        {
+          "value": "large_agency",
+          "minYear": 2018,
+          "minPracticeYears": 3,
+          "weight": 1
+        }
+      ],
+      "from": "P-18a 初期所属（個人8、小規模2、大手1。年と練習年数の条件）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "age.max": {
+      "value": 45,
+      "from": "P-18、P-18a 実年齢",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "age.mean": {
+      "value": 25,
+      "from": "P-18、P-18a 実年齢（打ち切り離散正規、利用者の指定）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "age.min": {
+      "value": 18,
+      "from": "P-18、P-18a 実年齢",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "age.sd": {
+      "value": 6,
+      "from": "P-18、P-18a 実年齢（打ち切り離散正規、利用者の指定）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "background.adultAge": {
+      "value": 18,
+      "from": "仕様3.1（中の人は18歳以上）、PERSON D3 経歴の記録の始まり",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "background.categories": {
+      "value": [
+        {
+          "key": "office",
+          "label": "営業・会社員",
+          "weight": 1,
+          "candidates": [
+            {
+              "id": "BG01",
+              "label": "営業職の経験",
+              "kind": "employment",
+              "lifeProfile": "salary",
+              "minAge": 20,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": [
+                "talk"
+              ]
+            },
+            {
+              "id": "BG02",
+              "label": "ゲーム会社勤務",
+              "kind": "employment",
+              "lifeProfile": "salary",
+              "minAge": 20,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": [
+                "gaming",
+                "planning"
+              ]
+            },
+            {
+              "id": "BG18",
+              "label": "事務・デスクワークの会社員",
+              "kind": "employment",
+              "lifeProfile": "salary",
+              "minAge": 18,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": [
+                "planning"
+              ]
+            },
+            {
+              "id": "BG28",
+              "label": "ゲームのテスト・デバッグ",
+              "kind": "employment",
+              "lifeProfile": "salary",
+              "minAge": 18,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": [
+                "gaming"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "service",
+          "label": "店舗運営・接客",
+          "weight": 1,
+          "candidates": [
+            {
+              "id": "BG04",
+              "label": "会社員・店舗運営",
+              "kind": "employment",
+              "lifeProfile": "shift",
+              "minAge": 20,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": [
+                "talk",
+                "planning"
+              ]
+            },
+            {
+              "id": "BG19",
+              "label": "接客・販売・サービス業",
+              "kind": "employment",
+              "lifeProfile": "shift",
+              "minAge": 18,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": [
+                "talk"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "student",
+          "label": "学業・アルバイト・趣味",
+          "weight": 1,
+          "candidates": [
+            {
+              "id": "BG21",
+              "label": "大学・専門学校の学生",
+              "kind": "education",
+              "lifeProfile": "student",
+              "minAge": 18,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": []
+            }
+          ]
+        },
+        {
+          "key": "visual",
+          "label": "イラスト・漫画・素材制作",
+          "weight": 1,
+          "candidates": [
+            {
+              "id": "BG03",
+              "label": "フリーのイラストレーター",
+              "kind": "employment",
+              "lifeProfile": "creative",
+              "minAge": 18,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": [
+                "drawing"
+              ]
+            },
+            {
+              "id": "BG14",
+              "label": "漫画家",
+              "kind": "employment",
+              "lifeProfile": "creative",
+              "minAge": 18,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": [
+                "drawing",
+                "planning"
+              ]
+            },
+            {
+              "id": "BG17",
+              "label": "イラスト・衣装デザイン等",
+              "kind": "employment",
+              "lifeProfile": "creative",
+              "minAge": 18,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": [
+                "drawing"
+              ]
+            },
+            {
+              "id": "BG30",
+              "label": "セルフ受肉（モデル・素材を自作）",
+              "kind": "experience",
+              "lifeProfile": "creative",
+              "minAge": 18,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": [
+                "drawing",
+                "editing"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "commentary",
+          "label": "実況・動画投稿",
+          "weight": 1,
+          "candidates": [
+            {
+              "id": "BG05",
+              "label": "ゲーム実況の経験",
+              "kind": "experience",
+              "lifeProfile": "salary",
+              "minAge": 18,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": [
+                "gaming",
+                "talk"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "music",
+          "label": "歌・音楽表現",
+          "weight": 1,
+          "candidates": [
+            {
+              "id": "BG16",
+              "label": "アイドル・歌の活動",
+              "kind": "experience",
+              "lifeProfile": "creative",
+              "minAge": 18,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": [
+                "singing",
+                "dance"
+              ]
+            },
+            {
+              "id": "BG24",
+              "label": "歌い手・歌の投稿経験",
+              "kind": "experience",
+              "lifeProfile": "creative",
+              "minAge": 18,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": [
+                "singing",
+                "editing"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "education",
+          "label": "教育・専門分野",
+          "weight": 1,
+          "candidates": [
+            {
+              "id": "BG25",
+              "label": "教員・講師・研究職",
+              "kind": "employment",
+              "lifeProfile": "salary",
+              "minAge": 22,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": [
+                "talk",
+                "planning"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "acting",
+          "label": "演技の学習",
+          "weight": 1,
+          "candidates": [
+            {
+              "id": "BG12",
+              "label": "声優養成所での学習",
+              "kind": "education",
+              "lifeProfile": "student",
+              "minAge": 18,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": [
+                "talk"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "production",
+          "label": "制作・企画",
+          "weight": 1,
+          "candidates": [
+            {
+              "id": "BG15",
+              "label": "制作・プロデュース",
+              "kind": "employment",
+              "lifeProfile": "creative",
+              "minAge": 20,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": [
+                "planning",
+                "editing"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "technical",
+          "label": "技術・交代勤務・事業",
+          "weight": 1,
+          "candidates": [
+            {
+              "id": "BG20",
+              "label": "医療・介護・保育の仕事",
+              "kind": "employment",
+              "lifeProfile": "shift",
+              "minAge": 20,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": []
+            },
+            {
+              "id": "BG23",
+              "label": "エンジニア・プログラマー",
+              "kind": "employment",
+              "lifeProfile": "salary",
+              "minAge": 20,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": [
+                "editing"
+              ]
+            },
+            {
+              "id": "BG26",
+              "label": "施工管理・建築技術",
+              "kind": "employment",
+              "lifeProfile": "shift",
+              "minAge": 20,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": []
+            },
+            {
+              "id": "BG27",
+              "label": "牧場・動物に関わる仕事",
+              "kind": "employment",
+              "lifeProfile": "shift",
+              "minAge": 18,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": []
+            },
+            {
+              "id": "BG29",
+              "label": "金融・投資・IT事業の運営",
+              "kind": "employment",
+              "lifeProfile": "salary",
+              "minAge": 22,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": [
+                "planning"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "childcare",
+          "label": "子育て中心",
+          "weight": 1,
+          "candidates": [
+            {
+              "id": "BG22",
+              "label": "子育て・家事が中心の生活",
+              "kind": "employment",
+              "lifeProfile": "care",
+              "minAge": 20,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": []
+            }
+          ]
+        },
+        {
+          "key": "homemaker",
+          "label": "専業主婦・主夫",
+          "weight": 1,
+          "candidates": [
+            {
+              "id": "BG31",
+              "label": "専業主婦（主夫）",
+              "kind": "employment",
+              "lifeProfile": "homemaker",
+              "minAge": 20,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": []
+            }
+          ]
+        },
+        {
+          "key": "composer",
+          "label": "作詞・作曲",
+          "weight": 1,
+          "candidates": [
+            {
+              "id": "BG32",
+              "label": "作詞・作曲家",
+              "kind": "employment",
+              "lifeProfile": "creative",
+              "minAge": 18,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": [
+                "editing"
+              ]
+            }
+          ]
+        },
+        {
+          "key": "writer",
+          "label": "執筆",
+          "weight": 1,
+          "candidates": [
+            {
+              "id": "BG33",
+              "label": "作家（小説・シナリオ等）",
+              "kind": "employment",
+              "lifeProfile": "creative",
+              "minAge": 18,
+              "maxAge": 45,
+              "minYear": 2016,
+              "maxYear": 2026,
+              "weight": 1,
+              "axes": [
+                "planning"
+              ]
+            }
+          ]
+        }
+      ],
+      "from": "P-18a 経歴のカテゴリと成立条件（各1.0）、名前はP-03・P-04の種類の列、関係する軸はPERSON D4",
+      "class": "仮置き",
+      "provisional": true,
+      "note": "axes は PERSON D4 のゲーム設定（利用者の決定 2026-11-18: 経歴の経験を技術に足す）。実在名の列と調査の本文は写さない"
+    },
+    "background.educationMaxMonths": {
+      "value": 72,
+      "from": "PERSON D3 続いている学習の最大の月数",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "background.experienceHoursPerYear": {
+      "value": {
+        "min": 30,
+        "max": 80
+      },
+      "from": "PERSON D4 経歴の経験の年あたりの時間",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "background.experienceMaxMonths": {
+      "value": 72,
+      "from": "PERSON D4 経歴の経験として数える最大の月数",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "background.retiredIds": {
+      "value": [
+        "BG06",
+        "BG07",
+        "BG08",
+        "BG09",
+        "BG10",
+        "BG11",
+        "BG13"
+      ],
+      "from": "P-03 欠番（CH49）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "disposition.axes": {
+      "value": [
+        "sociability",
+        "caution",
+        "planning",
+        "expressiveness",
+        "competitiveness",
+        "curiosity",
+        "careOrientation",
+        "feedbackSensitivity"
+      ],
+      "from": "P-18a 基本気質の8軸（各0〜1の一様）",
+      "class": "仮置き",
+      "provisional": false
+    },
+    "disposition.decimals": {
+      "value": 3,
+      "from": "PERSON D6 気質の小数の桁",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "household.birthRoleNone": {
+      "value": "not_applicable",
+      "from": "仕様37.2 birthRole の該当なし",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "household.birthRoles": {
+      "value": [
+        {
+          "value": "self",
+          "weight": 0.5
+        },
+        {
+          "value": "partner",
+          "weight": 0.5
+        }
+      ],
+      "from": "P-20 birthRole（本人0.5／パートナー0.5、性別を推定しない）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "household.careSharePercent": {
+      "value": {
+        "min": 30,
+        "max": 70
+      },
+      "from": "P-20 パートナーの家事・育児の分担比0.3〜0.7（0.01刻み）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "household.childAge": {
+      "value": {
+        "parentGapYears": 20,
+        "maxYears": 17
+      },
+      "from": "P-20 子の年齢0〜（実年齢−20）歳、上限17歳",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "household.childCount": {
+      "value": [
+        {
+          "count": 1,
+          "weight": 0.45
+        },
+        {
+          "count": 2,
+          "weight": 0.4
+        },
+        {
+          "count": 3,
+          "weight": 0.15
+        }
+      ],
+      "from": "P-20 子供の人数（3人以上はv0.1.0では3人。PERSON D5）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "household.childrenIfUnion": {
+      "value": [
+        {
+          "minAge": 18,
+          "maxAge": 24,
+          "value": 0.3
+        },
+        {
+          "minAge": 25,
+          "maxAge": 29,
+          "value": 0.35
+        },
+        {
+          "minAge": 30,
+          "maxAge": 34,
+          "value": 0.55
+        },
+        {
+          "minAge": 35,
+          "maxAge": 200,
+          "value": 0.65
+        }
+      ],
+      "from": "P-20 既婚の場合に子供あり",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "household.datingIfUnmarried": {
+      "value": 0.2,
+      "from": "P-20 未婚のうち交際中で始まる",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "household.goodness": {
+      "value": {
+        "min": 60,
+        "max": 85
+      },
+      "from": "P-20 関係の良好度の初期値（既婚・交際中）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "household.marriedBase": {
+      "value": [
+        {
+          "minAge": 18,
+          "maxAge": 24,
+          "value": 0.05,
+          "class": "仮置き",
+          "stats": []
+        },
+        {
+          "minAge": 25,
+          "maxAge": 29,
+          "value": 0.29,
+          "class": "推定",
+          "stats": [
+            "M31"
+          ]
+        },
+        {
+          "minAge": 30,
+          "maxAge": 34,
+          "value": 0.55,
+          "class": "推定",
+          "stats": [
+            "M31"
+          ]
+        },
+        {
+          "minAge": 35,
+          "maxAge": 39,
+          "value": 0.68,
+          "class": "推定",
+          "stats": [
+            "M31"
+          ]
+        },
+        {
+          "minAge": 40,
+          "maxAge": 200,
+          "value": 0.7,
+          "class": "仮置き",
+          "stats": []
+        }
+      ],
+      "from": "P-20 既婚（パートナー同居を含む）で始まる基準値。25〜39歳は令和2年国勢調査［M31］からの推定",
+      "class": "推定",
+      "provisional": true,
+      "note": "行ごとの class が由来の根拠区分（18〜24歳・40歳以上は仮置き）"
+    },
+    "household.marriedLegalShare": {
+      "value": 0.9,
+      "from": "P-20 既婚の内訳（法律婚0.9／事実婚・パートナー同居0.1）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "household.occupation": {
+      "value": {
+        "BG31": {
+          "replace": 0.95,
+          "stats": [
+            "M32"
+          ]
+        },
+        "BG21": {
+          "multiply": 0.3,
+          "stats": []
+        },
+        "BG22": {
+          "childrenRequired": true,
+          "unionProbability": 0.85,
+          "stats": []
+        }
+      },
+      "from": "P-20 職業補正、P-18a BG22の例外",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "household.partnerIncomeBands": {
+      "value": [
+        {
+          "value": "low",
+          "weight": 1
+        },
+        {
+          "value": "mid",
+          "weight": 1
+        },
+        {
+          "value": "high",
+          "weight": 1
+        }
+      ],
+      "from": "P-20 パートナーの収入区分（各1/3）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "household.singleParent": {
+      "value": {
+        "minAge": 25,
+        "probability": 0.02
+      },
+      "from": "P-20 未婚で子供あり（ひとり親）25歳以上で0.02",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "household.starterAdjustment": {
+      "value": 1.0,
+      "from": "P-20 活動開始者への補正×1.0",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "life.livingCostYen": {
+      "value": {
+        "min": 60000,
+        "max": 120000
+      },
+      "from": "P-18a 生活費（開始時の住まいの家賃を含む。PERSON D5）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "life.moneyStepYen": {
+      "value": 1000,
+      "from": "PERSON D5 生活費・初期資金の刻み",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "life.motivations": {
+      "value": [
+        {
+          "value": "hobby",
+          "weight": 1
+        },
+        {
+          "value": "expression",
+          "weight": 1
+        },
+        {
+          "value": "professional_interest",
+          "weight": 1
+        }
+      ],
+      "from": "P-18a 活動への思い（各1.0）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "life.openingBalanceYen": {
+      "value": {
+        "min": 100000,
+        "max": 800000
+      },
+      "from": "P-18a 初期資金",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "life.regions": {
+      "value": [
+        {
+          "value": "regional_family_home",
+          "weight": 1
+        },
+        {
+          "value": "regional_city",
+          "weight": 1
+        },
+        {
+          "value": "metropolitan_area",
+          "weight": 1
+        }
+      ],
+      "from": "P-18a 居住区分（各1.0）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "naturalSpeech.acknowledgement": {
+      "value": [
+        {
+          "value": "うん",
+          "weight": 1
+        },
+        {
+          "value": "なるほど",
+          "weight": 1
+        },
+        {
+          "value": "そうだね",
+          "weight": 1
+        },
+        {
+          "value": "そっか",
+          "weight": 1
+        }
+      ],
+      "from": "P-18a 普段の相づち（各1.0）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "naturalSpeech.firstPerson": {
+      "value": [
+        {
+          "value": "わたし",
+          "weight": 1
+        },
+        {
+          "value": "僕",
+          "weight": 1
+        },
+        {
+          "value": "うち",
+          "weight": 1
+        },
+        {
+          "value": "自分",
+          "weight": 1
+        }
+      ],
+      "from": "P-18a 普段の一人称（各1.0）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "practice.aptitude": {
+      "value": {
+        "min": 0,
+        "max": 1
+      },
+      "from": "P-18a 適性0〜1（軸ごとに一様）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "practice.earliestAge": {
+      "value": 12,
+      "from": "P-18a 練習の開始は12歳以降",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "practice.hoursPerYear": {
+      "value": {
+        "min": 20,
+        "max": 100
+      },
+      "from": "P-18a 年あたり20〜100時間",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "practice.years": {
+      "value": {
+        "min": 0,
+        "max": 6
+      },
+      "from": "P-18a 練習年数0〜6年",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "skill.aptitudeScale": {
+      "value": 20,
+      "from": "P-18a 初期能力の適性の係数",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "skill.base": {
+      "value": 5,
+      "from": "P-18a 初期能力 5 + 適性×20 + 経験時間×0.08",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "skill.gainPerHour": {
+      "value": 0.08,
+      "from": "P-18a 初期能力の経験時間の係数",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "skill.max": {
+      "value": 100,
+      "from": "P-17a 能力レーダー0〜100",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "skills.axes": {
+      "value": [
+        "singing",
+        "drawing",
+        "dance",
+        "gaming",
+        "talk",
+        "collaboration",
+        "planning",
+        "editing"
+      ],
+      "from": "ARCHITECTURE D3、P-22 能力の8軸の順",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "skills.labels": {
+      "value": {
+        "singing": "歌",
+        "drawing": "絵",
+        "dance": "ダンス",
+        "gaming": "ゲーム",
+        "talk": "トーク",
+        "collaboration": "コラボ",
+        "planning": "企画",
+        "editing": "編集"
+      },
+      "from": "P-17a 能力レーダーの8軸の表示名",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "start.yearWeightMode": {
+      "value": "uniform",
+      "from": "P-18、P-17b 開始年の重み（一様。比例モードは拡張候補）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "start.years": {
+      "value": [
+        2016,
+        2017,
+        2018,
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025,
+        2026
+      ],
+      "from": "P-18 開始年（2016〜2026年、各1/11）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "v.appearance": {
+      "value": [
+        {
+          "id": "CS91_00",
+          "value": {
+            "hair": "short",
+            "outfit": "jacket",
+            "color": "#587B9C",
+            "model": "illustration"
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS91_01",
+          "value": {
+            "hair": "bob",
+            "outfit": "robe",
+            "color": "#98759C",
+            "model": "2d"
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS91_02",
+          "value": {
+            "hair": "long",
+            "outfit": "overalls",
+            "color": "#71957B",
+            "model": "3d",
+            "productionSupport": "self_made"
+          },
+          "weight": 1
+        }
+      ],
+      "from": "P-18b 見た目の3組（立ち絵／2D／3D）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "v.call": {
+      "value": [
+        {
+          "id": "CS02_01",
+          "value": "みんな",
+          "weight": 1
+        },
+        {
+          "id": "CS02_02",
+          "value": "あなた",
+          "weight": 1
+        },
+        {
+          "id": "CS02_03",
+          "value": "キミ",
+          "weight": 1
+        },
+        {
+          "id": "CS02_04",
+          "value": "皆さま",
+          "weight": 1
+        },
+        {
+          "id": "CS02_05",
+          "value": "皆の衆",
+          "weight": 1
+        }
+      ],
+      "from": "P-15 CS02の候補（ファンネームで呼ぶを除く）、P-18 一様",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "v.catchphraseDefault": {
+      "value": {
+        "id": "CS05_00",
+        "value": "なし"
+      },
+      "from": "P-18 口癖は既定「なし」",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "v.compat.firstPerson": {
+      "value": [
+        {
+          "titles": [
+            "ST01",
+            "ST02",
+            "ST07",
+            "ST08",
+            "ST10"
+          ],
+          "natural": [
+            "CS01_13",
+            "CS01_10"
+          ]
+        },
+        {
+          "titles": [
+            "JB01",
+            "JB06"
+          ],
+          "natural": [
+            "CS01_12",
+            "CS01_01",
+            "CS01_10"
+          ]
+        },
+        {
+          "titles": [
+            "JB09",
+            "ST11",
+            "JB25"
+          ],
+          "natural": [
+            "CS01_01"
+          ]
+        },
+        {
+          "titles": [
+            "JB27",
+            "JB28",
+            "SP09"
+          ],
+          "natural": [
+            "CS01_02",
+            "CS01_01"
+          ]
+        },
+        {
+          "titles": [
+            "JB17",
+            "JB18",
+            "JB19",
+            "ST13"
+          ],
+          "natural": [
+            "CS01_02",
+            "CS01_03",
+            "CS01_05",
+            "CS01_07"
+          ]
+        },
+        {
+          "titles": [
+            "ST03",
+            "ST05",
+            "ST15"
+          ],
+          "natural": [
+            "CS01_02",
+            "CS01_03",
+            "CS01_05",
+            "CS01_08",
+            "CS01_07"
+          ]
+        },
+        {
+          "titles": [
+            "ST04"
+          ],
+          "natural": [
+            "CS01_02",
+            "CS01_03"
+          ]
+        }
+      ],
+      "from": "P-14 職業・地位×一人称の「自然」（CS01の候補にない余・わたくし・当機は除く。PERSON D8）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "v.compat.levels": {
+      "value": {
+        "natural": 1.5,
+        "gap": 1.0,
+        "never": 0
+      },
+      "from": "P-14 整合表の3段階（自然×1.5、ギャップ×1.0、おまかせでは選ばない×0）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "v.compat.species": {
+      "value": {
+        "SP01": {
+          "natural": [
+            "ST03",
+            "ST04",
+            "ST05",
+            "ST13",
+            "ST15",
+            "JB07",
+            "JB08",
+            "JB09",
+            "JB10",
+            "JB11",
+            "JB12",
+            "JB13",
+            "JB14",
+            "JB15",
+            "JB16",
+            "JB17",
+            "JB18",
+            "JB19"
+          ],
+          "never": []
+        },
+        "SP02": {
+          "natural": [
+            "ST03",
+            "ST05",
+            "ST06",
+            "JB02",
+            "JB08"
+          ],
+          "never": []
+        },
+        "SP03": {
+          "natural": [
+            "ST01",
+            "ST02",
+            "ST16",
+            "JB05",
+            "JB21"
+          ],
+          "never": []
+        },
+        "SP04": {
+          "natural": [
+            "ST07",
+            "ST08",
+            "ST11",
+            "JB25"
+          ],
+          "never": []
+        },
+        "SP05": {
+          "natural": [
+            "ST10",
+            "ST11",
+            "JB20",
+            "JB24"
+          ],
+          "never": []
+        },
+        "SP06": {
+          "natural": [
+            "ST01",
+            "ST02",
+            "ST16"
+          ],
+          "never": [
+            "JB11"
+          ]
+        },
+        "SP07": {
+          "natural": [
+            "ST01",
+            "ST10",
+            "ST16",
+            "JB24"
+          ],
+          "never": []
+        },
+        "SP08": {
+          "natural": [
+            "ST04",
+            "JB21",
+            "JB22"
+          ],
+          "never": []
+        },
+        "SP09": {
+          "natural": [
+            "ST11",
+            "ST14",
+            "JB27",
+            "JB28"
+          ],
+          "never": []
+        },
+        "SP10": {
+          "natural": [
+            "ST10",
+            "ST16",
+            "JB24"
+          ],
+          "never": []
+        },
+        "SP11": {
+          "natural": [
+            "ST09",
+            "ST16",
+            "JB24"
+          ],
+          "never": [
+            "JB11",
+            "JB23"
+          ]
+        },
+        "SP12": {
+          "natural": [
+            "ST03",
+            "ST15",
+            "JB30"
+          ],
+          "never": [
+            "ST12"
+          ]
+        },
+        "SP13": {
+          "natural": [
+            "ST10",
+            "ST11",
+            "JB26"
+          ],
+          "never": []
+        },
+        "SP14": {
+          "natural": [
+            "ST10",
+            "ST16"
+          ],
+          "never": [
+            "JB20"
+          ]
+        },
+        "SP15": {
+          "natural": [
+            "ST14",
+            "ST01",
+            "JB27",
+            "JB29"
+          ],
+          "never": []
+        },
+        "SP16": {
+          "natural": [
+            "ST15",
+            "ST03"
+          ],
+          "never": []
+        }
+      },
+      "from": "P-14 種族×地位・職業（表にない組合せはギャップとして許容）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "v.compat.statusOccupation": {
+      "value": [
+        {
+          "status": "ST04",
+          "occupation": "JB21",
+          "level": "natural"
+        },
+        {
+          "status": "ST04",
+          "occupation": "JB20",
+          "level": "natural"
+        },
+        {
+          "status": "ST04",
+          "occupation": "JB01",
+          "level": "natural"
+        },
+        {
+          "status": "ST16",
+          "occupation": "JB17",
+          "level": "never"
+        },
+        {
+          "status": "ST16",
+          "occupation": "JB19",
+          "level": "never"
+        },
+        {
+          "status": "ST13",
+          "occupation": "JB10",
+          "level": "never"
+        }
+      ],
+      "from": "P-14 地位どうし・職業と地位（ギャップの組は倍率1.0なので省く）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "v.family": {
+      "value": [
+        {
+          "id": "CS13_00",
+          "value": "設定なし",
+          "weight": 1
+        },
+        {
+          "id": "CS13_01",
+          "value": "遠い町から旅をしてきた。",
+          "weight": 1
+        }
+      ],
+      "from": "P-18b CS13 設定上の家族・出自",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "v.fanName": {
+      "value": [
+        {
+          "id": "CS03_01",
+          "value": "なし",
+          "weight": 1
+        }
+      ],
+      "from": "P-18b CS03 ファンネーム（なし）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "v.firstPerson": {
+      "value": [
+        {
+          "id": "CS01_01",
+          "value": "私",
+          "weight": 1
+        },
+        {
+          "id": "CS01_02",
+          "value": "わたし",
+          "weight": 1
+        },
+        {
+          "id": "CS01_03",
+          "value": "僕",
+          "weight": 1
+        },
+        {
+          "id": "CS01_04",
+          "value": "ボク",
+          "weight": 1
+        },
+        {
+          "id": "CS01_05",
+          "value": "俺",
+          "weight": 1
+        },
+        {
+          "id": "CS01_06",
+          "value": "オレ",
+          "weight": 1
+        },
+        {
+          "id": "CS01_07",
+          "value": "うち",
+          "weight": 1
+        },
+        {
+          "id": "CS01_08",
+          "value": "あたし",
+          "weight": 1
+        },
+        {
+          "id": "CS01_09",
+          "value": "自分",
+          "weight": 1
+        },
+        {
+          "id": "CS01_10",
+          "value": "我（われ）",
+          "weight": 1
+        },
+        {
+          "id": "CS01_11",
+          "value": "わし",
+          "weight": 1
+        },
+        {
+          "id": "CS01_12",
+          "value": "拙者",
+          "weight": 1
+        },
+        {
+          "id": "CS01_13",
+          "value": "妾（わらわ）",
+          "weight": 1
+        },
+        {
+          "id": "CS01_14",
+          "value": "吾輩",
+          "weight": 1
+        }
+      ],
+      "from": "P-15 CS01の候補のうち入力の要らない14個、P-18 一人称（一様×整合の倍率）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "v.greeting": {
+      "value": [
+        {
+          "id": "CS06_00",
+          "value": {
+            "opening": "こんにちは。今日もよろしくね。",
+            "closing": "今日もありがとう。またね。"
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS06_01",
+          "value": {
+            "opening": "ようこそ。ゆっくりしていってね。",
+            "closing": "それでは、また次の時間に。"
+          },
+          "weight": 1
+        }
+      ],
+      "from": "P-18b CS06 挨拶",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "v.limits": {
+      "value": {
+        "name": 24,
+        "world": 120,
+        "firstPerson": 8,
+        "call": 12,
+        "fanName": 16,
+        "catchphrase": 16,
+        "species": 16,
+        "greeting": 24,
+        "tags": 24,
+        "family": 60,
+        "occupation": 16,
+        "status": 16
+      },
+      "from": "仕様3.3、P-17b 自由入力の長さ、仕様34.14",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "v.mainActivity": {
+      "value": [
+        {
+          "id": "CS92_00",
+          "value": {
+            "format": "video",
+            "liveMode": "off"
+          },
+          "weight": 1,
+          "minYear": 2016,
+          "maxYear": 2026,
+          "backgroundIds": [
+            "BG05",
+            "BG15",
+            "BG30"
+          ],
+          "affinityMultiplier": 2
+        },
+        {
+          "id": "CS92_01",
+          "value": {
+            "format": "shorts",
+            "liveMode": "off"
+          },
+          "weight": 1,
+          "minYear": 2021,
+          "maxYear": 2026,
+          "backgroundIds": [],
+          "affinityMultiplier": 1
+        },
+        {
+          "id": "CS92_02",
+          "value": {
+            "format": "music",
+            "liveMode": "off"
+          },
+          "weight": 1,
+          "minYear": 2016,
+          "maxYear": 2026,
+          "backgroundIds": [
+            "BG16",
+            "BG24",
+            "BG32"
+          ],
+          "affinityMultiplier": 2
+        },
+        {
+          "id": "CS92_03",
+          "value": {
+            "format": "stream",
+            "liveMode": "regular"
+          },
+          "weight": 1,
+          "minYear": 2016,
+          "maxYear": 2026,
+          "backgroundIds": [],
+          "affinityMultiplier": 1
+        }
+      ],
+      "from": "P-18b 主活動（Shortsは2021年以降、経歴による×2）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "v.mark": {
+      "value": [
+        {
+          "id": "CS10_00",
+          "value": "なし",
+          "weight": 1
+        }
+      ],
+      "from": "P-18b CS10 推しマーク（なし）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "v.motif": {
+      "value": [
+        {
+          "id": "CS08_00",
+          "value": {
+            "motif": "雲",
+            "color": "#587B9C"
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS08_01",
+          "value": {
+            "motif": "しおり",
+            "color": "#98759C"
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS08_02",
+          "value": {
+            "motif": "葉",
+            "color": "#71957B"
+          },
+          "weight": 1
+        }
+      ],
+      "from": "P-18b CS08 モチーフ・イメージカラー",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "v.nameLedger": {
+      "value": [
+        {
+          "id": "NM_T01",
+          "value": "VT-01"
+        },
+        {
+          "id": "NM_T02",
+          "value": "VT-02"
+        },
+        {
+          "id": "NM_T03",
+          "value": "VT-03"
+        },
+        {
+          "id": "NM_T04",
+          "value": "VT-04"
+        },
+        {
+          "id": "NM_T05",
+          "value": "VT-05"
+        },
+        {
+          "id": "NM_T06",
+          "value": "VT-06"
+        },
+        {
+          "id": "NM_T07",
+          "value": "VT-07"
+        },
+        {
+          "id": "NM_T08",
+          "value": "VT-08"
+        },
+        {
+          "id": "NM_T09",
+          "value": "VT-09"
+        },
+        {
+          "id": "NM_T10",
+          "value": "VT-10"
+        },
+        {
+          "id": "NM_T11",
+          "value": "VT-11"
+        },
+        {
+          "id": "NM_T12",
+          "value": "VT-12"
+        }
+      ],
+      "from": "PERSON D7 テスト用のIDの台帳（利用者の決定 2026-11-18。名称の確認の版で替える）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "v.occupations": {
+      "value": [
+        {
+          "id": "JB01",
+          "label": "騎士"
+        },
+        {
+          "id": "JB02",
+          "label": "冒険者・勇者"
+        },
+        {
+          "id": "JB03",
+          "label": "海賊"
+        },
+        {
+          "id": "JB04",
+          "label": "傭兵・用心棒"
+        },
+        {
+          "id": "JB05",
+          "label": "吟遊詩人"
+        },
+        {
+          "id": "JB06",
+          "label": "忍者・侍"
+        },
+        {
+          "id": "JB07",
+          "label": "アイドル・歌手"
+        },
+        {
+          "id": "JB08",
+          "label": "カフェ店員・店主"
+        },
+        {
+          "id": "JB09",
+          "label": "メイド・執事"
+        },
+        {
+          "id": "JB10",
+          "label": "先生・教師"
+        },
+        {
+          "id": "JB11",
+          "label": "医師・看護師（設定）"
+        },
+        {
+          "id": "JB12",
+          "label": "探偵"
+        },
+        {
+          "id": "JB13",
+          "label": "研究者・博士"
+        },
+        {
+          "id": "JB14",
+          "label": "会社員"
+        },
+        {
+          "id": "JB15",
+          "label": "料理人・シェフ"
+        },
+        {
+          "id": "JB16",
+          "label": "司書・郵便配達"
+        },
+        {
+          "id": "JB17",
+          "label": "学生"
+        },
+        {
+          "id": "JB18",
+          "label": "生徒会役員・委員長"
+        },
+        {
+          "id": "JB19",
+          "label": "部員・マネージャー"
+        },
+        {
+          "id": "JB20",
+          "label": "巫女・神官・シスター・聖女"
+        },
+        {
+          "id": "JB21",
+          "label": "魔法使い・魔女"
+        },
+        {
+          "id": "JB22",
+          "label": "錬金術師・占い師・陰陽師"
+        },
+        {
+          "id": "JB23",
+          "label": "死神"
+        },
+        {
+          "id": "JB24",
+          "label": "番人・門番・管理人"
+        },
+        {
+          "id": "JB25",
+          "label": "案内人・使い魔・眷属"
+        },
+        {
+          "id": "JB26",
+          "label": "精霊の務め（音楽・季節・自然を司る）"
+        },
+        {
+          "id": "JB27",
+          "label": "宇宙飛行士・パイロット・艦長"
+        },
+        {
+          "id": "JB28",
+          "label": "電脳世界のナビゲーター"
+        },
+        {
+          "id": "JB29",
+          "label": "時空調査員"
+        },
+        {
+          "id": "JB30",
+          "label": "自由人（決まった職を名乗らない）"
+        }
+      ],
+      "from": "P-12 Vの職業JB01〜JB30",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "v.personaStyleDefault": {
+      "value": {
+        "primary": "natural",
+        "secondary": null
+      },
+      "from": "P-18、仕様30.4 見せたいキャラの既定「自然体」",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "v.policy": {
+      "value": [
+        {
+          "id": "CS93_00",
+          "value": {
+            "voiceTraining": false,
+            "distance": "hobby"
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS93_01",
+          "value": {
+            "voiceTraining": false,
+            "distance": "balanced"
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS93_02",
+          "value": {
+            "voiceTraining": true,
+            "distance": "balanced"
+          },
+          "weight": 1
+        }
+      ],
+      "from": "P-18b 継続方針（趣味／両立／両立とボイトレ）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "v.policyDistances": {
+      "value": [
+        "hobby",
+        "balanced",
+        "career"
+      ],
+      "from": "仕様4.1 活動との距離感（趣味／本業と両立／将来は専業志向）、PERSON D7",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "v.profile": {
+      "value": [
+        {
+          "id": "CS07_00",
+          "value": {
+            "birthday": "04-12",
+            "age": "ひみつ",
+            "heightCm": 160
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_01",
+          "value": {
+            "birthday": "09-23",
+            "age": "千年以上",
+            "heightCm": 170
+          },
+          "weight": 1
+        }
+      ],
+      "from": "P-18b CS07 設定上の誕生日・年齢・身長",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "v.species": {
+      "value": [
+        {
+          "id": "SP01",
+          "label": "人間"
+        },
+        {
+          "id": "SP02",
+          "label": "獣人・ケモミミ（猫・狐・狼・兎・犬等の下位選択）"
+        },
+        {
+          "id": "SP03",
+          "label": "エルフ"
+        },
+        {
+          "id": "SP04",
+          "label": "悪魔・魔族"
+        },
+        {
+          "id": "SP05",
+          "label": "天使"
+        },
+        {
+          "id": "SP06",
+          "label": "吸血鬼"
+        },
+        {
+          "id": "SP07",
+          "label": "竜・龍"
+        },
+        {
+          "id": "SP08",
+          "label": "魔女・魔法使い"
+        },
+        {
+          "id": "SP09",
+          "label": "ロボット・アンドロイド・AI（設定）"
+        },
+        {
+          "id": "SP10",
+          "label": "妖怪・あやかし・妖狐"
+        },
+        {
+          "id": "SP11",
+          "label": "幽霊"
+        },
+        {
+          "id": "SP12",
+          "label": "動物"
+        },
+        {
+          "id": "SP13",
+          "label": "精霊・妖精"
+        },
+        {
+          "id": "SP14",
+          "label": "神様・神獣"
+        },
+        {
+          "id": "SP15",
+          "label": "宇宙人・異世界人"
+        },
+        {
+          "id": "SP16",
+          "label": "無機物（物・食べ物・建物等）"
+        }
+      ],
+      "from": "P-16 種族・存在SP01〜SP16（SP17は自由入力だけ。P-18）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "v.speech": {
+      "value": [
+        {
+          "id": "CS11_00",
+          "value": "穏やか",
+          "weight": 1
+        },
+        {
+          "id": "CS11_01",
+          "value": "丁寧",
+          "weight": 1
+        },
+        {
+          "id": "CS11_02",
+          "value": "くだけた",
+          "weight": 1
+        }
+      ],
+      "from": "P-18b CS11 口調プリセット",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "v.statuses": {
+      "value": [
+        {
+          "id": "ST01",
+          "label": "王族（王・女王・王子・王女・姫）"
+        },
+        {
+          "id": "ST02",
+          "label": "貴族・令嬢"
+        },
+        {
+          "id": "ST03",
+          "label": "庶民・村人・看板娘"
+        },
+        {
+          "id": "ST04",
+          "label": "見習い"
+        },
+        {
+          "id": "ST05",
+          "label": "新人"
+        },
+        {
+          "id": "ST06",
+          "label": "長（団長・隊長・族長・店長）"
+        },
+        {
+          "id": "ST07",
+          "label": "総帥・首領・社長（架空の組織の頂点）"
+        },
+        {
+          "id": "ST08",
+          "label": "魔王"
+        },
+        {
+          "id": "ST09",
+          "label": "元○○（元勇者・元魔王・元天使 等）",
+          "requiresFormerTitle": true
+        },
+        {
+          "id": "ST10",
+          "label": "神格・守り神"
+        },
+        {
+          "id": "ST11",
+          "label": "従者・眷属"
+        },
+        {
+          "id": "ST12",
+          "label": "軍属（将軍・兵士・軍師）"
+        },
+        {
+          "id": "ST13",
+          "label": "生徒・生徒会長"
+        },
+        {
+          "id": "ST14",
+          "label": "来訪者・異邦人（異世界・宇宙・電脳から来た）"
+        },
+        {
+          "id": "ST15",
+          "label": "一般（特別な地位なし）"
+        },
+        {
+          "id": "ST16",
+          "label": "隠居（第一線を退いた身）"
+        }
+      ],
+      "from": "P-13 Vの地位ST01〜ST16（ST09は前の肩書きが要る）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "v.tags": {
+      "value": [
+        {
+          "id": "CS09_00",
+          "value": {
+            "activity": null,
+            "fanArt": null
+          },
+          "weight": 1
+        }
+      ],
+      "from": "P-18b CS09 タグ（未使用のnull）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "v.topicsDefault": {
+      "value": {
+        "main": "broad",
+        "secondary": null
+      },
+      "from": "仕様4.1 題材の「幅広く」、PERSON D7",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "v.world": {
+      "value": [
+        {
+          "id": "CS12_00",
+          "value": "日々の小さな発見を集めている。",
+          "weight": 1
+        },
+        {
+          "id": "CS12_01",
+          "value": "まだ見ぬ景色の話を届けたい。",
+          "weight": 1
+        }
+      ],
+      "from": "P-18b CS12 世界観ひとこと",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "work.incomeStepYen": {
+      "value": 1000,
+      "from": "PERSON D3 月収の刻み",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "work.profiles": {
+      "value": {
+        "salary": {
+          "monthlyIncomeYen": {
+            "min": 180000,
+            "max": 280000
+          },
+          "hoursPerWeek": {
+            "min": 35,
+            "max": 45
+          }
+        },
+        "shift": {
+          "monthlyIncomeYen": {
+            "min": 150000,
+            "max": 240000
+          },
+          "hoursPerWeek": {
+            "min": 30,
+            "max": 45
+          }
+        },
+        "student": {
+          "monthlyIncomeYen": {
+            "min": 30000,
+            "max": 80000
+          },
+          "hoursPerWeek": {
+            "min": 25,
+            "max": 35
+          }
+        },
+        "creative": {
+          "monthlyIncomeYen": {
+            "min": 50000,
+            "max": 200000
+          },
+          "hoursPerWeek": {
+            "min": 20,
+            "max": 40
+          }
+        },
+        "care": {
+          "monthlyIncomeYen": {
+            "min": 0,
+            "max": 60000
+          },
+          "hoursPerWeek": {
+            "min": 0,
+            "max": 10
+          }
+        },
+        "homemaker": {
+          "monthlyIncomeYen": {
+            "min": 0,
+            "max": 0
+          },
+          "hoursPerWeek": {
+            "min": 0,
+            "max": 0
+          }
+        }
+      },
+      "from": "P-18a 生活と経験（本人月収・週の仕事・通学時間）",
+      "class": "仮置き",
+      "provisional": true
+    }
+  }
 }
