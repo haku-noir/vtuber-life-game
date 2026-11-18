@@ -1,18 +1,34 @@
 // 画面用の読取り（ARCHITECTURE D9）。確定済みの状態だけから作り、写しを凍結して返す。
+// 形は画面の設計（UI.md「核と他の領域に求めること」）に合わせる。
 
 import { ageOn, monthIndex, toIso, ym } from './calendar.js';
-import { canonicalJson, deepFreeze, hash32 } from './hash.js';
+import { canonicalJson, checkJson, deepFreeze, hash32 } from './hash.js';
 import { bindRng } from './rng.js';
+import { SKILL_AXES } from './state.js';
 import { currentWeekView } from './weeks.js';
+import { findRelease } from './entities.js';
+
+// 核が自分で持つ文（核の節と、核の値の名前）。
+const STATUS_NAMES = Object.freeze({ preparing: '準備中', active: '活動中', hiatus: '休止中', ended: '活動終了' });
+const END_NAMES = Object.freeze({ final_end: '活動を終えた', period_limit: '観察の上限（まだ活動中）', observer_end: '観察を終えた（まだ活動中）' });
+const CORE_TEXTS = Object.freeze({
+  'core.summary.persona': () => '名義の区間',
+  'core.persona.label': () => '名義',
+  'core.persona.debut': () => 'デビューの日',
+  'core.persona.end': (args) => (args.reason ? `区切り（${END_NAMES[args.reason] ?? args.reason}）` : '区切り'),
+  'core.persona.period': (args) => `${args.from}〜${args.to} ${STATUS_NAMES[args.status] ?? args.status}`,
+});
 
 // 文章: textKey の接頭辞が合う領域の text で作る。無いか失敗したら textKey をそのまま返す（表示を止めない）。
 export function makeRenderer(tables) {
   const texts = [...tables.texts].sort((a, b) => b.prefix.length - a.prefix.length);
   return function render(textKey, args = {}) {
+    if (typeof textKey !== 'string') return '';
+    if (Object.hasOwn(CORE_TEXTS, textKey)) return CORE_TEXTS[textKey](args ?? {});
     const entry = texts.find((t) => textKey.startsWith(t.prefix));
     if (!entry) return textKey;
     try {
-      const out = entry.render(textKey, args);
+      const out = entry.render(textKey, args ?? {});
       return typeof out === 'string' ? out : textKey;
     } catch {
       return textKey;
@@ -25,24 +41,136 @@ export function displayRngFor(state) {
   return bindRng('display', hash32('display', state.run.seeds.world));
 }
 
+// 写しを凍結して返す。JSONでない値（NaN、Infinity、undefined、関数）は黙って変えずに例外にする。
 function copy(value) {
-  return deepFreeze(JSON.parse(canonicalJson(value)));
+  const v = value ?? null;
+  checkJson(v);
+  return deepFreeze(JSON.parse(JSON.stringify(v)));
 }
 
-function renderEvent(render, e) {
-  return { ...e, text: render(e.textKey, e.args) };
+// 読取りの引数の検査。違えば RangeError（D9）。
+function argInt(args, name) {
+  const v = args[name];
+  if (v === undefined) return undefined;
+  if (!Number.isSafeInteger(v)) throw new RangeError(`${name} must be an integer`);
+  return v;
+}
+
+function argOneOf(args, name, values) {
+  const v = args[name];
+  if (v === undefined) return undefined;
+  if (!values.includes(v)) throw new RangeError(`${name} must be one of ${values.join('/')}`);
+  return v;
+}
+
+function argId(args, name) {
+  const v = args[name];
+  if (v === undefined) return undefined;
+  if (typeof v !== 'string' || v.length === 0) throw new RangeError(`${name} must be an id`);
+  return v;
+}
+
+// ---------------- 結果の振り返りの節の形（D2、UI D9） ----------------
+// { titleKey, args, blocks: [ {type:'text', textKey, args} | {type:'pairs', items:[{labelKey, args, value}]}
+//   | {type:'rows', rows:[{date|ym, textKey, args}]} | {type:'releases', ids:[...]} ] }
+
+const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+export function checkSummarySection(area, id, data) {
+  const fail = (m) => { throw new TypeError(`summary ${area}.${id}: ${m}`); };
+  const key = (k, name) => { if (typeof k !== 'string' || !k.startsWith(`${area}.`)) fail(`${name} must start with ${area}.`); };
+  if (!isObj(data)) fail('must be an object');
+  key(data.titleKey, 'titleKey');
+  if (data.args !== undefined && !isObj(data.args)) fail('args must be an object');
+  if (!Array.isArray(data.blocks)) fail('blocks must be a list');
+  for (const b of data.blocks) {
+    if (!isObj(b)) fail('a block must be an object');
+    if (b.type === 'text') key(b.textKey, 'text textKey');
+    else if (b.type === 'pairs') {
+      if (!Array.isArray(b.items)) fail('pairs need items');
+      for (const it of b.items) {
+        key(it.labelKey, 'labelKey');
+        if (!(it.value === null || typeof it.value === 'string' || Number.isFinite(it.value))) fail('a pair value is a string, a number or null');
+      }
+    } else if (b.type === 'rows') {
+      if (!Array.isArray(b.rows)) fail('rows need rows');
+      for (const r of b.rows) {
+        key(r.textKey, 'row textKey');
+        if (!(Number.isSafeInteger(r.date) || /^\d{4}-\d{2}$/.test(r.ym ?? ''))) fail('a row needs a day number date or a ym');
+      }
+    } else if (b.type === 'releases') {
+      if (!Array.isArray(b.ids) || !b.ids.every((x) => typeof x === 'string')) fail('releases need ids');
+    } else fail(`unknown block type ${b.type}`);
+  }
+  canonicalJson(data);
+}
+
+function renderSection(render, section) {
+  const d = section.data;
+  return {
+    id: section.id,
+    area: section.area,
+    title: render(d.titleKey, d.args ?? {}),
+    blocks: d.blocks.map((b) => {
+      if (b.type === 'text') return { type: 'text', text: render(b.textKey, b.args ?? {}) };
+      if (b.type === 'pairs') return { type: 'pairs', items: b.items.map((it) => ({ label: render(it.labelKey, it.args ?? {}), value: it.value })) };
+      if (b.type === 'rows') {
+        return { type: 'rows', rows: b.rows.map((r) => ({ date: Number.isSafeInteger(r.date) ? toIso(r.date) : null, ym: r.ym ?? (Number.isSafeInteger(r.date) ? ym(r.date) : null), text: render(r.textKey, r.args ?? {}) })) };
+      }
+      return { type: 'releases', ids: b.ids };
+    }),
+  };
+}
+
+// ---------------- 週の行 ----------------
+
+function weekRow(w) {
+  return {
+    weekIndex: w.weekIndex,
+    startDate: toIso(w.startDate),
+    endDate: toIso(w.endDate - 1), // 表示用: 週の最後の日（含む）
+    partial: w.partial,
+    subscribers: w.subscribersEnd, // S
+    subscribersStart: w.subscribersStart,
+    newSubscribers: w.newSubscribers, // G
+    unsubscribers: w.unsubscribers, // U
+    averageConcurrent: w.averageConcurrent, // C（配信なしは null）
+    specialPeakConcurrent: w.specialPeakConcurrent,
+    videoViews: w.videoViews,
+    liveChatCount: w.liveChatCount,
+    workCommentCount: w.workCommentCount,
+    eventIds: w.eventIds ?? [],
+  };
+}
+
+// 対象のうち、器にある公開物の最初の id。
+function releaseOf(state, e) {
+  for (const id of e.targetIds) {
+    try {
+      return findRelease(state, id).id;
+    } catch {
+      // 公開物でない対象は飛ばす
+    }
+  }
+  return null;
+}
+
+function lines(render, list) {
+  if (!Array.isArray(list)) return [];
+  return list.filter((x) => isObj(x) && typeof x.textKey === 'string').map((x) => render(x.textKey, x.args ?? {}));
 }
 
 export const CORE_VIEWS = Object.freeze({
   header(state) {
     const persona = state.personas[0];
     const day = state.run.date;
+    const shown = Math.min(day, state.run.endDate - 1);
     return {
       date: toIso(day),
-      ym: ym(Math.min(day, state.run.endDate - 1)),
       day,
+      ym: ym(shown),
       weekIndex: state.week ? state.week.index : (state.weeks.length ? state.weeks[state.weeks.length - 1].weekIndex : 1),
-      monthIndex: monthIndex(state.run.startDate, Math.min(day, state.run.endDate - 1)),
+      monthIndex: monthIndex(state.run.startDate, shown),
       daysElapsed: day - state.run.startDate,
       startDate: toIso(state.run.startDate),
       endDate: toIso(state.run.endDate),
@@ -52,25 +180,61 @@ export const CORE_VIEWS = Object.freeze({
       subscribers: state.channels.find((c) => c.id === persona.channelId).subscribers,
     };
   },
+  // { channelId, label, openedDate, closedDate, rows }。fromIndex・toIndex は週の番号（両端を含む）。
   weeks(state, args = {}) {
     const channelId = args.channelId ?? state.personas[0].channelId;
-    const from = args.fromWeek ?? 1;
-    const to = args.toWeek ?? Infinity;
-    return state.weeks.filter((w) => w.channelId === channelId && w.weekIndex >= from && w.weekIndex <= to);
+    const channel = state.channels.find((c) => c.id === channelId);
+    if (!channel) throw new RangeError(`no such channel: ${channelId}`);
+    const persona = state.personas.find((p) => p.id === channel.personaId);
+    const from = argInt(args, 'fromIndex') ?? 1;
+    const to = argInt(args, 'toIndex') ?? Infinity;
+    return {
+      channelId,
+      label: persona ? persona.label : null,
+      openedDate: toIso(channel.openedDate),
+      closedDate: channel.closedDate === null ? null : toIso(channel.closedDate),
+      rows: state.weeks.filter((w) => w.channelId === channelId && w.weekIndex >= from && w.weekIndex <= to).map(weekRow),
+    };
   },
   currentWeek(state, args = {}) {
-    return currentWeekView(state, args.channelId ?? state.personas[0].channelId);
+    const w = currentWeekView(state, args.channelId ?? state.personas[0].channelId);
+    return w ? weekRow({ ...w, eventIds: [] }) : null;
   },
+  // 新しい順。beforeId より前・afterId より後に絞り、limit 件まで。
   events(state, args = {}, { render }) {
+    const track = argOneOf(args, 'track', ['v', 'life']);
+    const visibility = argOneOf(args, 'visibility', ['public', 'private']);
+    const beforeId = argId(args, 'beforeId');
+    const afterId = argId(args, 'afterId');
+    const limit = argInt(args, 'limit');
+    if (limit !== undefined && limit < 1) throw new RangeError('limit must be a positive integer');
     let list = state.events;
-    if (args.track) list = list.filter((e) => e.track === args.track);
-    if (args.visibility) list = list.filter((e) => e.visibility === args.visibility);
-    if (args.sinceId) list = list.filter((e) => e.id > args.sinceId);
-    if (args.limit) list = list.slice(-args.limit);
-    return list.map((e) => renderEvent(render, e));
+    if (track) list = list.filter((e) => e.track === track);
+    if (visibility) list = list.filter((e) => e.visibility === visibility);
+    if (beforeId) list = list.filter((e) => e.id < beforeId);
+    if (afterId) list = list.filter((e) => e.id > afterId);
+    const newestFirst = list.slice().reverse();
+    const picked = limit ? newestFirst.slice(0, limit) : newestFirst;
+    return picked.map((e) => ({
+      id: e.id,
+      date: toIso(e.date),
+      day: e.date,
+      weekIndex: e.weekIndex,
+      category: e.category,
+      track: e.track,
+      visibility: e.visibility,
+      area: e.area,
+      defId: e.defId,
+      text: render(e.textKey, e.args),
+      releaseId: releaseOf(state, e),
+      targetIds: e.targetIds,
+      optionId: e.choice ? e.choice.optionId : null,
+      optionText: e.choice && e.choice.textKey ? render(e.choice.textKey, e.choice.args) : null,
+      supportCard: e.args && e.args.supportCard === true,
+    }));
   },
   skills(state) {
-    return { current: state.skills.current, atDebut: state.skills.atDebut };
+    return { axes: SKILL_AXES, current: state.skills.current, debut: state.skills.atDebut };
   },
   money(state) {
     let reserved = 0;
@@ -82,6 +246,7 @@ export const CORE_VIEWS = Object.freeze({
     const month = state.ledger.months[args.ym ?? ym(Math.min(state.run.date, state.run.endDate - 1))];
     return month ?? null;
   },
+  // 選択待ち: 題、状況、分かっていること（文の列）、選択肢（id、ラベル、分かっていること）、支援の案内の印。
   pending(state, args, { render }) {
     const p = state.pending;
     if (!p) return null;
@@ -89,19 +254,28 @@ export const CORE_VIEWS = Object.freeze({
     return {
       decisionId: p.decisionId,
       choiceId: p.choiceId,
+      area: p.area,
       date: toIso(p.date),
       title: render(inst.textKey ?? `${p.area}.${p.choiceId}`, inst.args ?? {}),
-      facts: inst.facts ?? null,
-      options: inst.options.map((o) => ({ id: o.id, text: render(o.textKey ?? `${p.area}.${p.choiceId}.${o.id}`, o.args ?? {}), args: o.args ?? {} })),
+      situation: inst.situation && typeof inst.situation.textKey === 'string' ? render(inst.situation.textKey, inst.situation.args ?? {}) : null,
+      facts: lines(render, inst.facts),
+      options: inst.options.map((o) => ({ id: o.id, label: render(o.textKey ?? `${p.area}.${p.choiceId}.${o.id}`, o.args ?? {}), facts: lines(render, o.facts) })),
+      supportCard: inst.supportCard === true || (inst.args ?? {}).supportCard === true,
     };
   },
   epilogue(state, args, { render }) {
     const e = state.epilogue;
     if (!e) return null;
-    return { ...e, cards: (e.cards ?? []).map((c) => ({ ...c, text: c.textKey ? render(c.textKey, c.args ?? {}) : '' })) };
+    return {
+      kind: e.kind,
+      reason: e.reason,
+      date: toIso(e.date),
+      cards: (e.cards ?? []).map((c) => ({ id: c.id ?? null, when: c.when ?? null, text: c.textKey ? render(c.textKey, c.args ?? {}) : '' })),
+    };
   },
-  summary(state) {
-    return state.summary;
+  summary(state, args, { render }) {
+    if (!state.summary) return null;
+    return { sections: state.summary.sections.map((s) => renderSection(render, s)) };
   },
   meta(state) {
     return { runId: state.run.runId, versions: state.run.versions, end: state.run.end, stepCount: state.run.stepCount };

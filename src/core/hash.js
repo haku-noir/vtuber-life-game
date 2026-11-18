@@ -43,8 +43,77 @@ export function hash64hex(text) {
 }
 
 // キーを並べ替えた正規化JSON。非有限の数、undefined、関数、JSONでない値は例外にする。
+// 速い道（場所の文字列を作らない）で作り、誤りのときだけ場所付きでやり直して例外の文に場所を入れる。
 export function canonicalJson(value) {
-  return encode(value, '$');
+  try {
+    return encodeFast(value);
+  } catch (error) {
+    if (error instanceof RangeError) throw error; // 深すぎる入れ子など
+    return encode(value, '$');
+  }
+}
+
+// JSONのデータか確かめるだけ（並べ替えも文字列も作らない）。誤りなら場所付きの TypeError。
+export function checkJson(value) {
+  if (!isJsonData(value)) encode(value, '$');
+}
+
+function isJsonData(value) {
+  if (value === null) return true;
+  switch (typeof value) {
+    case 'boolean':
+    case 'string':
+      return true;
+    case 'number':
+      return Number.isFinite(value);
+    case 'object': {
+      if (Array.isArray(value)) {
+        for (let i = 0; i < value.length; i += 1) if (!isJsonData(value[i])) return false;
+        return true;
+      }
+      const proto = Object.getPrototypeOf(value);
+      if (proto !== Object.prototype && proto !== null) return false;
+      for (const key of Object.keys(value)) {
+        const v = value[key];
+        if (v === undefined || !isJsonData(v)) return false;
+      }
+      return true;
+    }
+    default:
+      return false;
+  }
+}
+
+function encodeFast(value) {
+  if (value === null) return 'null';
+  switch (typeof value) {
+    case 'boolean':
+      return value ? 'true' : 'false';
+    case 'number':
+      if (!Number.isFinite(value)) throw new TypeError('non-finite number');
+      return JSON.stringify(value);
+    case 'string':
+      return JSON.stringify(value);
+    case 'object': {
+      if (Array.isArray(value)) {
+        let out = '[';
+        for (let i = 0; i < value.length; i += 1) out += (i ? ',' : '') + encodeFast(value[i]);
+        return `${out}]`;
+      }
+      const proto = Object.getPrototypeOf(value);
+      if (proto !== Object.prototype && proto !== null) throw new TypeError('not a plain object');
+      const keys = Object.keys(value).sort();
+      let out = '{';
+      for (let i = 0; i < keys.length; i += 1) {
+        const v = value[keys[i]];
+        if (v === undefined) throw new TypeError('undefined');
+        out += `${i ? ',' : ''}${JSON.stringify(keys[i])}:${encodeFast(v)}`;
+      }
+      return `${out}}`;
+    }
+    default:
+      throw new TypeError('not JSON data');
+  }
 }
 
 function encode(value, path) {

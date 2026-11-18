@@ -1,6 +1,6 @@
 // 状態の文書（ARCHITECTURE D3）。関数やクラスを含まない1つのJSON文書。
 
-import { canonicalJson, deepFreeze, hashJson } from './hash.js';
+import { checkJson, deepFreeze, hashJson } from './hash.js';
 import { endDateFor } from './calendar.js';
 import { CORE_VERSION, GAME_VERSION, SAVE_FORMAT } from './version.js';
 
@@ -48,7 +48,7 @@ export function assertDay(value, name) {
 
 export function assertJson(value, name) {
   try {
-    canonicalJson(value);
+    checkJson(value);
   } catch (error) {
     throw new TypeError(`${name} must be JSON data: ${error.message}`);
   }
@@ -84,7 +84,7 @@ export function validateSetup(setup) {
 // 開始時の状態。areas は登録した領域の { id, version } の一覧。
 export function createState({ setup, paramSet, areas }) {
   validateSetup(setup);
-  canonicalJson(setup);
+  checkJson(setup);
   const frozenSetup = deepFreeze(JSON.parse(JSON.stringify(setup)));
   const startDate = frozenSetup.person.startDate;
   const endDate = endDateFor(startDate, paramSet.values.core.run.periodMonths);
