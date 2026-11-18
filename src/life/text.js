@@ -78,11 +78,156 @@ export function slotsLabel(slots) {
   return names.map((n) => SLOT_LABELS[n]).join('・');
 }
 
+// 金額の書き方（3桁ごとの区切り）。toLocaleString は計算のソースで使わない（ARCHITECTURE D8）。
+export function yen(n) {
+  const s = String(Math.floor(n));
+  return `${s.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}円`;
+}
+
+const WHO = Object.freeze({ old: '昔からの友人', work: '職場で知り合った友人', hobby: '趣味で知り合った友人', met: '知り合った人', start: '昔からの友人' });
+const who = (a) => WHO[a.who] ?? '友人';
+const BANDS = Object.freeze({ low: '低め', mid: 'ふつう', high: '高め' });
+const pick = (list, i) => list[Math.min(list.length - 1, Math.max(0, i ?? 0))];
+
+// 支援の案内カード（12.9）。相談できる相手と窓口を探すことを勧める一般的な文。実在の団体名を書かない。
+export const SUPPORT_CARD = Object.freeze({
+  title: 'ひとりで抱えこまないで',
+  body: 'つらいときは、信頼できる人や、公的な相談窓口に話してみてください。休むことも、助けを求めることも、大切な選択です。',
+});
+
 // textKey ごとの文（キーは life. で始まる）。ない textKey は undefined を返し、核がキーをそのまま出す。
 const TEXTS = Object.freeze({
   'life.label.profile': (a) => PROFILE_LABELS[a.profile],
   'life.label.region': (a) => REGION_LABELS[a.region],
+
+  // 自動で進む出来事（LIFE D6）
+  'life.job.busy': (a) => (a.profile === 'parttime'
+    ? `アルバイトのシフトが増えた。しばらく忙しくなりそうだ（およそ${a.weeks}週）。`
+    : `仕事の繁忙期に入った。しばらく帰りが遅くなりそうだ（およそ${a.weeks}週）。`),
+  'life.job.colleague': (a) => pick(['職場の人と昼休みに話がはずんだ。', '同僚と仕事帰りに軽く食事をした。', '職場に新しく来た人に仕事を教えた。'], a.variant),
+  'life.job.role': (a) => (a.up ? `担当が変わり、仕事の時間が少し増えた（週${a.hoursPerWeek}時間）。` : `担当が変わり、仕事の時間が少し減った（週${a.hoursPerWeek}時間）。`),
+  'life.job.raise': (a) => `勤め先での働きが認められ、月収が${yen(a.incomeYen)}になった。`,
+  'life.friend.hangout': (a) => `${who(a)}と出かけて、のんびり過ごした。`,
+  'life.friend.advice': (a) => `${who(a)}の相談に乗り、遅くまで話した。`,
+  'life.friend.cheer': (a) => `${who(a)}から「活動、見ているよ」と声をかけられた。`,
+  'life.friend.new': (a) => (a.who === 'work' ? '職場で気の合う人ができ、友人になった。' : '趣味の集まりで気の合う人と出会い、友人になった。'),
+  'life.friend.drift': (a) => `${who(a)}とは、しばらく連絡を取っていない。`,
+  'life.friend.reunion': (a) => `久しぶりに${who(a)}と会い、昔の話で盛り上がった。`,
+  'life.love.meet': () => '人づてに知り合った人と、話が合った。',
+  'life.love.date': () => '交際している人と、休みの日を一緒に過ごした。',
+  'life.family.daily': (a) => {
+    if (a.withPartner && a.kids > 0) return '家族で食卓を囲み、その日のことを話した。';
+    if (a.withPartner) return 'パートナーと家のことを相談しながら、夕飯を作った。';
+    return '子どもと近所の公園で過ごした。';
+  },
+  'life.family.support': (a) => (a.onHiatus ? '休んでいる間、パートナーが家のことを引き受けてくれた。' : '忙しい週に、パートナーが家事を代わってくれた。'),
+  'life.family.child_grows': (a) => (a.count > 1 ? '子どもたちが新しい学年に上がった。' : '子どもが新しい学年に上がった。'),
+  'life.home.daily': (a) => pick(['休日に部屋の模様替えをした。', '近所に新しい店ができ、休みの日に行ってみた。', '生活のリズムを見直し、早めに寝るようにした。'], a.variant),
+  'life.hiatus.start': () => '「しばらく活動を休みます」と告知した。',
+  'life.hiatus.end': () => '活動を再開した。',
+  'life.end.final': () => '活動を終えることを告知した。',
+
+  // 重大選択（LIFE D7、D8、D10）
+  'life.c.jobFirst': () => '学業を終えた後の仕事を決める',
+  'life.c.jobFirst.situation': () => '学業の終わりが近づいている。これからの仕事を決める時期だ。',
+  'life.c.jobFirst.salary': () => '会社に勤める',
+  'life.c.jobFirst.shift': () => 'シフト制の仕事に就く',
+  'life.c.jobFirst.parttime': () => 'アルバイトを続けて、活動に時間を使う',
+  'life.c.jobFirst.done': (a) => `学業を終え、${PROFILE_LABELS[a.profile] ?? '仕事'}を始めた。`,
+  'life.c.jobFulltime': () => '本業との付き合い方を考える',
+  'life.c.jobFulltime.situation': () => '活動の受取が、本業の月収に近づいてきた。',
+  'life.c.jobFulltime.keep': () => '今の仕事を続ける',
+  'life.c.jobFulltime.reduce': () => '勤務を減らす',
+  'life.c.jobFulltime.quit': () => '退職して活動に専念する',
+  'life.c.jobFulltime.done': (a) => ({ keep: '本業を続けることにした。', reduce: '本業の勤務を減らすことにした。', quit: '本業を辞め、活動に専念することにした。' })[a.optionId],
+  'life.c.moneyShortfall': () => '暮らしのお金を見直す',
+  'life.c.moneyShortfall.situation': (a) => `ここ${a.months}か月のうち、生活費を払いきれない月が続いている。`,
+  'life.c.moneyShortfall.extra_work': () => 'アルバイトを増やす',
+  'life.c.moneyShortfall.less_activity': () => '活動の時間を減らす',
+  'life.c.moneyShortfall.continue': () => 'このまま続ける',
+  'life.c.moneyShortfall.done': (a) => ({ extra_work: 'アルバイトを増やすことにした。', less_activity: 'しばらく活動の時間を減らすことにした。', continue: '暮らしは今のまま続けることにした。' })[a.optionId],
+  'life.c.loveConfess': () => '知り合った人から、気持ちを伝えられた',
+  'life.c.loveConfess.situation': () => '何度か会ううちに、相手から付き合ってほしいと言われた。',
+  'life.c.loveConfess.start': () => '交際を始める',
+  'life.c.loveConfess.friends': () => '友人のままでいる',
+  'life.c.loveConfess.done': (a) => (a.optionId === 'start' ? '交際を始めた。' : '友人として付き合っていくことにした。'),
+  'life.c.loveFuture': () => 'これからの暮らしを、交際している人と話し合う',
+  'life.c.loveFuture.situation': () => '付き合いが長くなり、これからの暮らしについて二人で話し合った。',
+  'life.c.loveFuture.marry': () => '結婚する',
+  'life.c.loveFuture.live_together': () => '一緒に暮らす（事実婚・同居）',
+  'life.c.loveFuture.as_is': () => '今のままでいる',
+  'life.c.loveFuture.done': (a) => ({ marry: '結婚した。', live_together: '一緒に暮らし始めた。', as_is: '今の関係のまま付き合っていくことにした。' })[a.optionId],
+  'life.c.homeMove': () => '生活の拠点を首都圏に移すかを考える',
+  'life.c.homeMove.situation.transfer': () => '勤め先から、首都圏の事業所への転勤を打診された。',
+  'life.c.homeMove.situation.opportunity': () => '収録や共演の誘いは首都圏に多く、近くに住めば参加しやすくなる。',
+  'life.c.homeMove.situation.agency': () => '所属先から、首都圏に拠点を移さないかと相談された。',
+  'life.c.homeMove.situation.friend': () => '首都圏に住む友人から、こっちに来ないかと誘われた。',
+  'life.c.homeMove.move': () => '上京する',
+  'life.c.homeMove.move_family': () => '家族で転居する',
+  'life.c.homeMove.move_alone': () => '単身で移る',
+  'life.c.homeMove.commute': () => '必要な時だけ通う・短期滞在する',
+  'life.c.homeMove.stay': () => '今の拠点で続ける',
+  'life.c.homeMove.done': (a) => ({
+    move: '首都圏に引っ越した。', move_family: '家族で首都圏に引っ越した。', move_alone: '単身で首都圏に移った。',
+    commute: '今の拠点に住んだまま、必要な時だけ首都圏に通うことにした。', stay: '今の拠点で続けることにした。',
+  })[a.optionId],
+  'life.c.restConsider': () => '少し休むかを考える',
+  'life.c.restConsider.situation': () => '疲れが抜けない日が続いている。',
+  'life.c.restConsider.rest': (a) => `しばらく休む（${a.months}か月の休止）`,
+  'life.c.restConsider.reduce': () => '予定を減らして続ける',
+  'life.c.restConsider.continue': () => 'このまま続ける',
+  'life.c.restConsider.done': (a) => ({ rest: 'しばらく休むことにした。', reduce: '予定を減らして続けることにした。', continue: '今のペースで続けることにした。' })[a.optionId],
+  'life.c.restReturn': () => '活動に戻るかを決める',
+  'life.c.restReturn.situation': (a) => (a.months > 0 ? `休止して${a.months}か月がたった。` : '休止の予定の日になった。'),
+  'life.c.restReturn.back': () => '元のペースで戻る',
+  'life.c.restReturn.back_slow': () => 'ペースを落として戻る',
+  'life.c.restReturn.extend': (a) => `休止を延ばす（${a.months}か月）`,
+  'life.c.restReturn.end': () => '活動を終える',
+  'life.c.restReturn.done': (a) => ({ back: '元のペースで活動に戻った。', back_slow: 'ペースを落として活動に戻った。', extend: '休止を延ばすことにした。', end: '活動を終えることにした。' })[a.optionId],
+
+  // 選択の「分かっていること」の行（12.4。確率や増加率を書かない）
+  'life.fact.income': (a) => `月収 ${yen(a.yen)}`,
+  'life.fact.workHours': (a) => `仕事の時間 週${a.hours}時間`,
+  'life.fact.nowJob': (a) => `今の仕事: ${PROFILE_LABELS[a.profile] ?? '仕事'}（月収 ${yen(a.yen)}）`,
+  'life.fact.receiptsAverage': (a) => `直近3か月の活動の受取の平均: 月${yen(a.yen)}`,
+  'life.fact.cash': (a) => `今の資金: ${yen(a.yen)}`,
+  'life.fact.partnerIncome': (a) => `パートナーの収入: ${BANDS[a.band] ?? 'ふつう'}`,
+  'life.fact.childcare': (a) => `育児の費用: 月${yen(a.yen)}`,
+  'life.fact.noChange': () => '暮らしは今のまま',
+  'life.fact.shortfallTotal': (a) => `直近${a.months}か月に払いきれなかった生活費: 合計${yen(a.yen)}`,
+  'life.fact.extraIncome': (a) => `収入が月${yen(a.yen)}増える`,
+  'life.fact.workHoursAdd': (a) => `仕事の時間が週${a.hours}時間増える`,
+  'life.fact.activityTimeLess': (a) => `これから${a.months}か月、活動に使う時間を減らす`,
+  'life.fact.privateMatter': () => '活動では公開しない、私生活のこと',
+  'life.fact.relationStart': () => '交際している人ができる',
+  'life.fact.relationFriends': () => '友人として付き合っていく',
+  'life.fact.oneTimeCost': (a) => `一度だけの費用: ${yen(a.yen)}`,
+  'life.fact.cannotPayAll': (a) => `今の資金では${yen(a.shortYen)}足りず、足りない分は生活上の不足として記録されます`,
+  'life.fact.livingCostAfter': (a) => `生活費は月${yen(a.yen)}になる`,
+  'life.fact.moveJob.transfer': (a) => `仕事: 今の勤め先のまま転勤する（月収 ${yen(a.yen)}）`,
+  'life.fact.moveJob.same': () => '仕事: 今の仕事を続ける',
+  'life.fact.moveJob.new_job': (a) => `仕事: 首都圏で同じ種類の仕事に就く（月収 ${yen(a.yen)}、週${a.hours}時間）`,
+  'life.fact.rentChange': (a) => (a.yen > 0 ? `家賃が月${yen(a.yen)}増える` : '家賃は変わらない'),
+  'life.fact.rentAdd': (a) => `首都圏の住まいの家賃 月${yen(a.yen)}が加わる`,
+  'life.fact.tripCost': (a) => `月1往復の交通費 ${yen(a.yen)}`,
+  'life.fact.tripHours': (a) => `移動に月${a.hours}時間かかる`,
+  'life.fact.moveWeeks': (a) => `引越しの後${a.weeks}週間は、活動に使える時間が減る`,
+  'life.fact.familyMoves': () => '一緒に暮らす家族の仕事や生活の場も変わる',
+  'life.fact.livingApart': () => '家族とは離れて暮らす',
+  'life.fact.friendsFar': () => '地元の友人と会いにくくなる',
+  'life.fact.friendsKept': () => '地元の友人との関係は今のまま',
+  'life.fact.nowHome': (a) => `今の住まい: ${REGION_LABELS[a.region] ?? '地方'}`,
+  'life.fact.worksStayPublished': () => '公開済みの作品は、休んでいる間も見られる',
+  'life.fact.hiatusMonths': (a) => `${a.months}か月、活動を休止する`,
+  'life.fact.hiatusAnnounced': () => '休止は理由を言わずに告知する',
+  'life.fact.backNormal': () => 'これまでのペースで活動する',
+  'life.fact.endActivity': () => '活動を終え、後日談に進む',
 });
+
+// 文面に使わない言葉（LIFE D5）。試験で全部の文を検査する。
+export const BANNED_WORDS = Object.freeze(['正解', '減点', '評価', '成功率', '夫', '妻', '彼氏', '彼女', '旦那', '嫁', '父親', '母親', 'ママ', 'パパ', 'せいで']);
+
+export const TEXT_KEYS = Object.freeze(Object.keys(TEXTS));
 
 export function render(textKey, args = {}) {
   const fn = TEXTS[textKey];

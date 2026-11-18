@@ -2,82 +2,228 @@
   "schema": "vtl-params-1",
   "area": "life",
   "entries": {
-    "time.restHoursPerDay": {
-      "value": 9,
-      "from": "P-22 time.restHoursPerDay",
+    "choices.homeMove": {
+      "value": {
+        "monthly": 0.006,
+        "afterMonths": 6,
+        "intervalMonths": 24,
+        "maxPerRun": 1,
+        "friendsDrop": 10,
+        "friendsDropAlone": 5
+      },
+      "from": "LIFE D10（上京）",
       "class": "仮置き",
       "provisional": true
     },
-    "time.lifeHoursPerDay": {
-      "value": 4,
-      "from": "P-22 time.lifeHoursPerDay",
+    "choices.jobFulltime": {
+      "value": {
+        "receiptShare": 0.5,
+        "afterMonths": 12,
+        "intervalMonths": 24,
+        "maxPerRun": 3
+      },
+      "from": "LIFE D7（専業化）",
       "class": "仮置き",
       "provisional": true
     },
-    "time.privateReserveHoursPerWeek": {
-      "value": 6,
-      "from": "LIFE D3（私生活の取り分）",
+    "choices.loveConfess": {
+      "value": {
+        "monthly": 0.06,
+        "afterMonths": 2
+      },
+      "from": "LIFE D7（交際を始める）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "choices.loveFuture": {
+      "value": {
+        "monthly": 0.03,
+        "afterMonths": 18,
+        "intervalMonths": 24,
+        "maxPerRun": 1
+      },
+      "from": "LIFE D7（将来について決める）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "choices.moneyShortfall": {
+      "value": {
+        "monthsWithShortfall": 2,
+        "ofMonths": 3,
+        "intervalMonths": 12,
+        "paceFactor": 0.6,
+        "paceMonths": 6,
+        "maxPerRun": 1
+      },
+      "from": "LIFE D7（暮らしの見直し。9.3）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "choices.restConsider": {
+      "value": {
+        "monthly": 0.0015,
+        "afterMonths": 12,
+        "intervalMonths": 24,
+        "busyWeeks": 8,
+        "busyHours": 35,
+        "busyMultiplier": 2,
+        "maxPerRun": 2
+      },
+      "from": "P-18 EV25（月1%、再発12か月）、倍率は LIFE D8",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "events.childGrows": {
+      "value": {
+        "month": 4
+      },
+      "from": "LIFE D6（月ごとの確率と効果。仕様の重みは未設定）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "events.familyDaily": {
+      "value": {
+        "monthly": 0.1,
+        "good": 2
+      },
+      "from": "LIFE D6（月ごとの確率と効果。仕様の重みは未設定）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "events.familySupport": {
+      "value": {
+        "monthly": 0.05,
+        "hiatusMultiplier": 3,
+        "good": 2
+      },
+      "from": "LIFE D6（月ごとの確率と効果。仕様の重みは未設定）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "events.friendAdvice": {
+      "value": {
+        "monthly": 0.05,
+        "good": 3
+      },
+      "from": "LIFE D6（月ごとの確率と効果。仕様の重みは未設定）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "events.friendCheer": {
+      "value": {
+        "monthly": 0.05,
+        "good": 3
+      },
+      "from": "LIFE D6（月ごとの確率と効果。仕様の重みは未設定）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "events.friendDrift": {
+      "value": {
+        "good": 20
+      },
+      "from": "LIFE D6（月ごとの確率と効果。仕様の重みは未設定）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "events.friendHangout": {
+      "value": {
+        "monthly": 0.2,
+        "sociabilityBase": 0.5,
+        "good": 5
+      },
+      "from": "LIFE D6（月ごとの確率と効果。仕様の重みは未設定）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "events.friendNew": {
+      "value": {
+        "monthly": 0.01,
+        "good": [
+          40,
+          60
+        ]
+      },
+      "from": "LIFE D6（月ごとの確率と効果。仕様の重みは未設定）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "events.friendReunion": {
+      "value": {
+        "monthly": 0.05,
+        "afterMonths": 12,
+        "good": 50
+      },
+      "from": "LIFE D6（月ごとの確率と効果。仕様の重みは未設定）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "events.homeDaily": {
+      "value": {
+        "monthly": 0.05
+      },
+      "from": "LIFE D6（月ごとの確率と効果。仕様の重みは未設定）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "events.jobBusy": {
+      "value": {
+        "monthly": 0.06
+      },
+      "from": "LIFE D6（月ごとの確率と効果。仕様の重みは未設定）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "events.jobColleague": {
+      "value": {
+        "monthly": 0.04
+      },
+      "from": "LIFE D6（月ごとの確率と効果。仕様の重みは未設定）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "events.jobRaise": {
+      "value": {
+        "monthly": 0.02,
+        "intervalMonths": 12
+      },
+      "from": "LIFE D6（月ごとの確率と効果。仕様の重みは未設定）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "events.jobRole": {
+      "value": {
+        "monthly": 0.02
+      },
+      "from": "LIFE D6（月ごとの確率と効果。仕様の重みは未設定）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "events.loveDate": {
+      "value": {
+        "monthly": 0.12,
+        "good": 2
+      },
+      "from": "LIFE D6（月ごとの確率と効果。仕様の重みは未設定）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "events.loveMeet": {
+      "value": {
+        "monthly": 0.004,
+        "good": 50
+      },
+      "from": "LIFE D6（月ごとの確率と効果。仕様の重みは未設定）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "friends.goodInitial": {
+      "value": [
+        50,
+        80
+      ],
+      "from": "LIFE D2（開始時の友人の親しさ）",
       "class": "ゲーム設定",
-      "provisional": true
-    },
-    "time.careHoursPerWeekByAge": {
-      "value": [[0, 2, 20], [3, 5, 14], [6, 12, 8], [13, 17, 3]],
-      "from": "P-20 育児負荷（週の時間、子1人あたり。[最低年齢, 最高年齢, 時間]）",
-      "class": "仮置き",
-      "provisional": true
-    },
-    "time.careSecondChildFactor": {
-      "value": 0.6,
-      "from": "P-20 育児負荷（2人目以降は×0.6）",
-      "class": "仮置き",
-      "provisional": true
-    },
-    "time.slots.weekdayDaytimeByProfile": {
-      "value": { "salary": 0.2, "student": 0.2, "shift": 0.6 },
-      "from": "LIFE D3（本業・通学の時間帯。表にない型は1）",
-      "class": "ゲーム設定",
-      "provisional": true
-    },
-    "time.slots.childMultipliers": {
-      "value": { "weekdayDaytime": 1.5, "evening": 0.5, "night": 1.5, "earlyMorning": 1.5 },
-      "from": "P-20 子供がいる場合の活動時間帯（子の就寝後・早朝・平日日中×1.5、夕方×0.5）",
-      "class": "仮置き",
-      "provisional": true
-    },
-    "time.busy": {
-      "value": { "factor": 1.3, "weeks": [3, 6] },
-      "from": "LIFE D3・D6（本業の繁忙）",
-      "class": "ゲーム設定",
-      "provisional": true
-    },
-    "time.move": {
-      "value": { "factor": 0.5, "weeks": 2 },
-      "from": "LIFE D3・D10（引越しの直後）",
-      "class": "ゲーム設定",
-      "provisional": true
-    },
-    "time.commuteHoursPerMonth": {
-      "value": 16,
-      "from": "LIFE D10（必要な時だけ通う）",
-      "class": "ゲーム設定",
-      "provisional": true
-    },
-    "money.childcareMonthlyYen": {
-      "value": 30000,
-      "from": "P-22 money.childcareMonthlyYen",
-      "class": "仮置き",
-      "provisional": true
-    },
-    "money.rentByRegion": {
-      "value": { "regional_family_home": 0, "regional_city": 50000, "metropolitan_area": 80000 },
-      "from": "LIFE D10（開始の住まいとの家賃の差額の計算用）",
-      "class": "仮置き",
-      "provisional": true
-    },
-    "money.commuteTripYen": {
-      "value": 25000,
-      "from": "LIFE D10（月1往復の交通費）",
-      "class": "仮置き",
       "provisional": true
     },
     "friends.initialBase": {
@@ -92,27 +238,9 @@
       "class": "ゲーム設定",
       "provisional": true
     },
-    "friends.max": {
-      "value": 4,
-      "from": "LIFE D2・D6（友人の上限）",
-      "class": "ゲーム設定",
-      "provisional": true
-    },
     "friends.knowsActivityChance": {
       "value": 0.3,
       "from": "LIFE D2（開始時の友人が活動を知っている確率）",
-      "class": "ゲーム設定",
-      "provisional": true
-    },
-    "friends.goodInitial": {
-      "value": [50, 80],
-      "from": "LIFE D2（開始時の友人の親しさ）",
-      "class": "ゲーム設定",
-      "provisional": true
-    },
-    "friends.monthlyDrift": {
-      "value": 2,
-      "from": "LIFE D6（会わず私生活の時間が少ない月の親しさの低下）",
       "class": "ゲーム設定",
       "provisional": true
     },
@@ -122,63 +250,236 @@
       "class": "ゲーム設定",
       "provisional": true
     },
-    "tension.closeFriendGood": {
-      "value": 60,
-      "from": "LIFE D9（緊張度を持つ友人の親しさ）",
+    "friends.max": {
+      "value": 4,
+      "from": "LIFE D2・D6（友人の上限）",
       "class": "ゲーム設定",
       "provisional": true
     },
-    "tension.over45Hours": {
-      "value": 45,
-      "from": "P-21 緊張度の係数（週の活動時間が45時間超）",
-      "class": "仮置き",
-      "provisional": true
-    },
-    "tension.over45Add": {
-      "value": 4,
-      "from": "P-21 緊張度の係数（45時間超 +4）",
-      "class": "仮置き",
-      "provisional": true
-    },
-    "tension.streakWeeks": {
-      "value": 4,
-      "from": "P-21 緊張度の係数（45時間超が4週以上連続）",
-      "class": "仮置き",
-      "provisional": true
-    },
-    "tension.streakAdd": {
-      "value": 3,
-      "from": "P-21 緊張度の係数（連続でさらに +3）",
-      "class": "仮置き",
-      "provisional": true
-    },
-    "tension.lowPrivateHours": {
-      "value": 10,
-      "from": "P-21 緊張度の係数（私生活の時間が週10時間未満）",
-      "class": "仮置き",
-      "provisional": true
-    },
-    "tension.lowPrivateAdd": {
-      "value": 3,
-      "from": "P-21 緊張度の係数（私生活の時間の不足 +3）",
-      "class": "仮置き",
-      "provisional": true
-    },
-    "tension.neglectWeeks": {
-      "value": 8,
-      "from": "P-21 緊張度の係数（十分な時間を過ごしていない週が8週以上）",
-      "class": "仮置き",
-      "provisional": true
-    },
-    "tension.neglectAdd": {
+    "friends.monthlyDrift": {
       "value": 2,
-      "from": "P-21 緊張度の係数（放置 +2、以後毎週）",
+      "from": "LIFE D6（会わず私生活の時間が少ない月の親しさの低下）",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "household.birthRoles": {
+      "value": [
+        "self",
+        "partner",
+        "not_applicable"
+      ],
+      "from": "PERSON D5・P-20 birthRole（検査に使う値の一覧）",
+      "class": "仮置き",
+      "provisional": false
+    },
+    "job.extraWork": {
+      "value": {
+        "income": [
+          40000,
+          80000
+        ],
+        "hours": [
+          8,
+          15
+        ]
+      },
+      "from": "LIFE D7（暮らしの見直しで増やすアルバイト）",
       "class": "仮置き",
       "provisional": true
     },
-    "tension.cancelChance": {
-      "value": 0.2,
-      "from": "LIFE D9（私生活の時間が足りない週の約束の取り消しの確率）",
+    "job.incomeStepYen": {
+      "value": 1000,
+      "from": "PERSON D3（月収の刻み）と同じ",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "job.profiles": {
+      "value": {
+        "salary": {
+          "income": [
+            180000,
+            280000
+          ],
+          "hours": [
+            35,
+            45
+          ]
+        },
+        "shift": {
+          "income": [
+            150000,
+            240000
+          ],
+          "hours": [
+            30,
+            45
+          ]
+        },
+        "creative": {
+          "income": [
+            50000,
+            200000
+          ],
+          "hours": [
+            20,
+            40
+          ]
+        },
+        "parttime": {
+          "income": [
+            60000,
+            120000
+          ],
+          "hours": [
+            15,
+            25
+          ]
+        }
+      },
+      "from": "P-18a 生活と経験（会社勤め・シフト・創作の月収と週の時間）、アルバイトは LIFE D7",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "job.raise": {
+      "value": [
+        0.03,
+        0.08
+      ],
+      "from": "LIFE D6（昇給の幅）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "job.reduceFactor": {
+      "value": 0.6,
+      "from": "LIFE D7（専業化の「勤務を減らす」）",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "job.roleHoursStep": {
+      "value": 5,
+      "from": "LIFE D6（担当の変化で変わる週の時間）",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "limits.history": {
+      "value": 400,
+      "from": "LIFE D13（年表の行の上限）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "limits.people": {
+      "value": 12,
+      "from": "LIFE D13（繰り返し登場する人の上限）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "limits.recentWeeks": {
+      "value": 26,
+      "from": "LIFE D13（直近の週の記録の数）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "money.childcareMonthlyYen": {
+      "value": 30000,
+      "from": "P-22 money.childcareMonthlyYen",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "money.commuteTripYen": {
+      "value": 25000,
+      "from": "LIFE D10（月1往復の交通費）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "money.metroWageFactor": {
+      "value": 1.1,
+      "from": "LIFE D10（首都圏で同じ種類の仕事に就くときの月収の倍率）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "money.moveCostYen": {
+      "value": 300000,
+      "from": "LIFE D10（引越しの一時費用）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "money.partnerIncomeByBand": {
+      "value": {
+        "low": 150000,
+        "mid": 250000,
+        "high": 400000
+      },
+      "from": "LIFE D4（世帯の分担に使うパートナーの月収の目安。37.4、P-20 パートナーの収入区分）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "money.rentByRegion": {
+      "value": {
+        "regional_family_home": 0,
+        "regional_city": 50000,
+        "metropolitan_area": 80000
+      },
+      "from": "LIFE D10（開始の住まいとの家賃の差額の計算用）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "money.unionCostYen": {
+      "value": 100000,
+      "from": "LIFE D7（結婚・同居の手続きと転居の費用）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "money.unionLivingCostFactor": {
+      "value": 0.9,
+      "from": "LIFE D7（結婚・同居の後の生活費の倍率）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "relation.careSharePercent": {
+      "value": [
+        30,
+        70
+      ],
+      "from": "P-20 パートナーの家事・育児の分担比（0.3〜0.7、百分率）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "relation.goodInitial": {
+      "value": [
+        60,
+        85
+      ],
+      "from": "P-20 関係の良好度の初期値",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "rest.extendMonths": {
+      "value": 3,
+      "from": "LIFE D8（休止を延ばす月数）",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "rest.healthLeaveMonths": {
+      "value": 1,
+      "from": "P-22 healthLeave.months（休む場合の健康休養は1暦月）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "rest.paceFactor": {
+      "value": 0.6,
+      "from": "LIFE D8（予定を減らす・ペースを落とすときの倍率）",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "rest.reduceMonths": {
+      "value": 3,
+      "from": "LIFE D8（予定を減らして続ける月数）",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "rest.returnPaceMonths": {
+      "value": 6,
+      "from": "LIFE D8（ペースを落として戻る月数）",
       "class": "ゲーム設定",
       "provisional": true
     },
@@ -188,15 +489,51 @@
       "class": "仮置き",
       "provisional": true
     },
-    "tension.togetherHours": {
-      "value": 8,
-      "from": "LIFE D9（十分な時間を過ごした週の私生活の時間）",
+    "tension.cancelChance": {
+      "value": 0.2,
+      "from": "LIFE D9（私生活の時間が足りない週の約束の取り消しの確率）",
       "class": "ゲーム設定",
       "provisional": true
     },
-    "tension.togetherSub": {
-      "value": 6,
-      "from": "P-21 緊張度の係数（一緒に過ごす時間を作った週 −6）",
+    "tension.closeFriendGood": {
+      "value": 60,
+      "from": "LIFE D9（緊張度を持つ友人の親しさ）",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "tension.lowPrivateAdd": {
+      "value": 3,
+      "from": "P-21 緊張度の係数（私生活の時間の不足 +3）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "tension.lowPrivateHours": {
+      "value": 10,
+      "from": "P-21 緊張度の係数（私生活の時間が週10時間未満）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "tension.neglectAdd": {
+      "value": 2,
+      "from": "P-21 緊張度の係数（放置 +2、以後毎週）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "tension.neglectWeeks": {
+      "value": 8,
+      "from": "P-21 緊張度の係数（十分な時間を過ごしていない週が8週以上）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "tension.over45Add": {
+      "value": 4,
+      "from": "P-21 緊張度の係数（45時間超 +4）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "tension.over45Hours": {
+      "value": 45,
+      "from": "P-21 緊張度の係数（週の活動時間が45時間超）",
       "class": "仮置き",
       "provisional": true
     },
@@ -212,29 +549,128 @@
       "class": "仮置き",
       "provisional": true
     },
-    "household.birthRoles": {
-      "value": ["self", "partner", "not_applicable"],
-      "from": "PERSON D5・P-20 birthRole（検査に使う値の一覧）",
+    "tension.streakAdd": {
+      "value": 3,
+      "from": "P-21 緊張度の係数（連続でさらに +3）",
       "class": "仮置き",
-      "provisional": false
+      "provisional": true
     },
-    "limits.people": {
-      "value": 12,
-      "from": "LIFE D13（繰り返し登場する人の上限）",
-      "class": "ゲーム設定",
-      "provisional": false
+    "tension.streakWeeks": {
+      "value": 4,
+      "from": "P-21 緊張度の係数（45時間超が4週以上連続）",
+      "class": "仮置き",
+      "provisional": true
     },
-    "limits.history": {
-      "value": 400,
-      "from": "LIFE D13（年表の行の上限）",
+    "tension.togetherHours": {
+      "value": 8,
+      "from": "LIFE D9（十分な時間を過ごした週の私生活の時間）",
       "class": "ゲーム設定",
-      "provisional": false
+      "provisional": true
     },
-    "limits.recentWeeks": {
-      "value": 26,
-      "from": "LIFE D13（直近の週の記録の数）",
+    "tension.togetherSub": {
+      "value": 6,
+      "from": "P-21 緊張度の係数（一緒に過ごす時間を作った週 −6）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "time.busy": {
+      "value": {
+        "factor": 1.3,
+        "weeks": [
+          3,
+          6
+        ]
+      },
+      "from": "LIFE D3・D6（本業の繁忙）",
       "class": "ゲーム設定",
-      "provisional": false
+      "provisional": true
+    },
+    "time.careHoursPerWeekByAge": {
+      "value": [
+        [
+          0,
+          2,
+          20
+        ],
+        [
+          3,
+          5,
+          14
+        ],
+        [
+          6,
+          12,
+          8
+        ],
+        [
+          13,
+          17,
+          3
+        ]
+      ],
+      "from": "P-20 育児負荷（週の時間、子1人あたり。[最低年齢, 最高年齢, 時間]）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "time.careSecondChildFactor": {
+      "value": 0.6,
+      "from": "P-20 育児負荷（2人目以降は×0.6）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "time.commuteHoursPerMonth": {
+      "value": 16,
+      "from": "LIFE D10（必要な時だけ通う）",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "time.lifeHoursPerDay": {
+      "value": 4,
+      "from": "P-22 time.lifeHoursPerDay",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "time.move": {
+      "value": {
+        "factor": 0.5,
+        "weeks": 2
+      },
+      "from": "LIFE D3・D10（引越しの直後）",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "time.privateReserveHoursPerWeek": {
+      "value": 6,
+      "from": "LIFE D3（私生活の取り分）",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "time.restHoursPerDay": {
+      "value": 9,
+      "from": "P-22 time.restHoursPerDay",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "time.slots.childMultipliers": {
+      "value": {
+        "weekdayDaytime": 1.5,
+        "evening": 0.5,
+        "night": 1.5,
+        "earlyMorning": 1.5
+      },
+      "from": "P-20 子供がいる場合の活動時間帯（子の就寝後・早朝・平日日中×1.5、夕方×0.5）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "time.slots.weekdayDaytimeByProfile": {
+      "value": {
+        "salary": 0.2,
+        "student": 0.2,
+        "shift": 0.6
+      },
+      "from": "LIFE D3（本業・通学の時間帯。表にない型は1）",
+      "class": "ゲーム設定",
+      "provisional": true
     }
   }
 }

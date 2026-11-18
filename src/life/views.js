@@ -4,7 +4,7 @@ import { ageOn, ym } from '../core/calendar.js';
 import { mainPersona } from './state.js';
 import { slotWeights } from './time.js';
 import {
-  PROFILE_LABELS, REGION_LABELS, hiatusLabel, householdLabel, personLabel, relationLabel, slotsLabel,
+  PROFILE_LABELS, REGION_LABELS, SUPPORT_CARD, hiatusLabel, householdLabel, personLabel, relationLabel, slotsLabel,
 } from './text.js';
 
 const hours = (x) => Math.round(x);
@@ -63,4 +63,9 @@ export function statusView({ state, params }) {
       returnYm: life.hiatus.returnDay !== null && life.hiatus.returnDay !== undefined ? ym(Math.min(life.hiatus.returnDay, state.run.endDate - 1)) : null,
     } : null,
   };
+}
+
+// 支援の案内カード life.supportCard（12.9、LIFE D5）。引数なしで題と本文を返す。
+export function supportCardView() {
+  return { title: SUPPORT_CARD.title, body: SUPPORT_CARD.body };
 }

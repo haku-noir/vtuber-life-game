@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadParams } from '../helpers/params.js';
-import { rentDelta } from '../../src/life/money.js';
+import { householdShare, rentDelta } from '../../src/life/money.js';
 import { advanceMonths, familyHousehold, lifeGame, lifeSetup } from './fixtures.js';
 
 const params = loadParams().values.life;
@@ -17,7 +17,9 @@ function lifeEntries(game) {
 }
 
 test('life: 月初に本業の収入・生活費・育児費を按分して一度だけ記入する（D4、AT06の生活の側）', () => {
-  const setup = lifeSetup({ household: familyHousehold([24, 60]), openingBalanceYen: 500000 });
+  // ひとり親（同居のパートナーなし）なので世帯の分担はなく、生活費と育児費は全額を本人が払う。
+  const single = { status: 'single', singleParent: true, partner: null, children: [{ id: 'nc1', ageMonthsAtStart: 24 }, { id: 'nc2', ageMonthsAtStart: 60 }], birthRole: 'not_applicable' };
+  const setup = lifeSetup({ household: single, openingBalanceYen: 500000 });
   const game = lifeGame({ setup });
   advanceMonths(game, 3);
   const entries = lifeEntries(game);
@@ -69,4 +71,22 @@ test('life: 通っている月は交通費を記入する（D4）', () => {
   advanceMonths(game, 1);
   const entries = lifeEntries(game);
   assert.deepEqual(entries.filter((e) => e.category === 'commute').map((e) => [e.txId, e.amountYen]), [['life|commute|2020-04', 17500], ['life|commute|2020-05', 25000]]);
+});
+
+test('life: 同居のパートナーがいる間は、生活費・育児費を本人の月収の比で分ける（37.4、利用者の決定 2026-11-18）', () => {
+  const setup = lifeSetup({ household: familyHousehold([24]), openingBalanceYen: 500000 });
+  const game = lifeGame({ setup });
+  const life = game.state.areas.life;
+  const share = householdShare(life, params);
+  assert.equal(share, 220000 / (220000 + 250000));
+  advanceMonths(game, 2);
+  const byTx = new Map(lifeEntries(game).map((e) => [e.txId, e]));
+  assert.equal(byTx.get('life|living|2020-05').amountYen, Math.floor(90000 * share));
+  assert.equal(byTx.get('life|childcare|2020-05').amountYen, Math.floor(30000 * share));
+  assert.equal(byTx.get('life|job|2020-05').amountYen, 220000, 'パートナーの収入は本人の収入に足さない');
+  // 本人の収入が0（家事中心）なら本人の負担は0。高めの収入区分ほど本人の割合は小さい。
+  assert.equal(householdShare({ ...life, job: { ...life.job, incomeYen: 0 } }, params), 0);
+  assert.ok(householdShare({ ...life, household: { ...life.household, incomeBand: 'high' } }, params) < share);
+  // 同居していない（交際中・単身）なら全額。
+  assert.equal(householdShare({ ...life, household: { ...life.household, cohabiting: false } }, params), 1);
 });
