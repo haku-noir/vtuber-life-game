@@ -2,8 +2,8 @@
 
 ## 始める前
 
-- このrepoは、workflow-platformのプロジェクト `vtuber-life` です。作業はplatformの記録（GRの目標、WCの作業）で起票し、担当し、報告し、採用します。統括の決まりは管理repo `C:/Users/maedalab/dev/research-platform-root` の `AGENTS.md` と `docs/COORDINATOR.md`、作業1件の流れは `docs/USAGE.md` にあります。
-- 仕様は `docs/spec/` の写しです（出典は `docs/spec/PROVENANCE.json`）。この写しは変更しません。仕様の解釈、暫定値、範囲の決定は、`docs/design/` の設計文書に書きます（型は管理repoの `docs/design/TEMPLATE.md`）。
+- このrepoは、workflow-platformのプロジェクト `vtuber-life` です。作業はplatformの記録（GRの目標、WCの作業）で起票し、担当し、報告し、採用します。統括の決まりは workflow-platform の管理repo（`<ホーム>/dev/research-platform-root`）の `AGENTS.md` と `docs/COORDINATOR.md`、作業1件の流れは `docs/USAGE.md` にあります。
+- 仕様は `docs/spec/` の写しです。仕様のファイルは変更せず、`docs/spec/PROVENANCE.json` に記録した SHA-256 と一致させます。`PROVENANCE.json` の出典の場所（`source_repository`）だけは、PCに依存しない `<ホーム>/…` の形で書き、それ以外の記録は変えません。仕様の解釈、暫定値、範囲の決定は、`docs/design/` の設計文書に書きます（型は管理repoの `docs/design/TEMPLATE.md`）。
 - 仕様は「要求」「仕様案」「暫定」「拡張」を区別した草案です。仕様案と暫定値を確定した決定として扱わず、採るものは設計文書に理由と一緒に書きます。
 - 仕様の文書は大きいので、丸ごと読まず、見出し（`grep -n "^# \|^## " docs/spec/spec-main.md`）から要る範囲だけを読みます。
 
@@ -20,10 +20,13 @@
 
 ## 変更と記録
 
-- 作業ごとに、WCが用意する作業場所（worktree）で作業します。mainの置き場所（このフォルダ）と、リリースの専用worktree（`C:/Users/maedalab/dev/releases/vtuber-life/vX.Y.Z/vtuber-life`）は手で編集しません。
+- 作業ごとに、WCが用意する作業場所（worktree）で作業します。mainの置き場所（このフォルダ）と、リリースの専用worktree（`<ホーム>/dev/releases/vtuber-life/vX.Y.Z/vtuber-life`）は手で編集しません。
 - commitは日本語の題名、英語の本文です。末尾に、空行を挟まない1つのまとまりで `Work:`、`Execution:`、`Co-Authored-By:` を付けます。
 - `git add` はファイルを名指しします。履歴を書き換えません。push、公開、削除は利用者の許可に従います。
-- 変更と同じ作業で、関係する文書（README、設計文書）を直します。現行の文書には今の構成と手順を書き、経緯はGitの履歴に任せます。
+- 変更と同じ作業で、関係する文書（README、設計文書）を直します。
+- 使い方の文書（README、AGENTS.md、`docs/versioning.md`、手順の節）には、初めて読む人のために今の構成と手順だけを書きます。日付、変更の経緯、前の方針、変えた理由は書かず、commit の本文、WC の報告、GR に残します。
+- 設計文書（`docs/design/`）は型のとおり決定ごとに「決めた人・日付」を持ちます。記録（`docs/ai-context/`）は編集しません。
+- repoのファイル、commit の文、WC の報告には、PCの絶対パス、PCのユーザー名、個人の名前やメールアドレスを書きません。repoの中は相対パスで、外の場所は `<ホーム>`、`<repo>`、`<リリースの専用worktree>` などの置き換えの名前で書きます。
 
 ## 版
 

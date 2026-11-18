@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "copied_at": "2026-11-07T21:51:05.9769598+09:00",
-  "source_repository": "C:/Users/maedalab/dev/vtuber-life",
+  "source_repository": "<ホーム>/dev/vtuber-life",
   "source_head": "d9297cac3bb22887ef5dee9d7779bb4edcdb4bf2",
   "source_spec_commit": "36b5628068c108818c38be82bee9048f22b26a17",
   "source_spec_header": "VTL-SPEC-001 v0.5 / 2026-10-18",
