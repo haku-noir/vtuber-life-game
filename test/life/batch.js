@@ -31,6 +31,9 @@ export function summarize(game) {
     byChoice,
     shortfallMonths,
     lifeEvents: s.events.filter((e) => e.track === 'life').length,
+    hints: s.events.filter((e) => e.defId === 'life.rel.hint').length,
+    children: s.areas.life.household.children.filter((c) => c.birthDay >= s.run.startDate).length,
+    breakup: s.areas.life.people.some((x) => x.kind === 'partner' && x.state === 'ended'),
     end: s.run.end.reason,
     profile: s.setup.person.work.profile,
     region: s.setup.person.life.region,
@@ -53,6 +56,7 @@ if (process.env.VTL_BATCH === '1') {
       `${n} lives, ${(ms / n).toFixed(0)} ms/life`,
       `major choices per life: all ${avg((r) => r.total).toFixed(2)} (max ${max((r) => r.total)}), life ${avg((r) => r.life).toFixed(2)} (max ${max((r) => r.life)})`,
       `life events per life ${avg((r) => r.lifeEvents).toFixed(1)}; shortfall months per life ${avg((r) => r.shortfallMonths).toFixed(1)}; lives with shortfall ${rows.filter((r) => r.shortfallMonths > 0).length}`,
+      `EV94 hints per life ${avg((r) => r.hints).toFixed(2)} (lives with hints ${rows.filter((r) => r.hints > 0).length}); EV95 in ${rows.filter((r) => r.byChoice['life.rel.crisis']).length} lives; breakups ${rows.filter((r) => r.breakup).length}; children born per life ${avg((r) => r.children).toFixed(2)}`,
       `published works per life ${avg((r) => r.releases).toFixed(1)}; ends: ${JSON.stringify(rows.reduce((a, r) => ({ ...a, [r.end]: (a[r.end] ?? 0) + 1 }), {}))}`,
       ...choiceIds.map((id) => `  ${id}: ${avg((r) => r.byChoice[id] ?? 0).toFixed(2)} per life, in ${rows.filter((r) => r.byChoice[id]).length} lives`),
     ];

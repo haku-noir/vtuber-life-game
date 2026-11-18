@@ -47,6 +47,13 @@ export function slotWeights(life, day, params) {
     const mult = params.time.slots.childMultipliers;
     for (const n of SLOT_NAMES) slots[n] *= mult[n];
   }
+  // EV93(iii)「続けながら子育てする」の後は、夜・早朝にさらに寄せる（LIFE D9）。
+  for (const m of life.modifiers) {
+    if (m.kind === 'slots' && active(m, day)) {
+      slots.night *= m.factor;
+      slots.earlyMorning *= m.factor;
+    }
+  }
   for (const n of SLOT_NAMES) slots[n] = round2(slots[n]);
   return slots;
 }
@@ -180,6 +187,9 @@ export function closeWeek(ctx) {
       hiatusDays: w.hiatusDays,
     }, p);
     x.tension = Math.min(100, Math.max(0, x.tension + delta));
+    // EV94（予兆）: 緊張度が閾値以上の相手ごとに確率で予兆を出す（境界の出来事 life.rel.hint が記録する。LIFE D9）。
+    if (x.tension >= p.tension.hintThreshold && !life.pendingHints.includes(x.id)
+      && ctx.rng.chance(p.tension.hintChance, 'week', w.index, 'hint', x.id)) life.pendingHints.push(x.id);
   }
   life.week = null;
 }

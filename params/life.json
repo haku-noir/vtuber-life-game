@@ -217,6 +217,154 @@
       "class": "仮置き",
       "provisional": true
     },
+    "family.childWish": {
+      "value": {
+        "monthly": 0.01,
+        "withChildFactor": 0.6,
+        "minGood": 55,
+        "minAge": 20,
+        "maxAge": 44,
+        "maxChildren": 2,
+        "maxPerRun": 2,
+        "conceiveMonths": [
+          0,
+          24
+        ],
+        "arrivalAfterMonths": 10,
+        "ownLeadMonths": 3,
+        "leaveOwnMonths": [
+          6,
+          18
+        ],
+        "leavePartnerMonths": [
+          0,
+          6
+        ],
+        "shortBreakMonths": [
+          0,
+          2
+        ],
+        "keepGoingPace": [
+          0.6,
+          0.8
+        ],
+        "keepGoingMonths": 12,
+        "keepGoingSlots": 1.5,
+        "goodLeave": [
+          5,
+          15
+        ],
+        "goodNotNow": [
+          -10,
+          5
+        ],
+        "goodKeepGoing": [
+          0,
+          10
+        ],
+        "goodLater": [
+          -5,
+          5
+        ],
+        "afterNotNowMonths": 12,
+        "retalkMonths": [
+          12,
+          24
+        ]
+      },
+      "from": "P-21 EV93（条件・重み・選択肢と結果の幅）。家族が増える日までの10か月、本人の休止の3か月前からの開始、続けながらの調整の12か月と夜・早朝×1.5は LIFE D9",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "family.crisis": {
+      "value": {
+        "monthly": 0.3,
+        "minHints": 2,
+        "minTension": 70,
+        "talkPace": 0.8,
+        "talkPaceMonths": 6,
+        "distanceGoodDrop": 10,
+        "distanceTension": 40,
+        "ownCareShareMin": 0.6,
+        "outcomes": {
+          "talk": {
+            "continue": [
+              0.7,
+              0.45
+            ],
+            "distance": [
+              0.2,
+              0.3
+            ],
+            "end": [
+              0.1,
+              0.25
+            ]
+          },
+          "time_apart": {
+            "continue": [
+              0.4,
+              0.25
+            ],
+            "distance": [
+              0.45,
+              0.45
+            ],
+            "end": [
+              0.15,
+              0.3
+            ]
+          },
+          "accept": {
+            "continue": [
+              0,
+              0
+            ],
+            "distance": [
+              0,
+              0
+            ],
+            "end": [
+              1,
+              1
+            ]
+          },
+          "consult": {
+            "continue": [
+              0.6,
+              0.4
+            ],
+            "distance": [
+              0.25,
+              0.35
+            ],
+            "end": [
+              0.15,
+              0.25
+            ]
+          }
+        }
+      },
+      "from": "P-21 EV95（条件・月0.30・結果の確率を緊張度70〜100で線形、別れた後の本人の分担0.6〜1.0）。ペース0.8・6か月、距離を置く結果の値は LIFE D9",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "family.familyReturn": {
+      "value": {
+        "pace": [
+          0.5,
+          0.8
+        ],
+        "paceMonths": 12,
+        "extendMonths": [
+          3,
+          6
+        ]
+      },
+      "from": "P-21 EV96（頻度・時間帯を変えて復帰 −20〜−50%、休止を3〜6か月延ばす）。12か月は LIFE D9",
+      "class": "仮置き",
+      "provisional": true
+    },
     "friends.goodInitial": {
       "value": [
         50,
@@ -501,6 +649,18 @@
       "class": "ゲーム設定",
       "provisional": true
     },
+    "tension.hintChance": {
+      "value": 0.25,
+      "from": "P-21 EV94（条件を満たした週に0.25）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "tension.hintThreshold": {
+      "value": 40,
+      "from": "P-21 EV94（関係ごとの緊張度≥40）",
+      "class": "仮置き",
+      "provisional": true
+    },
     "tension.lowPrivateAdd": {
       "value": 3,
       "from": "P-21 緊張度の係数（私生活の時間の不足 +3）",
@@ -561,9 +721,21 @@
       "class": "仮置き",
       "provisional": true
     },
+    "tension.talkSub": {
+      "value": 15,
+      "from": "P-21 緊張度の係数（話し合い −15）",
+      "class": "仮置き",
+      "provisional": true
+    },
     "tension.togetherHours": {
       "value": 8,
       "from": "LIFE D9（十分な時間を過ごした週の私生活の時間）",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "tension.togetherHoursPerWeek": {
+      "value": 4,
+      "from": "LIFE D9（EV94の自動の対応で会う時間）",
       "class": "ゲーム設定",
       "provisional": true
     },
@@ -571,6 +743,12 @@
       "value": 6,
       "from": "P-21 緊張度の係数（一緒に過ごす時間を作った週 −6）",
       "class": "仮置き",
+      "provisional": true
+    },
+    "tension.togetherWeeks": {
+      "value": 4,
+      "from": "LIFE D9（EV94の自動の対応の週数）",
+      "class": "ゲーム設定",
       "provisional": true
     },
     "time.busy": {

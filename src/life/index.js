@@ -10,10 +10,13 @@ import { EVENT_DEFS } from './events.js';
 import { CHOICES, CHOICE_EVENT_DEFS } from './choices.js';
 import { moveChoice, moveEventDef } from './move.js';
 import { restConsider, restEventDef, restReturn } from './rest.js';
+import {
+  FAMILY_EVENT_DEFS, childWish, childWishEventDef, crisis, crisisEventDef, familyReturn, hintEventDef, respondToHints,
+} from './family.js';
 
 export default {
   id: 'life',
-  version: '2',
+  version: '3',
   register(reg) {
     reg.slice({ init: initLife, validate: validateLife });
     // 月初の計画（LIFE D4）: 本業の収入、生活費、家賃の差額、育児費、通いの交通費の順。
@@ -22,6 +25,8 @@ export default {
     reg.planner({ id: 'rent', order: 12, run: rent });
     reg.planner({ id: 'childcare', order: 13, run: childcare });
     reg.planner({ id: 'commute', order: 14, run: commute });
+    // EV94 の自動の対応（次の月初の計画。LIFE D9）。
+    reg.planner({ id: 'hintResponse', order: 15, run: respondToHints });
     // 期間（LIFE D3）: 活動に使える時間を書き、活動に使った時間を積算する。
     reg.processor({ id: 'timeBudget', phase: 'period', order: 10, run: writeTimeBudget });
     reg.processor({ id: 'activityHours', phase: 'period', order: 30, run: takeActivityHours });
@@ -31,6 +36,9 @@ export default {
     for (const def of EVENT_DEFS) reg.eventDef(def);
     for (const def of [...CHOICE_EVENT_DEFS, moveEventDef, restEventDef]) reg.eventDef(def);
     for (const choice of [...CHOICES, moveChoice, restConsider, restReturn]) reg.choice(choice);
+    // 家族と関係の重大イベント（LIFE D9、37章）。
+    for (const def of [...FAMILY_EVENT_DEFS, hintEventDef, childWishEventDef, crisisEventDef]) reg.eventDef(def);
+    for (const choice of [childWish, familyReturn, crisis]) reg.choice(choice);
     reg.view({ name: 'life.status', build: statusView });
     reg.view({ name: 'life.supportCard', build: supportCardView });
     reg.text({ prefix: 'life.', render });

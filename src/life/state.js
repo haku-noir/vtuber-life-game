@@ -10,7 +10,7 @@ export const INCOME_BANDS = Object.freeze(['low', 'mid', 'high']);
 export const PERSON_KINDS = Object.freeze(['friend', 'partner', 'acquaintance']);
 export const PERSON_STATES = Object.freeze(['normal', 'estranged', 'ended']);
 export const PERSON_ORIGINS = Object.freeze(['start', 'old', 'work', 'hobby', 'met']);
-export const MODIFIER_KINDS = Object.freeze(['pace', 'busy', 'move', 'together']);
+export const MODIFIER_KINDS = Object.freeze(['pace', 'busy', 'move', 'together', 'slots']);
 export const HIATUS_KINDS = Object.freeze(['rest', 'family', 'consider']);
 
 export function lifeOf(ctx) {
@@ -117,6 +117,8 @@ export function initLife(ctx) {
     hiatus: null,
     family: { childWishCount: 0, nextChildWishDay: null, plan: null },
     offers: [],
+    pendingHints: [],
+    pendingResponses: [],
     history: [],
     ending: null,
     nextIds: {
@@ -211,6 +213,9 @@ export function validateLife(state, params) {
     if (persona.status !== 'hiatus') out.push('life has a hiatus but the persona is not on hiatus');
   } else if (persona.status === 'hiatus') out.push('the persona is on hiatus but life has no hiatus');
 
+  for (const id of [...life.pendingHints, ...life.pendingResponses]) {
+    if (!life.people.some((x) => x.id === id)) out.push(`pending hint ${id} names no person`);
+  }
   if (life.history.length > params.limits.history) out.push('history is too long');
   for (const h of life.history) {
     if (!inRun(h.day)) out.push(`history ${h.id} day is outside the run`);

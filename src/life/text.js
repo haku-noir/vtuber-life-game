@@ -185,6 +185,47 @@ const TEXTS = Object.freeze({
   'life.c.restReturn.end': () => '活動を終える',
   'life.c.restReturn.done': (a) => ({ back: '元のペースで活動に戻った。', back_slow: 'ペースを落として活動に戻った。', extend: '休止を延ばすことにした。', end: '活動を終えることにした。' })[a.optionId],
 
+  // 家族と関係の重大イベント（LIFE D9。妊娠・出産・別れの場面を描写しない。誰かを責めない）
+  'life.family.leave': (a) => {
+    if (a.role === 'partner') return 'パートナーの出産に合わせて、育児休業に入った。';
+    return a.short ? '家族を迎えるため、少しの間活動を休んだ。' : '妊娠・出産のための休止と育児休業に入った。';
+  },
+  'life.family.leave_end': () => '家族を迎えた後の短い休みを終え、活動に戻った。',
+  'life.family.arrival': () => '家族が増えた。',
+  'life.rel.hint': (a) => (a.kind === 'partner' ? '最近、パートナーとの約束を何度か延ばしている。' : `最近、${who(a)}の誘いを何度か断っている。`),
+  'life.rel.response': (a) => (a.kind === 'partner' ? 'パートナーと会う時間を作り、ゆっくり話した。' : `${who(a)}に連絡して、会う約束をした。`),
+  'life.c.childWish': () => 'パートナーから、子どもが欲しいと言われた',
+  'life.c.childWish.situation': () => 'これからの家族のことを、パートナーと話す時間を持った。',
+  'life.c.childWish.leave.own': () => '活動を休止して迎える（妊娠・出産のための休止と育児休業）',
+  'life.c.childWish.leave.partner': () => '活動を休止して迎える（パートナーの出産に合わせた育児休業）',
+  'life.c.childWish.not_now': () => '今は望まないと伝える',
+  'life.c.childWish.keep_going': () => '活動を続けながら子育てする',
+  'life.c.childWish.later': () => '時期を先送りして話し合う',
+  'life.c.childWish.done': (a) => ({
+    leave: '子どもを迎えるため、時期が来たら活動を休むことにした。', not_now: '今は望まないことを、パートナーに伝えた。',
+    keep_going: '活動を続けながら、子どもを迎えることにした。', later: '時期を先送りして、また話し合うことにした。',
+  })[a.optionId],
+  'life.c.familyReturn': () => '育児休業から戻るかを決める',
+  'life.c.familyReturn.situation.own': () => '休止と育児休業の予定の日になった。',
+  'life.c.familyReturn.situation.partner': () => '育児休業の予定の日になった。',
+  'life.c.familyReturn.back': () => '元の頻度で戻る',
+  'life.c.familyReturn.back_changed': () => '頻度・時間帯を変えて戻る',
+  'life.c.familyReturn.extend': () => '休止を延ばす',
+  'life.c.familyReturn.done': (a) => ({ back: '元の頻度で活動に戻った。', back_changed: '頻度と時間帯を変えて活動に戻った。', extend: '休止を延ばすことにした。' })[a.optionId],
+  'life.c.crisis': () => '大切な人との関係を考える',
+  'life.c.crisis.situation.partner': () => '活動の忙しさが続き、パートナーと過ごす時間がほとんど取れていない。',
+  'life.c.crisis.situation.friend': (a) => `活動の忙しさが続き、${who(a)}と会えない日が続いている。`,
+  'life.c.crisis.talk': () => '話し合い、活動の時間を見直す',
+  'life.c.crisis.time_apart': () => 'しばらく時間を置く',
+  'life.c.crisis.accept.partner': () => '関係の終わりを受け入れる',
+  'life.c.crisis.accept.friend': () => '疎遠になることを受け入れる',
+  'life.c.crisis.consult': () => '誰かに相談する',
+  'life.c.crisis.done': (a) => {
+    if (a.outcome === 'continue') return a.isPartner ? '話し合い、これからも一緒にいることにした。' : `${who(a)}と話し、これからも付き合っていくことにした。`;
+    if (a.outcome === 'distance') return a.isPartner ? 'しばらく距離を置くことにした。' : `${who(a)}とは、しばらく疎遠になった。`;
+    return a.wasMarried ? '話し合って、別々の道を選んだ。別居・離婚の手続きをした。' : '話し合って、別々の道を選んだ。';
+  },
+
   // 選択の「分かっていること」の行（12.4。確率や増加率を書かない）
   'life.fact.income': (a) => `月収 ${yen(a.yen)}`,
   'life.fact.workHours': (a) => `仕事の時間 週${a.hours}時間`,
@@ -222,10 +263,26 @@ const TEXTS = Object.freeze({
   'life.fact.hiatusAnnounced': () => '休止は理由を言わずに告知する',
   'life.fact.backNormal': () => 'これまでのペースで活動する',
   'life.fact.endActivity': () => '活動を終え、後日談に進む',
+  'life.fact.leave.own': (a) => `妊娠・出産のための休止と育児休業: ${a.from}〜${a.to}か月の見込み`,
+  'life.fact.leave.partner': (a) => `パートナーの出産に合わせた育児休業: ${a.from}〜${a.to}か月の見込み（0か月なら休まない）`,
+  'life.fact.childcareAdd': (a) => `育児の費用: 子1人あたり月${yen(a.yen)}（世帯で分担）`,
+  'life.fact.timingUnknown': () => '子を授かる時期は決まっていない',
+  'life.fact.kidsNow': (a) => (a.count > 0 ? `今の子ども: ${a.count}人` : '今は子どもはいない'),
+  'life.fact.talkTogether': () => '気持ちをパートナーと話し合う',
+  'life.fact.activityTimeRange': (a) => `活動に使う時間を${Math.round((1 - a.to) * 10)}〜${Math.round((1 - a.from) * 10)}割減らす`,
+  'life.fact.nightSlots': () => '活動の時間帯を夜・早朝に寄せる',
+  'life.fact.talkAgain': (a) => `${a.from}〜${a.to}年後に、もう一度話し合う`,
+  'life.fact.hiatusMonthsRange': (a) => `休止を${a.from}〜${a.to}か月延ばす`,
+  'life.fact.recentActivityHours': (a) => `直近8週の活動の時間: 週平均${a.hours}時間`,
+  'life.fact.recentPrivateHours': (a) => `直近8週の私生活の時間: 週平均${a.hours}時間`,
+  'life.fact.timeApart': () => 'しばらく距離を置き、あとで考える',
+  'life.fact.relationEndsPartner': () => '交際・結婚している関係を終える',
+  'life.fact.relationEndsFriend': () => '友人と疎遠になる',
+  'life.fact.consultSomeone': () => '信頼できる人や相談窓口に話す',
 });
 
 // 文面に使わない言葉（LIFE D5）。試験で全部の文を検査する。
-export const BANNED_WORDS = Object.freeze(['正解', '減点', '評価', '成功率', '夫', '妻', '彼氏', '彼女', '旦那', '嫁', '父親', '母親', 'ママ', 'パパ', 'せいで']);
+export const BANNED_WORDS = Object.freeze(['正解', '減点', '評価', '成功率', '夫', '妻', '彼氏', '彼女', '旦那', '嫁', '父親', '母親', 'ママ', 'パパ', 'せいで', '悪い', '陣痛', '分娩', 'つわり', '病院', '産声']);
 
 export const TEXT_KEYS = Object.freeze(Object.keys(TEXTS));
 

@@ -4,7 +4,7 @@ import { ageOn, ym } from '../core/calendar.js';
 import { mainPersona } from './state.js';
 import { slotWeights } from './time.js';
 import {
-  PROFILE_LABELS, REGION_LABELS, SUPPORT_CARD, hiatusLabel, householdLabel, personLabel, relationLabel, slotsLabel,
+  PROFILE_LABELS, REGION_LABELS, SUPPORT_CARD, hiatusLabel, householdLabel, personLabel, relationLabel, slotsLabel, yen,
 } from './text.js';
 
 const hours = (x) => Math.round(x);
@@ -23,7 +23,7 @@ export function statusView({ state, params }) {
   const last = life.recentWeeks.length > 0 ? life.recentWeeks[life.recentWeeks.length - 1] : null;
   const slots = slotWeights(life, day, params);
   const persona = mainPersona(state);
-  return {
+  const out = {
     job: {
       profile: job.profile,
       label: PROFILE_LABELS[job.profile],
@@ -63,6 +63,29 @@ export function statusView({ state, params }) {
       returnYm: life.hiatus.returnDay !== null && life.hiatus.returnDay !== undefined ? ym(Math.min(life.hiatus.returnDay, state.run.endDate - 1)) : null,
     } : null,
   };
+  return { title: '今の暮らし', rows: displayRows(out), ...out };
+}
+
+const ymText = (name) => `${Number(name.slice(0, 4))}年${Number(name.slice(5, 7))}月`;
+
+// 画面がそのまま出せる行（題と値の組。すべて日本語）。UI はこの rows を出し、ほかの欄は判断用の値として使う。
+function displayRows(v) {
+  const rows = [];
+  const job = `${v.job.label}${v.job.detail ? `（${v.job.detail}）` : ''}${v.job.hoursPerWeek > 0 ? `、週${v.job.hoursPerWeek}時間` : ''}${v.job.incomeYen > 0 ? `、月収${yen(v.job.incomeYen)}` : ''}${v.job.extraWork ? '（アルバイトを増やしている）' : ''}`;
+  rows.push({ label: '仕事', value: job });
+  let home = v.home.label;
+  if (v.home.apart) home += '（本人は単身で首都圏に移っている）';
+  else if (v.home.commute) home += '（必要な時だけ首都圏に通う）';
+  rows.push({ label: '住まい', value: home });
+  rows.push({ label: '世帯', value: v.household.label });
+  if (v.time) {
+    rows.push({ label: '直近の週の時間', value: `自由な時間${v.time.freeHours}時間のうち、活動に使える時間${v.time.availableHours}時間、活動に使った時間${v.time.activityHours}時間、私生活${v.time.privateHours}時間` });
+  }
+  if (v.slotsLabel) rows.push({ label: '活動しやすい時間帯', value: v.slotsLabel });
+  const people = v.people.filter((x) => x.kind !== 'acquaintance').map((x) => `${x.label}（${x.relation}）`);
+  rows.push({ label: '身近な人', value: people.length > 0 ? people.join('、') : 'いない' });
+  if (v.hiatus) rows.push({ label: '休止', value: `${v.hiatus.label}（${ymText(v.hiatus.sinceYm)}から${v.hiatus.returnYm ? `、${ymText(v.hiatus.returnYm)}に戻る予定` : ''}）` });
+  return rows;
 }
 
 // 支援の案内カード life.supportCard（12.9、LIFE D5）。引数なしで題と本文を返す。
