@@ -559,6 +559,36 @@
       "class": "ゲーム設定",
       "provisional": false
     },
+    "describe.dispositionLines": {
+      "value": 3,
+      "from": "仕様30.2 気質は3項目程度の中立的な説明に要約",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "describe.maxLikes": {
+      "value": 2,
+      "from": "PERSON D10 好みに挙げる軸の数",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "describe.maxTraits": {
+      "value": 6,
+      "from": "仕様3.2 特徴は3〜6項目程度",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "describe.ongoingWithinMonths": {
+      "value": 12,
+      "from": "PERSON D10 練習を「いまも続けている」と書く、終わりからの月数",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "describe.strongSkillMin": {
+      "value": 45,
+      "from": "PERSON D10 特徴に「〜は得意」と書く技術の下限",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
     "disposition.axes": {
       "value": [
         "sociability",

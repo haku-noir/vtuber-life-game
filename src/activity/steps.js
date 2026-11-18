@@ -1,6 +1,6 @@
 // 月初の計画・結果の反映・週末・月末の処理（ACTIVITY D13）と派生の出来事（ACTIVITY D11）。
 
-import { monthIndex, nextMonthStart } from '../core/calendar.js';
+import { monthIndex } from '../core/calendar.js';
 import { SKILL_AXES, SUB_SOURCES, VIEW_SOURCES, slice } from './common.js';
 import { themeLabel } from './formats.js';
 import { ensureCurrent } from './production.js';
@@ -106,11 +106,9 @@ export function closeWeek(ctx) {
   }
 }
 
-// 段階6、番号10: 売上と受取の記入（ACTIVITY D9）。公開物の器の累計は、年末（12月）と観察の終わりの月にまとめて足す
-// （器の公開物の検索は件数に比例するので、毎月だと公開物の多い人生で遅くなる。活動の読取りは活動の状態の正確な値を使う）。
+// 段階6、番号10: 売上と受取の記入（ACTIVITY D9）と、公開物の器の累計（月末ごと）。
 export function closeMonthStep(ctx) {
   const a = slice(ctx);
   settleMonth(ctx, a);
-  const lastOfRun = ctx.to !== nextMonthStart(ctx.date) || ctx.to >= ctx.state.run.endDate;
-  if (lastOfRun || ctx.ym.endsWith('-12')) pushTotals(ctx, a);
+  pushTotals(ctx, a);
 }

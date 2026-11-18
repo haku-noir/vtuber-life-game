@@ -188,6 +188,14 @@ v0.1.0 の範囲（利用者、2026-11-18）は仕様21.2の段階A、21.3の段
 - 名前は「VT-07（テスト用のID）」と書く。主活動は「編集動画（生配信はしない）」「配信（定期的に配信する）」の形。
 - 確認カードを約3秒で閉じること、止める操作、ランダム変更のボタンを置かないことは画面が持つ（全体構成D12でAT92は画面）。
 
+返す形（画面が読む）:
+
+| 呼び方 | 形 |
+|---|---|
+| `describeSetup({ params, setup })` | `{ card: { title, person: [{ label, text }]（始まり・年齢・住まい・仕事・家族・好み・経験の順）, v: [{ label, text }]（名前・一人称・種族・職業・地位・キャラ・主活動・夢の順）, method }, digest: [{ age, ageText, text }]（3〜5場面、年齢の順）, traits: [文]（3〜6項目）, skills: [{ id, label, value }]（核の軸の順。「はじめの能力」の折り畳み用） }` |
+| `game.view('person.profile')` | 上の4つに加えて `affiliation: { value, label }`（「個人で活動」「小さな事務所に所属」「大きな事務所に所属」。見出しの所属）、`disposition: [文]`（気質の中立的な説明3項目）、`career: [文]`（経歴の記録を始まりの年齢の順に「24歳〜いま: …」）、`household`（家族の行と同じ文）、`children`、`v: { name, mainActivity, appearance, personaStyle, policy, topics, character: [{ label, text }] }`、`provenance: [{ key, label, how, layer }]`（全項目の由来。`how` は「一様［仮置き］」の形） |
+| `text` の `person.` のキー | `person.region`、`person.motivation`、`person.affiliation`、`person.distance`（`{ value }`）、`person.household`（`{ household }`）、`person.disposition`（`{ axis, value }`）。知らないキーは核が textKey のまま出す |
+
 ### D11: 人物の領域は開始設定だけを作り、進行中の処理を登録せず、検査だけを行う
 
 | 項目 | 内容 |
