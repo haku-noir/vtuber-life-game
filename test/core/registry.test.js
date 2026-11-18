@@ -90,11 +90,12 @@ test('core: 出来事と重大選択の定義の形を検査する（D6）', () 
   r.addArea(area('life', (reg) => {
     reg.eventDef(event);
     reg.eventDef({ ...event, id: 'move', category: 'major', choice: 'life.moveToTokyo', apply: undefined });
-    reg.choice({ id: 'life.moveToTokyo', version: 1, eligible: noop, build: noop, apply: noop });
+    reg.choice({ id: 'life.moveToTokyo', version: 1, track: 'life', textKey: 'life.move', eligible: noop, build: noop, apply: noop });
   }));
   const t = r.finalize();
   assert.equal(t.eventDefs.get('EV15').area, 'life');
   assert.equal(t.choices.get('life.moveToTokyo').urgent, false);
+  assert.equal(t.choices.get('life.moveToTokyo').visibility, 'private');
   const bad = [
     { ...event, category: 'rare' },
     { ...event, track: 'both' },
@@ -104,7 +105,26 @@ test('core: 出来事と重大選択の定義の形を検査する（D6）', () 
     { ...event, version: 0 },
     { ...event, apply: undefined },
     { ...event, category: 'major' },
+    { ...event, weight: 1.5 },
+    { ...event, weight: -0.1 },
+    { ...event, cooldownMonths: 1.5 },
+    { ...event, once: 'yes' },
+    { ...event, group: 'a b' },
+    { ...event, priority: 'high' },
   ];
   for (const spec of bad) assert.throws(() => createRegistry().addArea(area('life', (reg) => reg.eventDef(spec))), Error);
-  assert.throws(() => createRegistry().addArea(area('life', (reg) => reg.choice({ id: 'c', version: 1, eligible: noop, build: noop }))), /apply/);
+  assert.throws(() => createRegistry().addArea(area('life', (reg) => reg.choice({ id: 'c', version: 1, track: 'life', textKey: 'life.c', eligible: noop, build: noop }))), /apply/);
+  assert.throws(() => createRegistry().addArea(area('life', (reg) => reg.choice({ id: 'c', version: 1, textKey: 'life.c', eligible: noop, build: noop, apply: noop }))), /track/);
+  assert.throws(() => createRegistry().addArea(area('life', (reg) => reg.choice({ id: 'c', version: 1, track: 'life', textKey: 'activity.c', eligible: noop, build: noop, apply: noop }))), /textKey/);
+  for (const ok of [0.3, 'events.ev15.weight', () => 0.2]) createRegistry().addArea(area('life', (reg) => reg.eventDef({ ...event, weight: ok })));
+});
+
+test('core: 結果の振り返りの節の番号は領域の帯の中だけ（活動10〜19、人物30〜39、生活50〜59）', () => {
+  const ok = createRegistry();
+  ok.addArea(area('activity', (reg) => reg.summary({ id: 'a', order: 10, build: noop })));
+  ok.addArea(area('life', (reg) => reg.summary({ id: 'l', order: 50, build: noop })));
+  ok.addArea(area('person', (reg) => reg.summary({ id: 'p', order: 30, build: noop })));
+  assert.deepEqual(ok.finalize().summaries.map((s) => s.order), [10, 30, 50]);
+  assert.throws(() => createRegistry().addArea(area('life', (reg) => reg.summary({ id: 'l', order: 10, build: noop }))), /band/);
+  assert.throws(() => createRegistry().addArea(area('activity', (reg) => reg.summary({ id: 'a', order: 50, build: noop }))), /band/);
 });

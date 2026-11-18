@@ -4,7 +4,7 @@
 
 ## 今の状態
 
-最初のリリース v0.1.0 を作っています。まだ遊べる形はありません。今あるのは計算の土台（暦、乱数、決定的な数学、調整値の読込み、領域の差込口）と、その試験です。
+最初のリリース v0.1.0 を作っています。まだ遊べる形はありません。今あるのは計算の核（暦、乱数、決定的な数学、調整値の読込み、領域の差込口、状態と器、週と月の境界の進行、週の記録、月次の台帳、出来事と重大選択、観察の終わり）と、その試験です。核の試験は仮の領域で動かしています。
 
 v0.1.0 に入れる予定のもの（仕様の第21章）:
 
@@ -30,5 +30,5 @@ node --test
 
 - 作業の決まり: [AGENTS.md](AGENTS.md)
 - 版付けの方針: [docs/versioning.md](docs/versioning.md)
-- 設計: `docs/design/`。全体構成（部品の持ち主、状態、週と月の進め方、乱数、保存、調整値、試験）は [ARCHITECTURE.md](docs/design/ARCHITECTURE.md)
+- 設計: `docs/design/`。全体構成（部品の持ち主、状態、週と月の進め方、乱数、保存、調整値、試験）は [ARCHITECTURE.md](docs/design/ARCHITECTURE.md)。領域の設計は [PERSON.md](docs/design/PERSON.md)（人物と簡単スタート）、[ACTIVITY.md](docs/design/ACTIVITY.md)（活動・人気・収支）、[LIFE.md](docs/design/LIFE.md)（生活・イベント・活動の終わり）
 - 仕様の写しと出典: [docs/spec/](docs/spec/)。出典は [PROVENANCE.json](docs/spec/PROVENANCE.json)。2026-11-18に `C:/Users/maedalab/dev/vtuber-life-v3` から、内容を変えずに写しました（SHA-256は出典の記録と一致）。v3のパイロットのコード・試験・記録は写していません。
