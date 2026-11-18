@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { posix } from 'node:path';
-import { importSpecifiers, listFiles, readText, stripComments } from '../helpers/source.js';
+import { blankStrings, importSpecifiers, listFiles, readText, stripComments } from '../helpers/source.js';
 
 const srcFiles = listFiles('src', ['.js']);
 const uiFiles = listFiles('ui', ['.js', '.html', '.css']);
@@ -25,7 +25,6 @@ const BANNED_IN_SRC = [
   [/\b(?:document|window|navigator|globalThis|self)\b/, 'browser globals'],
   [/\bprocess\b/, 'process'],
   [/\brequire\s*\(/, 'require'],
-  [/['"]node:/, 'node: import'],
   [/\bimport\s*\(/, 'dynamic import'],
   [/\beval\s*\(/, 'eval'],
   [/\bnew\s+Function\b/, 'new Function'],
@@ -41,9 +40,12 @@ test('core: 計算のソースは時計・乱数・環境に依存するAPIを�
   const found = [];
   for (const file of srcFiles) {
     const code = stripComments(readText(file));
+    // 名前の禁止は文字列の中の語に当てない（例: 人物の値 'self'）。node: の import は文字列で見る。
+    const bare = blankStrings(code);
     for (const [pattern, name] of BANNED_IN_SRC) {
-      if (pattern.test(code)) found.push(`${file}: ${name}`);
+      if (pattern.test(bare)) found.push(`${file}: ${name}`);
     }
+    if (/['"]node:/.test(code)) found.push(`${file}: node: import`);
   }
   assert.deepEqual(found, []);
 });
@@ -105,13 +107,15 @@ test('core: 計算のソースは仕様の写し（docs/spec）を読み込ま�
 test('core: 禁止の一覧は違反の例を見つけ、許した書き方は通す', () => {
   const violations = ['Math.random()', 'new Date()', 'Date.now()', 'setTimeout(f, 1)', "fetch('a')", 'x ** 2', 'Math.pow(2, 3)', 'Math.exp(1)',
     'localStorage.getItem(k)', 'window.x', "import fs from 'node:fs'", 'eval(s)', 'new Function(s)', 'n.toLocaleString()', 'globalThis.a'];
-  for (const sample of violations) {
-    assert.ok(BANNED_IN_SRC.some(([pattern]) => pattern.test(stripComments(sample))), sample);
-  }
-  const allowed = ['Math.floor(x)', 'Math.sqrt(x)', 'Math.round(x)', 'Math.imul(a, b)', 'a * b', '/* new Date() */ 1', '// Math.random\n1', 'updated + 1'];
-  for (const sample of allowed) {
-    assert.ok(!BANNED_IN_SRC.some(([pattern]) => pattern.test(stripComments(sample))), sample);
-  }
+  const banned = (sample) => {
+    const code = stripComments(sample);
+    return BANNED_IN_SRC.some(([pattern]) => pattern.test(blankStrings(code))) || /['"]node:/.test(code);
+  };
+  for (const sample of violations) assert.ok(banned(sample), sample);
+  for (const sample of ['`${window.x}`', 'f(self)', 'const a = `x${new Date()}y`;']) assert.ok(banned(sample), sample);
+  const allowed = ['Math.floor(x)', 'Math.sqrt(x)', 'Math.round(x)', 'Math.imul(a, b)', 'a * b', '/* new Date() */ 1', '// Math.random\n1', 'updated + 1',
+    "const role = 'self';", 'const t = `self ${n}`;', 'x = "window"', "const r = /['\"]/; self2"];
+  for (const sample of allowed) assert.ok(!banned(sample), sample);
 });
 
 test('core: 規則の試験の補助はコメントだけを除き、import を見つける', () => {

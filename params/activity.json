@@ -1,5 +1,766 @@
 {
   "schema": "vtl-params-1",
   "area": "activity",
-  "entries": {}
+  "entries": {
+    "ability.aptitudeBase": {
+      "value": 0.5,
+      "from": "ACTIVITY D8（適性の係数 = 0.5 + 適性）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "ability.lessonGainPerHour": {
+      "value": 0.15,
+      "from": "P-22 ability.lessonGainPerHour",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "ability.max": {
+      "value": 100,
+      "from": "P-22 ability.max",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "ability.practiceGainPerHour": {
+      "value": 0.025,
+      "from": "P-22 ability.practiceGainPerHour",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "audience.attendanceMax": {
+      "value": 0.7,
+      "from": "P-22 audience.attendanceMax",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "audience.attendanceMin": {
+      "value": 0.1,
+      "from": "P-22 audience.attendanceMin",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "audience.commentRate": {
+      "value": 0.008,
+      "from": "P-22 audience.commentRate",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "audience.dailyChurnRate": {
+      "value": 0.0003,
+      "from": "P-22 audience.dailyChurnRate",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "audience.overlapRatio": {
+      "value": 0.35,
+      "from": "P-22 audience.overlapRatio",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "audience.regularConversion": {
+      "value": 0.02,
+      "from": "P-22 audience.regularConversion",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "audience.regularRetention": {
+      "value": 0.995,
+      "from": "P-22 audience.regularRetention",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "audience.subscribeRate": {
+      "value": 0.025,
+      "from": "P-22 audience.subscribeRate",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "audience.subscriberViewShare": {
+      "value": 0.1,
+      "from": "ACTIVITY D4（登録者の視聴）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "audience.supportBoost": {
+      "value": 0.5,
+      "from": "ACTIVITY D4（既存の支持）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "audience.supportScale": {
+      "value": 1000,
+      "from": "ACTIVITY D4（既存の支持）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "audience.uniqueReachRatio": {
+      "value": 0.55,
+      "from": "P-22 audience.uniqueReachRatio",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "audience.walkInMax": {
+      "value": 8,
+      "from": "P-22 audience.walkInMax",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "buzz.chance": {
+      "value": 0.02,
+      "from": "ACTIVITY D4（EV29）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "buzz.decayDays": {
+      "value": 21,
+      "from": "ACTIVITY D4（EV29）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "buzz.delayMaxDays": {
+      "value": 56,
+      "from": "ACTIVITY D4（EV29）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "buzz.delayMinDays": {
+      "value": 7,
+      "from": "ACTIVITY D4（EV29）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "buzz.multiplierMax": {
+      "value": 200,
+      "from": "ACTIVITY D4（EV29）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "buzz.multiplierMin": {
+      "value": 5,
+      "from": "ACTIVITY D4（EV29）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "buzz.spillRatio": {
+      "value": 0.1,
+      "from": "ACTIVITY D4（6.5、8.3 別作品からの流入）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "chat.participation": {
+      "value": 0.3,
+      "from": "ACTIVITY D7（19.5の概念式の参加率）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "chat.postsPerMinute": {
+      "value": 0.15,
+      "from": "ACTIVITY D7（19.5の概念式の毎分投稿率）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "choices.formatReview": {
+      "value": {
+        "monthlyChance": 0.01,
+        "fatigueHigh": 60,
+        "fatigueBoost": 20,
+        "renotifyMonths": 24,
+        "minMonthsSinceDebut": 12,
+        "minMonthsSinceChange": 24,
+        "calmRecoverFatigue": 30,
+        "targets": {
+          "off": {
+            "video": [
+              "to_mixed",
+              "to_music",
+              "to_shorts"
+            ],
+            "shorts": [
+              "to_video",
+              "to_mixed"
+            ],
+            "music": [
+              "to_mixed",
+              "to_video"
+            ],
+            "mixed": [
+              "to_video",
+              "to_music",
+              "to_shorts"
+            ]
+          },
+          "regular": {
+            "video": [
+              "stop_live",
+              "to_stream",
+              "to_mixed",
+              "to_music",
+              "to_shorts"
+            ],
+            "shorts": [
+              "stop_live",
+              "to_stream",
+              "to_video",
+              "to_mixed"
+            ],
+            "music": [
+              "stop_live",
+              "to_stream",
+              "to_mixed",
+              "to_video"
+            ],
+            "mixed": [
+              "stop_live",
+              "to_stream",
+              "to_video",
+              "to_music",
+              "to_shorts"
+            ],
+            "stream": [
+              "to_mixed",
+              "to_video"
+            ]
+          }
+        }
+      },
+      "from": "ACTIVITY D10（EV33、9.1）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "choices.videoToLive": {
+      "value": {
+        "monthlyChance": 0.02,
+        "renotifyMonths": 24,
+        "minMonthsSinceDebut": 3,
+        "trialDelayMinDays": 7,
+        "trialDelayMaxDays": 20,
+        "prepCostYen": 5000
+      },
+      "from": "ACTIVITY D10（付録A.1、4.4）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "comments.concurrencyBuckets": {
+      "value": [
+        1,
+        5,
+        50,
+        500
+      ],
+      "from": "ACTIVITY D7（18.3）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "comments.maxShown": {
+      "value": {
+        "stream": 5,
+        "release": 3
+      },
+      "from": "ACTIVITY D7・D14（18.3）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "discovery.dailyReach": {
+      "value": 55,
+      "from": "P-22 discovery.dailyReach",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "discovery.decayDays": {
+      "value": 28,
+      "from": "P-22 discovery.decayDays",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "discovery.oldWorkDays": {
+      "value": 180,
+      "from": "ACTIVITY D4（遅れて伸びた／旧作の再発見の区切り）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "discovery.qualityFloor": {
+      "value": 0.4,
+      "from": "P-22 discovery.qualityFloor",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "discovery.rediscoveryAfterDays": {
+      "value": 21,
+      "from": "P-22 discovery.rediscoveryAfterDays",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "discovery.rediscoveryDailyChance": {
+      "value": 0.0004,
+      "from": "P-22 discovery.rediscoveryDailyChance",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "discovery.rediscoveryMultiplier": {
+      "value": 25,
+      "from": "P-22 discovery.rediscoveryMultiplier（継続流入に掛ける。ACTIVITY D4）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "discovery.tailRatio": {
+      "value": 0.025,
+      "from": "P-22 discovery.tailRatio",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "discovery.variationMax": {
+      "value": 2,
+      "from": "P-22 discovery.variationMax",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "discovery.variationMin": {
+      "value": 0.1,
+      "from": "P-22 discovery.variationMin",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "discovery.waveMaxDays": {
+      "value": 196,
+      "from": "ACTIVITY D4（再発見の長さ。減衰の日数の7倍）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "events.fatigueFactorLow": {
+      "value": 0.6,
+      "from": "ACTIVITY D11",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "events.fatigueQuietMonths": {
+      "value": 6,
+      "from": "ACTIVITY D11",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "formats.mixed": {
+      "value": {
+        "kinds": {
+          "video": 0.5,
+          "shorts": 0.3,
+          "music": 0.2
+        },
+        "production": 0.85,
+        "stream": 0,
+        "practice": 0.15
+      },
+      "from": "ACTIVITY D1（動画の配分に3種類を混ぜる）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "formats.music": {
+      "value": {
+        "kinds": {
+          "music": 1
+        },
+        "production": 0.75,
+        "stream": 0,
+        "practice": 0.25
+      },
+      "from": "P-22 formats.music",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "formats.shorts": {
+      "value": {
+        "kinds": {
+          "shorts": 1
+        },
+        "production": 0.9,
+        "stream": 0,
+        "practice": 0.1
+      },
+      "from": "P-22 formats.shorts",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "formats.stream": {
+      "value": {
+        "kinds": {
+          "stream_video": 1
+        },
+        "production": 0.2,
+        "stream": 0.65,
+        "practice": 0.15
+      },
+      "from": "P-22 formats.stream",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "formats.video": {
+      "value": {
+        "kinds": {
+          "video": 1
+        },
+        "production": 0.85,
+        "stream": 0,
+        "practice": 0.15
+      },
+      "from": "P-22 formats.video（productionShare・streamShare・practiceShare）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "kinds.music": {
+      "value": {
+        "productionHours": 160,
+        "productionCostYen": 5000,
+        "reachMultiplier": 2,
+        "abilityWeights": {
+          "singing": 0.5,
+          "drawing": 0,
+          "dance": 0,
+          "gaming": 0,
+          "talk": 0,
+          "collaboration": 0,
+          "planning": 0.2,
+          "editing": 0.3
+        }
+      },
+      "from": "P-22 formats.music",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "kinds.shorts": {
+      "value": {
+        "productionHours": 8,
+        "productionCostYen": 200,
+        "reachMultiplier": 2,
+        "abilityWeights": {
+          "singing": 0,
+          "drawing": 0.1,
+          "dance": 0.1,
+          "gaming": 0.1,
+          "talk": 0.2,
+          "collaboration": 0,
+          "planning": 0.2,
+          "editing": 0.3
+        },
+        "availableFrom": "2021-01-01"
+      },
+      "from": "P-22 formats.shorts、Shortsの年はP-18b 主活動",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "kinds.stream_video": {
+      "value": {
+        "productionHours": 40,
+        "productionCostYen": 500,
+        "reachMultiplier": 0.6,
+        "abilityWeights": {
+          "singing": 0,
+          "drawing": 0,
+          "dance": 0,
+          "gaming": 0.2,
+          "talk": 0.4,
+          "collaboration": 0.2,
+          "planning": 0.1,
+          "editing": 0.1
+        }
+      },
+      "from": "P-22 formats.stream（配信者が作る企画・まとめの動画と解釈。ACTIVITY D1）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "kinds.video": {
+      "value": {
+        "productionHours": 24,
+        "productionCostYen": 1000,
+        "reachMultiplier": 1,
+        "abilityWeights": {
+          "singing": 0,
+          "drawing": 0.1,
+          "dance": 0,
+          "gaming": 0.1,
+          "talk": 0.1,
+          "collaboration": 0,
+          "planning": 0.3,
+          "editing": 0.4
+        }
+      },
+      "from": "P-22 formats.video",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "lesson.axis": {
+      "value": "singing",
+      "from": "P-22 lesson（ボイトレ）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "lesson.monthlyCostYen": {
+      "value": 8000,
+      "from": "P-22 lesson.monthlyCostYen",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "lesson.monthlyHours": {
+      "value": 4,
+      "from": "P-22 lesson.monthlyHours",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "limits.attributionEntries": {
+      "value": 4,
+      "from": "ACTIVITY D5（保存の大きさを抑えるため、源ごとの上位4件と「その他」）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "live.regularStreamShare": {
+      "value": 0.3,
+      "from": "ACTIVITY D1（配信中心でない形式で定期配信をするときの配信の割合）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "milestones.releaseViews": {
+      "value": [
+        10000,
+        100000,
+        1000000
+      ],
+      "from": "ACTIVITY D11（EV31）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "milestones.subscribers": {
+      "value": [
+        100,
+        1000,
+        10000,
+        100000,
+        1000000
+      ],
+      "from": "ACTIVITY D11（EV31）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "money.adYenPerView": {
+      "value": {
+        "video": 0.15,
+        "shorts": 0.015,
+        "music": 0.15,
+        "stream_video": 0.15
+      },
+      "from": "P-22 money.adYenPerView（shorts は ACTIVITY D9）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "money.receiptShare": {
+      "value": 0.8,
+      "from": "P-22 money.receiptShare",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "money.supportYenPerViewerHour": {
+      "value": 1.5,
+      "from": "P-22 money.supportYenPerViewerHour",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "skills.milestoneStep": {
+      "value": 20,
+      "from": "仕様8.1（20刻みの目盛り）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "stream.abilityWeights": {
+      "value": {
+        "singing": 0,
+        "drawing": 0,
+        "dance": 0,
+        "gaming": 0.2,
+        "talk": 0.4,
+        "collaboration": 0.2,
+        "planning": 0.1,
+        "editing": 0.1
+      },
+      "from": "P-22 formats.stream.abilityWeights",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "stream.preparationHours": {
+      "value": 1,
+      "from": "P-22 formats.*.streamPreparationHours",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "stream.recentDays": {
+      "value": 28,
+      "from": "ACTIVITY D6",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "stream.recentLimit": {
+      "value": 30,
+      "from": "ACTIVITY D6・D12（保存する直近の配信の数）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "stream.sessionHours": {
+      "value": {
+        "stream": 2,
+        "other": 3
+      },
+      "from": "P-22 formats.*.streamSessionHours",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "stream.special": {
+      "value": {
+        "walkInMultiplier": 3,
+        "pullMultiplier": 3,
+        "peakRatio": 1.2
+      },
+      "from": "ACTIVITY D6（初配信・記念配信）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "stream.viewerPull": {
+      "value": 0.01,
+      "from": "ACTIVITY D6（最近の登録者の視聴からの呼び込み）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "stream.walkInSubscribeRate": {
+      "value": 0.1,
+      "from": "ACTIVITY D5・D6",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "themes.music": {
+      "value": [
+        [
+          "ballad",
+          "バラードの歌ってみた"
+        ],
+        [
+          "pop",
+          "アップテンポの歌ってみた"
+        ],
+        [
+          "classic",
+          "懐かしい曲の歌ってみた"
+        ]
+      ],
+      "from": "ACTIVITY D1（自動の楽曲はカバーだけ）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "themes.shorts": {
+      "value": [
+        [
+          "daily",
+          "日常の一コマ"
+        ],
+        [
+          "game",
+          "ゲームの一場面"
+        ],
+        [
+          "song",
+          "歌の一節"
+        ],
+        [
+          "dance",
+          "ダンス"
+        ],
+        [
+          "skit",
+          "小ネタ"
+        ]
+      ],
+      "from": "ACTIVITY D1",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "themes.stream_video": {
+      "value": [
+        [
+          "highlight",
+          "配信の振り返り"
+        ],
+        [
+          "project",
+          "企画動画"
+        ],
+        [
+          "notice",
+          "お知らせ動画"
+        ]
+      ],
+      "from": "ACTIVITY D1",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "themes.video": {
+      "value": [
+        [
+          "game",
+          "ゲーム実況"
+        ],
+        [
+          "talk",
+          "雑談"
+        ],
+        [
+          "drawing",
+          "お絵かき"
+        ],
+        [
+          "project",
+          "企画"
+        ],
+        [
+          "explain",
+          "解説"
+        ]
+      ],
+      "from": "ACTIVITY D1",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "time.calmPace": {
+      "value": 0.6,
+      "from": "ACTIVITY D2",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "time.distanceShare": {
+      "value": {
+        "hobby": 0.4,
+        "balanced": 0.7,
+        "career": 1.0
+      },
+      "from": "ACTIVITY D2（4.1の活動との距離感）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "time.fatigueLimit": {
+      "value": 100,
+      "from": "P-22 time.fatigueLimit",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "time.fatiguePerHour": {
+      "value": 0.3,
+      "from": "P-22 time.fatiguePerHour",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "time.maxFatigueReduction": {
+      "value": 0.8,
+      "from": "P-22 time.maxFatigueReduction",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "time.recoveryPerDay": {
+      "value": 1.5,
+      "from": "P-22 time.recoveryPerDay",
+      "class": "仮置き",
+      "provisional": true
+    }
+  }
 }
