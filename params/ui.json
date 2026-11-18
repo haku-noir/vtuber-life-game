@@ -1,5 +1,108 @@
 {
   "schema": "vtl-params-1",
   "area": "ui",
-  "entries": {}
+  "entries": {
+    "confirmCard.autoCloseMs": {
+      "value": 3000,
+      "from": "P-17b QS1の確認カード（約3秒で自動で閉じる）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "digest.sceneMs": {
+      "value": 3500,
+      "from": "UI D2（ダイジェストの1場面の時間。3〜5場面で約10〜18秒）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "observe.bannerMs": {
+      "value": 4000,
+      "from": "UI D2（デビューの帯を見せる時間）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "epilogue.cardMs": {
+      "value": 5000,
+      "from": "P-17a 後日談（2〜4枚、約10〜20秒）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "choice.armDelayMs": {
+      "value": 600,
+      "from": "UI D8、仕様5.4（出現直後の誤タップで選ばれない）",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "graph.defaultWeeks": {
+      "value": 52,
+      "from": "P-17a グラフ表示幅（直近52週）",
+      "class": "仮置き",
+      "provisional": false
+    },
+    "graph.ranges": {
+      "value": [13, 26, 52, 104, "all"],
+      "from": "P-17a グラフ表示幅（13・26・104週・全期間へ変更）",
+      "class": "仮置き",
+      "provisional": false
+    },
+    "graph.niceSteps": {
+      "value": [1, 2, 5],
+      "from": "UI D4（目盛りの上端の切りのよい値）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "graph.shiftMs": {
+      "value": 300,
+      "from": "UI D4（新しい週で範囲を流す時間）",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "radar.max": {
+      "value": 100,
+      "from": "P-17a 能力レーダー（0〜100）、仕様8.1",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "radar.step": {
+      "value": 20,
+      "from": "P-17a 能力レーダー（20刻み）、仕様8.1",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "layout.wideMinPx": {
+      "value": 960,
+      "from": "UI D3（横の欄を並べる幅）",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "works.pageSize": {
+      "value": 12,
+      "from": "UI D6（作品カードを1回に出す数）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "events.pageSize": {
+      "value": 50,
+      "from": "UI D7（出来事の一覧を1回に読む数）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "comments.fewShown": {
+      "value": 1,
+      "from": "UI D6、仕様5.4（反応の表示「少なめ」の件数）",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "text.scales": {
+      "value": [1, 1.2, 1.4],
+      "from": "UI D13、仕様5.4（文字の大きさ: 標準・大・特大）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "import.maxBytes": {
+      "value": 20000000,
+      "from": "UI D11、仕様17.4（読み込むファイルの大きさの上限）",
+      "class": "ゲーム設定",
+      "provisional": false
+    }
+  }
 }

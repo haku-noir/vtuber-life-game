@@ -1,0 +1,96 @@
+// 後日談・観察の終わりの時点、結果、エラーの画面（UI D9、D11）。総合点や勝敗は出さない。
+
+import { h, button, fill } from './h.js';
+import { skillBars } from './parts.js';
+import { formatDateJa, formatPeople, formatYmJa } from '../app/format.js';
+import { END_REASON } from '../app/labels.js';
+
+export function createEpilogue(ctrl) {
+  const el = h('main', { class: 'screen epilogue-screen' });
+  function render() {
+    const s = ctrl.screen;
+    const e = s.epilogue;
+    const cards = e && Array.isArray(e.cards) ? e.cards : [];
+    const card = cards[s.index];
+    const heading = e && e.kind === 'afterword' ? '後日談' : '観察の終わりの時点';
+    fill(el, h('section', {
+      class: 'epilogue',
+      'aria-labelledby': 'epilogue-title',
+      onclick: (event) => {
+        if (!ctrl.screen.held && event.target.closest('button') === null) ctrl.dispatch('hold');
+      },
+    },
+    h('h1', { id: 'epilogue-title' }, heading),
+    e ? h('p', { class: 'note' }, `${formatDateJa(e.date)}・${END_REASON[e.reason] ?? ''}`) : null,
+    h('div', { class: 'epilogue-card', 'aria-live': 'polite' }, card && card.text ? h('p', null, card.text) : h('p', { class: 'empty' }, '描く記録はありません。')),
+    cards.length > 1 ? h('p', { class: 'scene-count' }, `${s.index + 1} / ${cards.length}`) : null,
+    h('div', { class: 'card-actions' },
+      cards.length > 1 && s.index + 1 < cards.length ? button('次へ', () => ctrl.dispatch('next'), { dataset: { focusKey: 'next' } }) : null,
+      s.held
+        ? button('結果を見る', () => ctrl.dispatch('toResult'), { class: 'primary', dataset: { focusKey: 'toResult' } })
+        : button('スキップ', () => ctrl.dispatch('skip'), { dataset: { focusKey: 'skip' } }))));
+  }
+  render();
+  return { el, update: render };
+}
+
+function renderBlock(b) {
+  if (b.type === 'text') return h('p', null, b.text);
+  if (b.type === 'pairs') return h('dl', { class: 'pairs' }, b.items.map((it) => [h('dt', null, it.label), h('dd', null, it.value === null ? '—' : String(it.value))]));
+  if (b.type === 'rows') {
+    return h('ol', { class: 'rows' }, b.rows.map((r) => h('li', null,
+      h('time', { datetime: r.date ?? r.ym ?? '' }, r.date ? formatDateJa(r.date) : formatYmJa(r.ym)),
+      h('span', null, r.text))));
+  }
+  if (b.type === 'releases') return h('p', { class: 'note' }, `作品 ${b.ids.length}件`);
+  return null;
+}
+
+export function createResult(ctrl, env) {
+  const el = h('main', { class: 'screen result-screen' });
+  function render() {
+    const s = ctrl.screen;
+    const sections = s.summary && Array.isArray(s.summary.sections) ? s.summary.sections : [];
+    const lastWeek = s.weeks.length ? s.weeks[s.weeks.length - 1] : null;
+    const end = s.meta && s.meta.end ? s.meta.end : null;
+    const cards = s.epilogue && Array.isArray(s.epilogue.cards) ? s.epilogue.cards : [];
+    fill(el,
+      h('h1', null, '結果'),
+      h('p', { class: 'lead' }, `${s.header.persona.label}・${end ? `${formatDateJa(s.header.date)}　${END_REASON[end.reason] ?? ''}` : ''}`),
+      h('section', { class: 'result-block', 'aria-labelledby': 'res-weeks' },
+        h('h2', { id: 'res-weeks' }, '週の記録'),
+        h('dl', { class: 'pairs' },
+          h('dt', null, '記録した週'), h('dd', null, `${s.weeks.length}週`),
+          h('dt', null, '最後の週の登録者'), h('dd', null, lastWeek ? formatPeople(lastWeek.subscribers) : '—'))),
+      sections.map((sec) => h('section', { class: 'result-block' }, h('h2', null, sec.title), sec.blocks.map(renderBlock))),
+      h('section', { class: 'result-block', 'aria-labelledby': 'res-skills' }, h('h2', { id: 'res-skills' }, '能力'), skillBars(s.skills)),
+      cards.length ? h('section', { class: 'result-block', 'aria-labelledby': 'res-epilogue' },
+        h('h2', { id: 'res-epilogue' }, s.epilogue.kind === 'afterword' ? '後日談' : '観察の終わりの時点'),
+        cards.map((c) => (c.text ? h('p', null, c.text) : null))) : null,
+      h('div', { class: 'card-actions' },
+        button('次の人生へ', () => ctrl.dispatch('nextLife'), { class: 'primary', dataset: { focusKey: 'nextLife' } }),
+        button('ファイルに書き出す', () => env.exportSave(), { dataset: { focusKey: 'export' } }),
+        button('タイトルへ', () => ctrl.dispatch('toTitle'), { dataset: { focusKey: 'toTitle' } })),
+    );
+  }
+  render();
+  return { el, update: render };
+}
+
+export function createError(ctrl, env) {
+  const el = h('main', { class: 'screen error-screen' });
+  function render() {
+    const s = ctrl.screen;
+    fill(el,
+      h('h1', null, '問題が起きました'),
+      h('p', { role: 'alert' }, s.startFailed ? '人生を始められませんでした。' : '計算で問題が起きたため、この人生をここから進められません。最後に保存した時点から続けられます。'),
+      h('div', { class: 'card-actions' },
+        button('最後の保存から再開', () => ctrl.dispatch('resumeLast'), { class: 'primary', dataset: { focusKey: 'resume' } }),
+        button('ファイルに書き出す（最後の保存）', () => env.exportSave(), { dataset: { focusKey: 'export' } }),
+        button('タイトルへ', () => ctrl.dispatch('toTitle'), { dataset: { focusKey: 'toTitle' } })),
+      s.errorText ? h('details', { class: 'fold' }, h('summary', null, '開発用の情報'), h('pre', null, s.errorText)) : null,
+    );
+  }
+  render();
+  return { el, update: render };
+}

@@ -1,0 +1,194 @@
+// 描画のつなぎ（UI D10、D13、D14）。画面の切替え、重ねる対話（確かめ、設定、知らせ）、
+// フレームごとの時間、見えているか、キー操作、ファイルの書出しを受け持つ。
+
+import { h, button } from './h.js';
+import { createTitle } from './title.js';
+import { createCard, createDigest } from './start.js';
+import { createObserve } from './observe.js';
+import { createEpilogue, createResult, createError } from './ending.js';
+import { formatYmJa } from '../app/format.js';
+import { STORAGE_NOTE } from '../app/labels.js';
+
+const SCREENS = {
+  title: createTitle,
+  card: createCard,
+  digest: createDigest,
+  observe: createObserve,
+  epilogue: createEpilogue,
+  result: createResult,
+  error: createError,
+};
+
+export function mountApp({ root, overlay, announcer, controller: ctrl, ui }) {
+  let instance = null;
+  let instanceKey = '';
+  let overlayKey = '';
+
+  const env = {
+    ui,
+    async exportSave() {
+      const data = await ctrl.dispatch('exportSave');
+      if (!data) return;
+      const blob = new Blob([data.text], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = h('a', { href: url, download: data.name, class: 'visually-hidden' });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    },
+  };
+
+  function applySettings() {
+    const s = ctrl.settings;
+    const html = document.documentElement;
+    html.style.setProperty('--text-scale', String(s.textScale));
+    html.dataset.motion = s.motion;
+  }
+
+  function focusKeyOf(el) {
+    return el && el.dataset ? el.dataset.focusKey ?? null : null;
+  }
+
+  function restoreFocus(key, scope) {
+    if (!key) return;
+    const target = scope.querySelector(`[data-focus-key="${key}"]`);
+    if (target && document.activeElement !== target) target.focus();
+  }
+
+  function render() {
+    applySettings();
+    const s = ctrl.screen;
+    const key = `${s.name}#${s.seq}`;
+    const focused = focusKeyOf(document.activeElement);
+    if (key !== instanceKey) {
+      instanceKey = key;
+      const make = SCREENS[s.name];
+      instance = make ? make(ctrl, env) : null;
+      root.replaceChildren(instance ? instance.el : h('p', { class: 'boot' }, '読み込んでいます…'));
+      const heading = root.querySelector('h1');
+      if (heading && s.name !== 'observe') {
+        heading.setAttribute('tabindex', '-1');
+        heading.focus();
+      }
+    } else if (instance && instance.update) {
+      instance.update();
+      restoreFocus(focused, root);
+    }
+    renderOverlay(focused);
+    const said = ctrl.takeAnnouncements();
+    if (said.length) announcer.textContent = said[said.length - 1];
+  }
+
+  function renderOverlay(focused) {
+    const d = ctrl.dialog;
+    const n = ctrl.notice;
+    const key = `${d ? d.kind : ''}|${ctrl.settingsOpen}|${n ? n.text : ''}|${ctrl.settingsOpen ? JSON.stringify(ctrl.settings) : ''}`;
+    if (key === overlayKey) return;
+    const opening = !overlayKey.startsWith(`${d ? d.kind : ''}|${ctrl.settingsOpen}`) && (d || ctrl.settingsOpen);
+    overlayKey = key;
+    const parts = [];
+    if (n) {
+      parts.push(h('div', { class: 'notice', role: 'status' }, h('span', null, n.text), button('閉じる', () => ctrl.dispatch('dismissNotice'), { class: 'quiet', dataset: { focusKey: 'notice-close' } })));
+    }
+    if (d) parts.push(dialogView(d));
+    else if (ctrl.settingsOpen) parts.push(settingsView());
+    overlay.replaceChildren(...parts);
+    if (opening) {
+      const first = overlay.querySelector('[role="alertdialog"] button, [role="dialog"] input, [role="dialog"] button');
+      if (first) first.focus();
+    } else restoreFocus(focused, overlay);
+  }
+
+  function dialogView(d) {
+    let title;
+    let text;
+    let ok;
+    const extra = [];
+    if (d.kind === 'confirmNew') {
+      title = '新しい人生を始めますか';
+      const info = d.info;
+      const what = info ? `${info.label}（${formatYmJa(info.ym)}）` : '今の人生';
+      text = info && info.status === 'RESULT'
+        ? `新しい人生を始めると、前の人生 ${what} の結果は消えます。残したいときは、先にファイルに書き出してください。`
+        : `新しい人生を始めると、今の人生 ${what} の続きは消えます。残したいときは、先にファイルに書き出してください。`;
+      ok = '新しく始める';
+      extra.push(button('ファイルに書き出す', () => env.exportSave(), { dataset: { focusKey: 'dlg-export' } }));
+    } else if (d.kind === 'confirmReplace') {
+      title = '読み込んだ人生にしますか';
+      text = '読み込んだ人生で、今の続きを置き換えます。今の続きは消えます。';
+      ok = '置き換える';
+    } else {
+      title = '観察を終えますか';
+      text = 'この人生の観察をここで終えます。活動はまだ続いている扱いのまま、今の暮らしを短く描いて結果へ進みます。';
+      ok = '終える';
+    }
+    return h('div', { class: 'backdrop' },
+      h('section', { class: 'dialog', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'dlg-title', 'aria-describedby': 'dlg-text' },
+        h('h2', { id: 'dlg-title' }, title),
+        h('p', { id: 'dlg-text' }, text),
+        h('div', { class: 'card-actions' },
+          button('やめる', () => ctrl.dispatch('cancelDialog'), { dataset: { focusKey: 'dlg-cancel' } }),
+          ...extra,
+          button(ok, () => ctrl.dispatch('confirmDialog'), { class: 'primary', dataset: { focusKey: 'dlg-ok' } }))));
+  }
+
+  function radioGroup(legend, key, options) {
+    const value = ctrl.settings[key];
+    return h('fieldset', { class: 'setting' }, h('legend', null, legend),
+      options.map(([v, label]) => h('label', null,
+        h('input', { type: 'radio', name: `set-${key}`, checked: v === value, onchange: () => ctrl.dispatch('setSetting', { key, value: v }), dataset: { focusKey: `set-${key}-${v}` } }),
+        label)));
+  }
+
+  function settingsView() {
+    const scaleNames = ['標準', '大', '特大'];
+    return h('div', { class: 'backdrop' },
+      h('section', { class: 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'set-title' },
+        h('h2', { id: 'set-title' }, '設定'),
+        radioGroup('文字の大きさ', 'textScale', ui.text.scales.map((v, i) => [v, scaleNames[i] ?? `${v}倍`])),
+        radioGroup('反応の表示', 'density', [['normal', '標準'], ['few', '少なめ']]),
+        radioGroup('動き', 'motion', [['system', '端末の設定に従う'], ['reduce', '減らす'], ['full', '減らさない']]),
+        h('p', { class: 'note' }, '音は使っていません。'),
+        h('p', { class: 'note' }, STORAGE_NOTE),
+        h('div', { class: 'card-actions' }, button('閉じる', () => ctrl.dispatch('closeSettings'), { class: 'primary', dataset: { focusKey: 'set-close' } }))));
+  }
+
+  // キー操作（UI D10）。入力欄・ボタンの上の Space はその要素に任せる。
+  document.addEventListener('keydown', (event) => {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    const s = ctrl.screen;
+    const target = event.target;
+    const onControl = target && target.closest && target.closest('button, input, select, textarea, summary, a');
+    if (event.key === 'Escape') {
+      if (ctrl.dialog) ctrl.dispatch('cancelDialog');
+      else if (ctrl.settingsOpen) ctrl.dispatch('closeSettings');
+      return;
+    }
+    if (ctrl.dialog || ctrl.settingsOpen) return;
+    if (s.name === 'card' && !s.held && !['Tab', 'Shift'].includes(event.key)) {
+      if (!onControl) event.preventDefault();
+      ctrl.dispatch('hold');
+      return;
+    }
+    if (s.name !== 'observe' || (s.choice && !s.choice.collapsed)) return;
+    if (event.key === ' ' && !onControl) {
+      event.preventDefault();
+      ctrl.dispatch('togglePause');
+    } else if (event.key === '-' && !onControl) ctrl.dispatch('speedDown');
+    else if ((event.key === '+' || event.key === '=') && !onControl) ctrl.dispatch('speedUp');
+  });
+
+  document.addEventListener('visibilitychange', () => ctrl.setVisible(document.visibilityState !== 'hidden'));
+  ctrl.setVisible(document.visibilityState !== 'hidden');
+
+  ctrl.onChange(render);
+
+  function loop(t) {
+    ctrl.frame(t);
+    if (instance && instance.frame) instance.frame();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+  render();
+}
