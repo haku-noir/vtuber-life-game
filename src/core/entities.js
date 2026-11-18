@@ -27,8 +27,11 @@ export function findChannel(state, id) {
   return channel;
 }
 
+// 公開物の id は rl と連番（D3）なので、番号の位置を先に見る（公開物は消さない）。数千件でも一定の手間で引ける。
 export function findRelease(state, id) {
-  const release = state.releases.find((r) => r.id === id);
+  const n = typeof id === 'string' && /^rl\d+$/.test(id) ? Number(id.slice(2)) : 0;
+  const guess = n > 0 ? state.releases[n - 1] : undefined;
+  const release = guess && guess.id === id ? guess : state.releases.find((r) => r.id === id);
   if (!release) throw new RangeError(`no such release: ${id}`);
   return release;
 }
