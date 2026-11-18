@@ -44,7 +44,7 @@ export function settleMonth(ctx, a) {
   }
 }
 
-// 公開物の器の累計（再生・作品コメント・登録の寄与）へ、器の今の値との差を足す（月末にまとめて。ACTIVITY D5、D7）。
+// 公開物の器の累計（再生・作品コメント・登録の寄与）へ、器の今の値との差を足す（月末ごと。ACTIVITY D5、D7）。
 export function pushTotals(ctx, a) {
   const rate = ctx.params.audience.commentRate;
   const releases = new Map(ctx.state.releases.map((r) => [r.id, r]));

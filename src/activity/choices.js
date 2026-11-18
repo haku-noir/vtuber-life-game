@@ -37,19 +37,25 @@ function videoToLiveOpen(ctx) {
 function buildVideoToLive(ctx) {
   const a = slice(ctx);
   const c = ctx.params.choices.videoToLive;
+  const persona = ctx.persona.get(a.personaId);
   const span = c.trialDelayMaxDays - c.trialDelayMinDays + 1;
   const trialDay = ctx.date + c.trialDelayMinDays + Math.floor(ctx.rng.uniform('trialDay', ctx.date) * span);
   const prepCostYen = c.prepCostYen;
   const affordable = ctx.ledger.available() >= prepCostYen;
   const subscribers = a.audience.subscribers;
+  const date = toIso(trialDay);
   return {
     textKey: VIDEO_TO_LIVE,
-    args: { subscribers },
-    facts: { subscribers, trialDay, trialDate: toIso(trialDay), prepCostYen, affordable },
+    args: { subscribers, trialDay, prepCostYen, affordable },
+    situation: { textKey: `${VIDEO_TO_LIVE}.situation`, args: { works: a.works.length, format: persona.format } },
+    facts: [
+      { textKey: 'activity.fact.subscribers', args: { subscribers } },
+      { textKey: 'activity.fact.format', args: { format: persona.format, liveMode: persona.liveMode } },
+    ],
     options: [
-      { id: 'trial', textKey: `${VIDEO_TO_LIVE}.trial`, args: { date: toIso(trialDay) } },
-      { id: 'regular', textKey: `${VIDEO_TO_LIVE}.regular`, args: { prepCostYen, affordable } },
-      { id: 'keep', textKey: `${VIDEO_TO_LIVE}.keep`, args: {} },
+      { id: 'trial', textKey: `${VIDEO_TO_LIVE}.trial`, args: { date }, facts: [{ textKey: 'activity.fact.trialDate', args: { date } }, { textKey: 'activity.fact.trialOnce', args: {} }] },
+      { id: 'regular', textKey: `${VIDEO_TO_LIVE}.regular`, args: { prepCostYen, affordable }, facts: [{ textKey: 'activity.fact.prepCost', args: { prepCostYen, affordable } }, { textKey: 'activity.fact.regularTime', args: { share: ctx.params.live.regularStreamShare } }] },
+      { id: 'keep', textKey: `${VIDEO_TO_LIVE}.keep`, args: {}, facts: [{ textKey: 'activity.fact.noPenalty', args: {} }] },
     ],
   };
 }
@@ -60,11 +66,11 @@ function applyVideoToLive(ctx, inst, optionId) {
   let paid = false;
   if (optionId === 'trial') {
     ctx.persona.setLiveMode(pid, 'one_off', 'video_to_live_trial');
-    a.streams.oneOff = { day: inst.facts.trialDay, decisionId: ctx.decision.decisionId };
+    a.streams.oneOff = { day: inst.args.trialDay, decisionId: ctx.decision.decisionId };
   } else if (optionId === 'regular') {
     ctx.persona.setLiveMode(pid, 'regular', 'video_to_live_regular');
-    if (inst.facts.affordable) {
-      paid = ctx.ledger.spendOptional({ txId: ctx.ledger.txId('prep', ctx.decision.decisionId), kind: 'activityCost', category: 'equipment', amountYen: inst.facts.prepCostYen });
+    if (inst.args.affordable) {
+      paid = ctx.ledger.spendOptional({ txId: ctx.ledger.txId('prep', ctx.decision.decisionId), kind: 'activityCost', category: 'equipment', amountYen: inst.args.prepCostYen });
     }
     noteChange(a, ctx, 'liveMode', 'off', 'regular', 'video_to_live_regular');
   }
@@ -107,17 +113,30 @@ function buildFormatReview(ctx) {
   const candidates = table.filter((id) => id !== `to_${persona.format}` && (shortsOk || id !== 'to_shorts'));
   const ranked = candidates.map((id, i) => [ctx.rng.uniform('reviewPick', ctx.date, id), i]).sort((x, y) => (x[0] - y[0]) || (x[1] - y[1]));
   const picked = ranked.slice(0, 2).map((r) => r[1]).sort((x, y) => x - y).map((i) => candidates[i]);
-  const options = [{ id: 'keep', textKey: `${FORMAT_REVIEW}.keep`, args: {} }];
+  const options = [{ id: 'keep', textKey: `${FORMAT_REVIEW}.keep`, args: {}, facts: [{ textKey: 'activity.fact.noPenalty', args: {} }] }];
   for (const id of picked) {
     const effect = targetEffect(persona, id);
-    options.push({ id, textKey: `${FORMAT_REVIEW}.${id === 'stop_live' || id === 'to_stream' ? id : 'to'}`, args: { from: persona.format, to: effect.format, liveMode: effect.liveMode } });
+    const args = { from: persona.format, to: effect.format, liveMode: effect.liveMode };
+    const facts = [{ textKey: 'activity.fact.formatChange', args: { from: persona.format, to: effect.format } }];
+    if (effect.liveMode !== persona.liveMode) facts.push({ textKey: 'activity.fact.liveModeChange', args: { to: effect.liveMode } });
+    facts.push({ textKey: 'activity.fact.currentWork', args: {} });
+    options.push({ id, textKey: `${FORMAT_REVIEW}.${id === 'stop_live' || id === 'to_stream' ? id : 'to'}`, args, facts });
   }
-  if (a.fatigue >= c.fatigueHigh && a.policy.pace === 'normal') options.push({ id: 'pace_calm', textKey: `${FORMAT_REVIEW}.pace_calm`, args: {} });
-  else if (a.policy.pace === 'calm' && a.fatigue < c.calmRecoverFatigue) options.push({ id: 'pace_normal', textKey: `${FORMAT_REVIEW}.pace_normal`, args: {} });
+  if (a.fatigue >= c.fatigueHigh && a.policy.pace === 'normal') {
+    options.push({ id: 'pace_calm', textKey: `${FORMAT_REVIEW}.pace_calm`, args: {}, facts: [{ textKey: 'activity.fact.paceCalm', args: { share: ctx.params.time.calmPace } }] });
+  } else if (a.policy.pace === 'calm' && a.fatigue < c.calmRecoverFatigue) {
+    options.push({ id: 'pace_normal', textKey: `${FORMAT_REVIEW}.pace_normal`, args: {}, facts: [{ textKey: 'activity.fact.paceNormal', args: {} }] });
+  }
+  const fatigue = Math.round(a.fatigue);
   return {
     textKey: FORMAT_REVIEW,
     args: { format: persona.format, liveMode: persona.liveMode },
-    facts: { format: persona.format, liveMode: persona.liveMode, pace: a.policy.pace, fatigue: Math.round(a.fatigue) },
+    situation: { textKey: `${FORMAT_REVIEW}.situation`, args: { months: monthsSince(a.policy.lastChangeDay, ctx.date), tired: a.fatigue >= c.fatigueHigh } },
+    facts: [
+      { textKey: 'activity.fact.format', args: { format: persona.format, liveMode: persona.liveMode } },
+      { textKey: 'activity.fact.fatigue', args: { fatigue } },
+      { textKey: 'activity.fact.subscribers', args: { subscribers: a.audience.subscribers } },
+    ],
     options: options.slice(0, 4),
   };
 }
@@ -146,11 +165,11 @@ export function registerChoices(reg) {
     weight: (ctx) => ctx.params.choices.videoToLive.monthlyChance,
     eligible: (ctx) => videoToLiveOpen(ctx) && renotifyOk(ctx, VIDEO_TO_LIVE, ctx.params.choices.videoToLive.renotifyMonths),
   });
-  reg.choice({ id: VIDEO_TO_LIVE, version: 1, track: 'v', textKey: VIDEO_TO_LIVE, visibility: 'private', eligible: videoToLiveOpen, build: buildVideoToLive, apply: applyVideoToLive });
+  reg.choice({ id: VIDEO_TO_LIVE, version: 2, track: 'v', textKey: VIDEO_TO_LIVE, visibility: 'private', eligible: videoToLiveOpen, build: buildVideoToLive, apply: applyVideoToLive });
   reg.eventDef({
     id: FORMAT_REVIEW, version: 1, category: 'major', track: 'v', trigger: 'monthly', visibility: 'private', textKey: FORMAT_REVIEW, choice: FORMAT_REVIEW,
     weight: reviewWeight,
     eligible: (ctx) => formatReviewOpen(ctx) && renotifyOk(ctx, FORMAT_REVIEW, ctx.params.choices.formatReview.renotifyMonths),
   });
-  reg.choice({ id: FORMAT_REVIEW, version: 1, track: 'v', textKey: FORMAT_REVIEW, visibility: 'private', eligible: formatReviewOpen, build: buildFormatReview, apply: applyFormatReview });
+  reg.choice({ id: FORMAT_REVIEW, version: 2, track: 'v', textKey: FORMAT_REVIEW, visibility: 'private', eligible: formatReviewOpen, build: buildFormatReview, apply: applyFormatReview });
 }

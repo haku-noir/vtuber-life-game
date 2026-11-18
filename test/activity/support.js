@@ -17,7 +17,10 @@ export function activitySetup({ seed = 1, format = 'video', liveMode, distance =
 
 // 試験用の生活: 毎期間 timeBudget を書き、月初に本業の収入と生活費を払う。hiatus は [開始日, 終了日) の日番号。
 // splitEvery を渡すと、月初にその日数ごとの予定（何も記録しない出来事）を入れて、期間を細かく分ける。
-export function testLife({ hoursPerDay = 5, incomeYen = 200000, livingYen = 100000, hiatus = null, budget, splitEvery = 0 } = {}) {
+// lifeEvents を真にすると、毎月初に私生活の出来事（非公開の交際・結婚・子供・別れ・上京・住所と、公開の転居）を記録する（AT39、AT145 の試験用）。
+export const LIFE_TOPICS = Object.freeze(['dating', 'marriage', 'child', 'breakup', 'move_to_tokyo', 'address']);
+
+export function testLife({ hoursPerDay = 5, incomeYen = 200000, livingYen = 100000, hiatus = null, budget, splitEvery = 0, lifeEvents = false } = {}) {
   return {
     id: 'life',
     version: 'test-1',
@@ -30,6 +33,10 @@ export function testLife({ hoursPerDay = 5, incomeYen = 200000, livingYen = 1000
           const f = ctx.ledger.month().factor;
           if (incomeYen > 0) ctx.ledger.receive({ txId: ctx.ledger.txId('income', ctx.ym), kind: 'jobIncome', category: 'income', amountYen: Math.floor(incomeYen * f) });
           if (livingYen > 0) ctx.ledger.pay({ txId: ctx.ledger.txId('living', ctx.ym), kind: 'livingCost', category: 'living', amountYen: Math.floor(livingYen * f) });
+          if (lifeEvents) {
+            for (const topic of LIFE_TOPICS) ctx.events.record({ category: 'milestone', track: 'life', textKey: `life.test.${topic}`, visibility: 'private', args: { topic } });
+            ctx.events.record({ category: 'milestone', track: 'life', textKey: 'life.test.public_move', visibility: 'public', args: { topic: 'move' } });
+          }
           if (splitEvery > 0) {
             const end = Math.min(nextMonthStart(ctx.date), ctx.state.run.endDate);
             for (let d = ctx.date + splitEvery; d < end; d += splitEvery) ctx.schedule.event('life.split', d);
