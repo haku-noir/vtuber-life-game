@@ -50,7 +50,7 @@ test('AT147: 子供の有無・年齢で週の可処分時間と配信の候補�
   assert.deepEqual(first('baby').slots, { weekdayDaytime: 0.3, evening: 0.5, night: 1.5, earlyMorning: 1.5 });
   for (const r of Object.values(runs)) {
     assert.deepEqual(r.game.state.skills.current, r.game.state.setup.person.skillsInitial);
-    assert.deepEqual(r.game.view('skills').atDebut, r.game.state.setup.person.skillsInitial);
+    assert.deepEqual(r.game.view('skills').debut, r.game.state.setup.person.skillsInitial);
   }
 });
 
