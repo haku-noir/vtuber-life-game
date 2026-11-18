@@ -1,0 +1,105 @@
+// 配信と同接（ACTIVITY D6）と配信コメントの総数（ACTIVITY D7）、支援の売上（ACTIVITY D9）。
+
+import { pow } from '../core/detmath.js';
+import { sessionHours } from './formats.js';
+
+// 配信コメントの期待量（19.5の概念式）。同じ条件なら同接に比例する（AT30）。
+export function expectedChat(params, concurrent, minutes) {
+  return concurrent * minutes * params.chat.participation * params.chat.postsPerMinute;
+}
+
+function pushRecent(ctx, a, entry) {
+  const recent = a.streams.recent;
+  recent.push(entry);
+  while (recent.length > ctx.params.stream.recentLimit) recent.shift();
+  a.streams.count += 1;
+  a.streams.minutes += entry.minutes;
+}
+
+// 1回の配信。kind は regular（通常）、trial（単発）、debut（初配信）、milestone（記念配信）。
+function runSession(ctx, a, s, perDay) {
+  const P = ctx.params;
+  const A = P.audience;
+  const au = a.audience;
+  const idx = perDay.get(s.day) ?? 0;
+  perDay.set(s.day, idx + 1);
+  const special = s.kind === 'debut' || s.kind === 'milestone';
+  const sp = P.stream.special;
+  const att = special ? A.attendanceMax : A.attendanceMin + (A.attendanceMax - A.attendanceMin) * ctx.rng.uniform('streamAtt', s.day, idx);
+  let walkIn = Math.floor(ctx.rng.uniform('streamWalk', s.day, idx) * (A.walkInMax + 1));
+  let pull = P.stream.viewerPull * au.recentSubViews;
+  if (special) {
+    walkIn *= sp.walkInMultiplier;
+    pull *= sp.pullMultiplier;
+  }
+  const concurrent = au.regulars * att + pull + walkIn;
+  const viewerMinutes = Math.round(concurrent * s.minutes);
+  const chat = Math.floor(expectedChat(P, concurrent, s.minutes) + ctx.rng.uniform('chat', s.day, idx));
+  const ch = a.channelId;
+  let peak = null;
+  if (special) {
+    peak = Math.round(concurrent * sp.peakRatio);
+    ctx.metrics.max(ch, 'specialPeakConcurrent', peak);
+  } else {
+    ctx.metrics.add(ch, 'regularStreamMinutes', s.minutes);
+    ctx.metrics.add(ch, 'regularViewerMinutes', viewerMinutes);
+  }
+  if (chat > 0) ctx.metrics.add(ch, 'liveChatCount', chat);
+  au.regulars += (pull + walkIn) * A.regularConversion;
+  pushRecent(ctx, a, { day: s.day, kind: s.kind, minutes: s.minutes, viewerMinutes, average: s.minutes > 0 ? viewerMinutes / s.minutes : 0, peak, chat });
+  return { walkIn, supportYen: (viewerMinutes / 60) * P.money.supportYenPerViewerHour };
+}
+
+// 期間の配信。plan は { active, streamHours, trialMinutes, trialDue }。
+export function runStreams(ctx, a, from, to, plan) {
+  const P = ctx.params;
+  const persona = ctx.persona.get(a.personaId);
+  const n = to - from;
+  a.audience.regulars *= pow(P.audience.regularRetention, n);
+  const out = { walkIns: 0, supportYen: 0 };
+  const st = a.streams;
+  const sh = sessionHours(P, persona.format);
+  const sessions = [];
+  if (plan.trialDue) {
+    const day = st.oneOff.day;
+    if (plan.active && plan.trialMinutes > 0) {
+      sessions.push({ day, kind: 'trial', minutes: plan.trialMinutes });
+    } else {
+      ctx.events.record({ category: 'milestone', track: 'v', textKey: 'activity.stream.trial', visibility: 'private', args: { done: false }, date: day });
+    }
+  }
+  if (plan.active) {
+    if (st.debutPending) sessions.push({ day: from, kind: 'debut', minutes: sh * 60 });
+    if (persona.liveMode === 'regular') {
+      const total = sh + P.stream.preparationHours;
+      a.audience.streamHoursAcc += plan.streamHours;
+      const k = Math.floor(a.audience.streamHoursAcc / total + 1e-9);
+      a.audience.streamHoursAcc = Math.max(0, a.audience.streamHoursAcc - k * total);
+      for (let i = 0; i < k; i += 1) {
+        const kind = st.specialNext ? 'milestone' : 'regular';
+        st.specialNext = false;
+        sessions.push({ day: from + Math.floor(((i + 0.5) * n) / k), kind, minutes: sh * 60 });
+      }
+    }
+  }
+  sessions.sort((x, y) => x.day - y.day);
+  const perDay = new Map();
+  for (const s of sessions) {
+    const r = runSession(ctx, a, s, perDay);
+    out.walkIns += r.walkIn;
+    out.supportYen += r.supportYen;
+    if (s.kind === 'debut') {
+      st.debutPending = false;
+      ctx.events.record({ category: 'milestone', track: 'v', textKey: 'activity.debut', visibility: 'public', args: { kind: 'stream' }, targetIds: [a.channelId], date: s.day });
+    } else if (s.kind === 'trial') {
+      ctx.events.record({ category: 'milestone', track: 'v', textKey: 'activity.stream.trial', visibility: 'public', args: { done: true }, targetIds: [a.channelId], date: s.day });
+    } else if (s.kind === 'milestone') {
+      ctx.events.record({ category: 'milestone', track: 'v', textKey: 'activity.stream.special', visibility: 'public', args: {}, targetIds: [a.channelId], date: s.day });
+    }
+  }
+  if (plan.trialDue) {
+    st.oneOff = null;
+    if (persona.liveMode === 'one_off') ctx.persona.setLiveMode(a.personaId, 'off', plan.active && plan.trialMinutes > 0 ? 'one_off_done' : 'one_off_skipped');
+  }
+  return out;
+}

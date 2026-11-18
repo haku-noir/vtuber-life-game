@@ -1,0 +1,86 @@
+// 活動の状態 state.areas.activity の初期化と検査（ACTIVITY D12）。
+
+import { SKILL_AXES, VIEW_SOURCES, SUB_SOURCES, zeroAxes } from './common.js';
+import { checkFormat } from './formats.js';
+import { debut } from './production.js';
+
+// slice.init: 開始設定を読み、活動の状態を作り、デビューの公開物をデビュー日に公開する（ACTIVITY D3）。
+export function initSlice(ctx) {
+  const P = ctx.params;
+  const setup = ctx.state.setup;
+  const policy = setup.runSetup.policy;
+  if (!policy || typeof policy !== 'object') throw new TypeError('activity: setup.runSetup.policy is missing');
+  if (!Object.hasOwn(P.time.distanceShare, policy.distance)) throw new RangeError(`activity: policy.distance must be one of ${Object.keys(P.time.distanceShare).join('/')}`);
+  if (typeof policy.voiceTraining !== 'boolean') throw new TypeError('activity: policy.voiceTraining must be true or false');
+  const persona = ctx.state.personas[0];
+  checkFormat(P, persona.format);
+  if (persona.liveMode === 'one_off') throw new RangeError('activity: the initial liveMode is off or regular');
+  if (persona.format === 'stream' && persona.liveMode !== 'regular') throw new RangeError('activity: the stream format needs liveMode regular');
+  const skills = ctx.skills.get();
+  const a = {
+    v: 1,
+    personaId: persona.id,
+    channelId: persona.channelId,
+    policy: { distance: policy.distance, voiceTraining: policy.voiceTraining, pace: 'normal', lastChangeDay: ctx.state.run.startDate },
+    production: { seq: 0, current: null, waiting: false },
+    fatigue: 0,
+    audience: { subscribers: 0, accG: 0, accU: 0, regulars: 0, recentSubViews: 0, streamHoursAcc: 0, nextSubMilestone: 0 },
+    works: [],
+    streams: { recent: [], count: 0, minutes: 0, oneOff: null, debutPending: false, specialNext: false },
+    month: { ym: null, sales: { ad: 0, support: 0 }, lesson: null, hoursUsed: 0, prevHoursUsed: null },
+    week: { subs: [], views: [] },
+    totals: { production: 0, stream: 0, practice: 0, lesson: 0, axisHours: zeroAxes() },
+    notes: { fatigueDay: null, lessonSkipping: false, skillLevels: SKILL_AXES.map((axis) => Math.floor(skills[axis] / P.skills.milestoneStep)) },
+    history: [],
+  };
+  debut(ctx, a, persona.format);
+  return a;
+}
+
+function nonNeg(v) {
+  return Number.isFinite(v) && v >= 0;
+}
+
+function count(v) {
+  return Number.isSafeInteger(v) && v >= 0;
+}
+
+// slice.validate(state, params): 問題の一覧（空なら正しい）。
+export function validateSlice(state, params) {
+  const a = state.areas.activity;
+  const out = [];
+  if (!a || a.v !== 1) return ['activity slice is missing or has another shape'];
+  if (!Object.hasOwn(params.time.distanceShare, a.policy.distance)) out.push('policy.distance is unknown');
+  if (!['normal', 'calm'].includes(a.policy.pace)) out.push('policy.pace is unknown');
+  if (!(nonNeg(a.fatigue) && a.fatigue <= params.time.fatigueLimit)) out.push('fatigue out of range');
+  const au = a.audience;
+  for (const k of ['subscribers', 'regulars', 'recentSubViews', 'streamHoursAcc', 'nextSubMilestone']) if (!nonNeg(au[k])) out.push(`audience.${k} must be non-negative`);
+  for (const k of ['accG', 'accU']) if (!(nonNeg(au[k]) && au[k] < 1)) out.push(`audience.${k} must be in [0, 1)`);
+  const channel = state.channels.find((c) => c.id === a.channelId);
+  if (!channel) out.push('channel is missing');
+  else if (channel.subscribers !== au.subscribers) out.push(`subscribers ${au.subscribers} differ from the channel ${channel.subscribers}`);
+  const releases = new Map(state.releases.map((r) => [r.id, r]));
+  const seen = new Set();
+  for (const w of a.works) {
+    const r = releases.get(w.id);
+    if (!r) out.push(`work ${w.id} is not a release`);
+    else if (r.status !== 'published' || r.kind !== w.kind || r.publishDate !== w.pub) out.push(`work ${w.id} does not match its release`);
+    if (seen.has(w.id)) out.push(`work ${w.id} is duplicated`);
+    seen.add(w.id);
+    for (const k of ['q', 'vr', 'b', 'sb', 'vx', 'wk', 'lw', 'subs']) if (!nonNeg(w[k])) out.push(`work ${w.id}.${k} must be non-negative`);
+    if (w.rd.next !== null && !Number.isSafeInteger(w.rd.next)) out.push(`work ${w.id} rediscovery day is not a day`);
+    if (out.length > 20) break;
+  }
+  const cur = a.production.current;
+  if (cur) {
+    const r = releases.get(cur.releaseId);
+    if (!r || r.status !== 'in_production') out.push('production.current is not a release in production');
+    if (!(nonNeg(cur.hoursDone) && cur.hoursDone < cur.hoursNeeded)) out.push('production hours out of range');
+  }
+  if (a.streams.recent.length > params.stream.recentLimit) out.push('too many recent streams');
+  for (const s of a.streams.recent) if (!(nonNeg(s.minutes) && count(s.viewerMinutes) && count(s.chat))) out.push('a recent stream has bad numbers');
+  for (const src of ['ad', 'support']) if (!nonNeg(a.month.sales[src])) out.push(`month.sales.${src} must be non-negative`);
+  for (const e of a.week.subs) if (!(count(e.amount) && SUB_SOURCES.includes(e.source))) out.push('bad week attribution (subscribers)');
+  for (const e of a.week.views) if (!(count(e.amount) && VIEW_SOURCES.includes(e.source))) out.push('bad week attribution (views)');
+  return out;
+}
