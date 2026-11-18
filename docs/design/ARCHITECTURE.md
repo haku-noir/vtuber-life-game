@@ -65,17 +65,17 @@ v0.1.0（利用者が2026-11-18に決めた範囲: 仕様21.2の段階A、21.3�
 
 | 差込口 | 役割 |
 |---|---|
-| `slice({ init, validate })` | 領域の状態 `state.areas.<id>` の初期化と検査（D3、D10） |
+| `slice({ init, validate })` | 領域の状態 `state.areas.<id>`。`init(ctx)` が初期の値を返す（`ctx` で名義・チャンネル・公開物・能力・乱数・調整値・予定・台帳・記録が使える）。`validate(state, params)` は状態全体と自分の調整値を受け取り、問題の文の一覧（空なら正しい）を返す。核は月末・終了・保存・読込みのときに呼ぶ（試験用の `strict` では毎境界）（D3、D10） |
 | `setup({ quickStart, describe })` | 人物だけが登録する。開始設定の生成と確認カード用の表示（D9） |
 | `planner({ id, order, run })` | 月初の計画（段階1） |
 | `processor({ id, phase, order, run })` | 期間・結果・週末・月末の処理（段階3〜6） |
 | `eventDef({...})` | 出来事の定義（D6） |
 | `eventSource({ id, order, run })` | 定義の形に収まらない出来事の判定（段階7） |
-| `choice({ id, version, eligible, build, apply, urgent })` | 重大選択の定義（D6） |
-| `epilogue({ build })` | 生活だけが登録する。後日談と観察終了時の描写（D7） |
-| `summary({ id, order, build })` | 結果の振り返りの節 |
-| `view({ name, build })` | 画面用の読取り（D9）。名前は `<領域>.<名前>` |
-| `text({ prefix, render })` | 出来事・選択の文章。`textKey` の接頭辞ごと |
+| `choice({ id, version, track, textKey, visibility, priority, urgent, eligible, build, apply })` | 重大選択の定義（D6） |
+| `epilogue({ build })` | 生活だけが登録する。`build(ctx)` が後日談と観察終了時の描写を返す（D7） |
+| `summary({ id, order, build })` | 結果の振り返りの節。`build(ctx)`。番号は下の帯 |
+| `view({ name, build })` | 画面用の読取り（D9）。名前は `<領域>.<名前>`。`build({ state, params, args, displayRng, text })` |
+| `text({ prefix, render })` | 出来事・選択の文章。`textKey` の接頭辞（`<領域>.` で始まる）ごと。`render(textKey, args)` が日本語の文を返す |
 
 1回の境界の処理（D5）の段階と番号の帯:
 
@@ -91,21 +91,28 @@ v0.1.0（利用者が2026-11-18に決めた範囲: 仕様21.2の段階A、21.3�
 | 8 到達の判定 `achievements` | v0.1.0では使わない（夢と到達記録の版のために段階だけ置く。7.6） |
 | 9 検査と確定 | 核（領域の `validate` を含む） |
 
+結果の振り返りの節（`summary`）の番号の帯: 核 0〜9 と 90〜99、活動 10〜19、人物 30〜39、生活 50〜59。
+
 処理に渡す `ctx`:
 
-- `ctx.from`、`ctx.to`（期間 `[from, to)` の日番号）、`ctx.date`（出来事・選択の日）、`ctx.ym`（暦月 `YYYY-MM`）、`ctx.weekIndex`。
+- `ctx.phase`、`ctx.from`、`ctx.to`（期間 `[from, to)` の日番号）、`ctx.date`（その処理の既定の日）、`ctx.ym`（暦月 `YYYY-MM`）、`ctx.weekIndex`。日付を取る関数は処理の窓の中の日だけを受け付ける: 開始（`slice.init`）・月初・予定・選択はその日、期間の進行と結果は `[from, to)`、週末と月末は確定する週・月の最後の日、境界の出来事は `to`。予定は窓の最小の日（月初・予定・選択はその日、それ以外は `to`）以降で、観察の終わりより前だけ（終わり以降は予定せず `null` を返す）。
 - `ctx.state`: 状態全体。自分の領域の `state.areas.<id>` だけを直接書き換え、他の領域の `areas.<id>` は読まない。核の器は下の関数だけで変える。
 - `ctx.params`（自分の領域の値）と `ctx.coreParams`。他の領域の調整値は読めない。
 - `ctx.rng`: その領域に結び付いた乱数（D8）。
-- 核の関数: `ctx.persona`、`ctx.channel`、`ctx.release`（器の追加・状態の変更）、`ctx.metrics.add(channelId, 欄, 値)`（週の集計）、`ctx.ledger`（D4）、`ctx.events.record`、`ctx.schedule.event`／`ctx.schedule.choice`（D6）、`ctx.end(reason)`（D7）、`ctx.devlog`（候補になった理由などの開発ログ。12.3）。
+- 核の関数:
+  - `ctx.persona`: `get`、`list`、`setStatus(id, status, reason)`、`setLiveMode(id, mode, reason)`、`setFormat(id, format, reason)`。変更は日・前後の値・理由・領域を名義の履歴に残す。`ended` になったら核がそのチャンネルの終了日を入れる。
+  - `ctx.channel`: `get`、`list`。`ctx.release`: `create({ channelId, kind, status, costYen, data })`（idを返す）、`setStatus`、`publish(id, date)`、`addTotals(id, { views, workComments, subscribersGained })`、`setData`。`ctx.skills`: `get`、`atDebut`、`add(axis, delta)`（0〜100に収める）。
+  - `ctx.metrics`: `add(channelId, 欄, 値)`（期間の進行と結果の段階）、`max(channelId, 'specialPeakConcurrent', 値)`、`setAttribution(channelId, data)`（週末の段階だけ）。
+  - `ctx.ledger`（D4）、`ctx.events.record(spec)`（定義を通さない記録。記録のidを返す。D6）、`ctx.schedule.event(defId, date, payload)`／`ctx.schedule.choice(choiceId, date, payload)`（D6）。
+  - `ctx.decision`（選択の `build`・`apply` の中だけ `{ decisionId, optionId }`。選択の結果の抽選はこのidをキーに入れる）、`ctx.end('final_end')`（選択の `apply` と予定の出来事の中だけ。D7）、`ctx.devlog`（候補になった理由などの開発ログ。保存しない。12.3）。
 - 期間の受け渡し欄 `ctx.period`（その期間だけ有効で、保存しない）:
 
 | 欄 | 書く | 読む | 中身 |
 |---|---|---|---|
-| `timeBudget` | 生活（period 10〜19） | 活動 | 期間内の日ごとの活動に使える時間（本業・通学、ケア、生活、休養を引いた残り）と、その内訳 |
-| `activityHours` | 活動（period 20〜29） | 生活 | 期間内に活動に使った時間（友人と会う時間が減る等の経路のため） |
+| `timeBudget` | 生活（period 10〜19） | 活動 | `availableHours`: 期間 `[from, to)` の合計で、本業・通学、ケア、生活、休養を引いた残りの時間（0以上）。日ごとの内訳などほかの欄は生活が足してよく、活動は v0.1.0 では読まない |
+| `activityHours` | 活動（period 20〜29） | 生活 | `{ total, … }`: 期間内に活動に使った時間（友人と会う時間が減る等の経路のため） |
 
-生活が `timeBudget` を書かないときは `null` とし、活動は活動に使える時間を0として扱う。領域の試験では補助（D12）で欄に値を入れる。
+生活が `timeBudget` を書かないときは `null` とし、活動は活動に使える時間を0として扱う。領域の試験では補助 `withPeriodSlot`（D12）で欄に値を入れる。
 
 ### D3: 状態を、開始時に固定する設定、器、領域の状態、記録に分けて1つのJSON文書で持つ
 
@@ -123,7 +130,7 @@ v0.1.0（利用者が2026-11-18に決めた範囲: 仕様21.2の段階A、21.3�
 | 器 `skills` | 8軸（singing、drawing、dance、gaming、talk、collaboration、planning、editing。P-22の順）の現在値0〜100と、デビュー時の値。初期値は人物、伸びは活動が `ctx` の関数で変える |
 | 器 `personas` | 名義: id、label（テストID）、status（`preparing`／`active`／`hiatus`／`ended`。15.1）、channelId、liveMode（`off`／`one_off`／`regular`。4.2）、形式、状態と liveMode の履歴（日と理由） |
 | 器 `channels` | id、personaId、登録者数（整数）、開設日、終了日 |
-| 器 `releases` | 公開物: id、channelId、種類（形式）、状態（`planned`／`in_production`／`published`）、予定日、公開日、制作費、累計（再生、作品コメント、登録の寄与）。公開日は確定済みの日以前、参照先は存在するものに限る（AT15） |
+| 器 `releases` | 公開物: id、channelId、種類、状態（`planned`／`in_production`／`published`）、作成日、公開日、制作費、累計（再生、作品コメント、登録の寄与）、`data`（活動が持つ小さな値）。公開日は処理の窓の中、参照先は存在するものに限る（AT15）。種類（`video`、`shorts`、`music`、`stream_video`）と名義の形式（`video`、`shorts`、`music`、`stream`、`mixed`）の値は活動の設計（ACTIVITY.md）が決め、核は id の形だけを検査する |
 | `areas.<id>` | 領域の内部（例: 活動の制作の順番待ち・常連・発見の状態、生活の仕事・居住・関係・家族）。形は領域の設計が決める |
 | `week` | 進行中の週の集計（チャンネルごと） |
 | `weeks` | WeeklySnapshot（D4） |
@@ -133,8 +140,24 @@ v0.1.0（利用者が2026-11-18に決めた範囲: 仕様21.2の段階A、21.3�
 | `epilogue`、`summary` | 後日談・観察終了時の描写、結果（D7） |
 | `opLog` | 利用者の操作の列（回答、観察の終了、後日談の終わり）。日と stepCount 付き（D8の再現の試験に使う） |
 
+- 開始（`startRun`）の順: 状態を作る → 人物の `setup.person.life.openingBalanceYen` を初期の資金として台帳に入れる（取引id `core|opening`）→ 第1週を開く → 領域の `slice.init` を person、activity、life の順に呼ぶ。核が読む人物の欄は `startDate`、`birthDay`、`skillsInitial`（下の8軸のidをキーにしたオブジェクト）、`life.openingBalanceYen` と、`runSetup.persona` の `label`・`format`・`liveMode`。
 - 名義とチャンネルは v0.1.0 では各1つ（転生は段階C）だが、配列で持つ。名義・チャンネルは核の `startRun` が `setup.runSetup.persona` から作り、デビュー日から `active` にする。最初の公開物（デビュー作品または初配信）をデビュー日に公開するのは活動の `slice.init` の役目にする（2.1）。
 - 人物の固定の情報（気質、NaturalSpeech、婚姻・家族の初期値、経歴）は PersonTemplate に入れ、変化する家族・仕事・居住は生活の `areas.life` に置く。
+
+idの接頭辞（重ならない。数字は1からの連番）:
+
+| 接頭辞 | もの | 作る |
+|---|---|---|
+| `ps` | 人物（`ps1`） | 人物 |
+| `np`、`nc` | パートナー、子 | 人物（開始時）、生活（その後） |
+| `fr` | 友人 | 生活 |
+| `pn` | 名義（`pn1`） | 核 |
+| `ch` | チャンネル（`ch1`） | 核 |
+| `rl` | 公開物（`rl0001`） | 核（活動が `ctx.release.create` で頼む） |
+| `ev` | 出来事の記録（`ev000001`） | 核 |
+| `sc` | 予定（`sc000001`） | 核 |
+
+領域の中だけで使う id（年表の行など）は、その領域の頭文字で始まる接頭辞（生活は `l`、活動は `a`、人物は `p`）にし、上の表と重ねない。選択待ちの id は `<選択のid>@<日>`。
 
 ### D4: 日付で進め、週は初公開日から7日ごと、月は暦月で、1回の処理の期間は1つの週と1つの月の中に収める
 
@@ -148,16 +171,25 @@ v0.1.0（利用者が2026-11-18に決めた範囲: 仕様21.2の段階A、21.3�
 週の記録（WeeklySnapshot、チャンネルごと。付録A.2、6.1、17.1）:
 
 - weekIndex、startDate、endDate（含まない）、partial、channelId、`subscribersStart`、`newSubscribers`（G）、`unsubscribers`（U）、`subscribersEnd`（S）、`regularStreamMinutes`、`regularViewerMinutes`、`averageConcurrent`（C）、特別配信の最高同接、`videoViews`、ライブチャット数、作品コメント数、eventIds、`attribution`（形は活動が決める）。
-- 活動は期間ごとに `ctx.metrics.add` で G、U、配信分数、視聴者分などを足す。核は週末に `S = subscribersStart + G − U` を検査して確定し、`C = 視聴者分 ÷ 配信分`、配信分が0なら `null` にする（6.4、AT07）。名義・チャンネルの終了後と観察の終了後は週を作らない（0で埋めない。AT08）。
+- 活動は期間ごとに `ctx.metrics.add` で足す。人数・回数の欄（`newSubscribers`、`unsubscribers`、`videoViews`、`liveChatCount`、`workCommentCount`）は0以上の整数、分の欄（`regularStreamMinutes`、`regularViewerMinutes`）は0以上の数。G と U はその場でチャンネルの登録者数に反映し、U が登録者数を超えれば例外にする。特別配信の最高同接 `specialPeakConcurrent` は `ctx.metrics.max` で最大値を集める（なければ `null`）。週の `attribution` は活動が週末（段階5の番号10）に `ctx.metrics.setAttribution` で渡す。核は週末に `S = subscribersStart + G − U` を検査して確定し、`C = 視聴者分 ÷ 配信分`、配信分が0なら `null` にする（6.4、AT07）。名義・チャンネルの終了後と観察の終了後は週を作らない（0で埋めない。AT08）。最後の週（観察の終わりで閉じる週）の `eventIds` には、終わりの日の記録（最終の活動終了の選択など）も入れる。週の途中で開いたチャンネルの最初の週は、その週の始まりの日を `startDate` に持つ（v0.1.0のチャンネルはデビュー日に開く1つだけなので起きない）。
 - 進行中の週は、確定した期間の分だけを `partial: true` の週として読み出せる（7.3）。
 
 月次の台帳（MonthlyLedger。9.2、9.3、7.2、P-22）:
 
 - 月ごとに `ym`、暦月の日数、観察した日の範囲、按分の係数（観察した日数 ÷ 暦月の日数）、開いた・閉じた印、記入の列、不足の記録を持つ。
-- 記入は `{ txId, date, kind, category, amountYen, cash }`。`txId` は人生全体で一意で、同じ `txId` の2回目は例外にする（月額の二重適用を防ぐ。7.2）。金額は整数の円で、端数の切捨ては記入する領域が行う。
-- 種類: 本業収入、活動売上（現金でない記録）、本人受取、活動費、生活費、その他。売上と受取と利益を混ぜない（9.2）。
-- 資金は整数で負にしない。`ledger.pay` は払える分だけ払い、残りを「生活上の不足」として記録する。`ledger.reserve` で制作予算を確保し、任意の支出（レッスン等）は確保分を除いた残りの範囲で行う（9.3）。借入や退職を核は行わない（AT09）。
+- 記入は `{ txId, date, area, kind, category, amountYen, cash, paidYen }`。`txId` の形は全領域で共通の `<領域>|<区分>|<キー>…`（`ctx.ledger.txId(区分, キー…)` が作る。部分に `|` を含めない。例 `life|rent|2019-04`、`activity|production|rl0012`）。人生全体で一意で、同じ `txId` の2回目は例外にする（月額の二重適用を防ぐ。7.2）。金額は整数の円で、端数の切捨ては記入する領域が行う。閉じた月には記入できない。
+- 種類 `kind`: `opening`（初期の資金。核だけ）、`jobIncome`（本業収入）、`receipt`（本人受取）、`otherIncome`、`sales`（活動売上。現金でない記録）、`activityCost`、`livingCost`、`otherCost`。売上と受取と利益を混ぜない（9.2）。
+- 資金は整数で負にしない。`ctx.ledger` の関数:
+  - `cash()`、`available()`（確保分を除いた額）、`reserved(key)`、`month(day)`（その暦月の情報 `{ ym, monthDays, from, to, factor, planned, closed }` を凍結して返す読取り。記録を作らず、観察の終わりより後の日は最後の月に寄せ、開始より前の日は拒む）。
+  - `receive({ txId, kind, category, amountYen, date })`: 現金の入り（`jobIncome`、`receipt`、`otherIncome`）。
+  - `pay({ … })`: 義務の支払い（生活費、引越しなど取りやめられない費用）。確保分を除いた資金から払える分だけ払い、残りを「生活上の不足」として記録し、`{ paidYen, shortYen }` を返す。確保分には手を付けない（承認済みの制作予算を先に確保する9.3）。
+  - `spendOptional({ … })`: 任意の支出（レッスン、準備費など）。確保分を除いた資金で全額払えるときだけ払い、`true`／`false` を返す。不足を作らない。
+  - `reserve({ key, amountYen })`: キー付きの確保。全額あるときだけ確保して `true`。同じキーの2回目は例外。`release(key)` でやめる。
+  - `payFromReserve({ key, txId, kind, category, amountYen, date })`: 確保分からの支払い（額は確保分以下）。確保は消え、残りは使える額に戻る。
+  - `recordSales({ txId, category, amountYen, date })`: 現金でない売上の記録。
+  - 借入や退職を核は行わない（AT09）。
 - 月の計画は月初（または観察の最初の日）に一度だけ、精算は月末（または観察の最後）に一度だけ行う。印は月ごとに保存するので、保存・読込みの後も重ならない（AT06）。
+- 観察が早く終わった月（最終の活動終了、利用者の観察の終了）は、閉じる前に観察した範囲の終わりを終わりの日に縮め、按分の係数を「観察した日数 ÷ 暦月の日数」に直す（月の初日に終わった月は0）。月初の計画で払った額は戻さない。
 
 ### D5: 1回の進行は「月初の計画→予定の出来事と選択→期間の進行→結果→週末→月末→境界の出来事→検査と確定」の順に1つの境界まで行う
 
@@ -175,11 +207,11 @@ v0.1.0（利用者が2026-11-18に決めた範囲: 仕様21.2の段階A、21.3�
 3. `D` 以前の予定を日付・優先度・登録順に処理する。出来事なら効果を適用して記録する。重大選択なら前提を再検査し（7.3）、成り立たなければ取り消して記録する。同じ暦月の重大選択が上限（D11の `choices.maxMajorPerMonth`、初期値1）に達していて緊急でなければ翌月の初日へ延ばす（観察の終わりを越えるなら取り消す）。それ以外は選択待ちを作り、状態を CHOICE にして返す。
 4. `to` を D4の規則で決め、`[D, to)` の期間の進行（段階3）と結果の反映（段階4）を行う。
 5. `to` が週の始まりか `endDate` なら週末の処理（段階5）、`to` が月の始まりか `endDate` なら月末の処理（段階6）を行う。
-6. `to` の日の境界の出来事（段階7）を判定する。出来事はその日の記録にし、重大選択は `to` の日の予定にする（次の `advance()` の手順3で止まる）。
+6. `to` が暦の境界（週の始まりか月の始まり）なら、その日の境界の出来事（段階7）を判定する。予定の日で増えた境界では判定しない（結果が境界の数に依存しないため。D8）。出来事はその日の記録にし、重大選択は `to` の日の予定にする（次の `advance()` の手順3で止まる）。
 7. 到達の判定（段階8、v0.1.0では空）、検査（段階9）を行い、`run.date = to` として確定する。`to = endDate` なら観察の上限による終了（D7）に進む。
-8. 返り値は `{ status, from, to, weekClosed, monthClosed, newEvents, saveHint }`。`saveHint` は月末、選択の出現と回答、後日談・結果の確定で `true`（17.2の保存の時点の目安。実際に保存するかは画面が決める）。
+8. 返り値は `{ status, from, to, weekClosed, monthClosed, newEvents, saveHint }`。`saveHint` は月末、選択の出現と回答、後日談・結果の確定で `true`（17.2の保存の時点の目安。実際に保存するかは画面が決める）。`saveHint` が `true` の時点では、`strict` でなくても領域の `slice.validate` を含めた全部の検査をしてから返す。
 
-- 原子性: 1回の進行や回答の途中で例外か検査の失敗が起きたら、そのゲームはエラーの状態になり、以後は進行も保存もできない。利用者は最後の保存から再開する。保存は確定の後にだけ行えるので、確定前の状態が保存に入ることはない。
+- 原子性: 1回の進行や回答の途中で例外か検査の失敗が起きたら、領域が投げた `RefusedError` を含めて、そのゲームはエラーの状態になり、以後は進行も保存もできない（状態を変えた後かもしれないため）。利用者の操作の拒否（選択待ちがない、選択肢がない、終わった後の操作）は状態を変える前に投げ、ゲームを止めない。利用者は最後の保存から再開する。保存は確定の後にだけ行えるので、確定前の状態が保存に入ることはない。保存の作業（work 3）は、エラーの状態のゲームの保存を拒む。
 - 未来を先に見せない（7.4）: 核は次の境界より先を計算しない。表示用の読取りは確定済みの状態だけを返す。
 
 ### D6: 出来事と重大選択の仕組みは核が持ち、内容は各領域が定義として登録する
@@ -192,12 +224,14 @@ v0.1.0（利用者が2026-11-18に決めた範囲: 仕様21.2の段階A、21.3�
 | 決めた人・日付 | Claude（vtl-core）、2026-11-18。仕様12.1〜12.3、7.3、付録A.1に基づく。 |
 
 - 出来事の分類（12.1）: `daily`（日常）、`milestone`（節目）、`major`（重大選択）。どちらの生活の出来事かを `track: 'v' | 'life'` で持つ（二つの生活の表示。5.2）。
-- 定義 `eventDef`: id、version、area、category、track、trigger（`monthly`＝月初に月ごとの確率で抽選し、その月の観察日から日を選んで予定にする／`boundary`＝境界ごとに条件で判定）、`eligible(ctx)`、重み（調整値の名前か関数）、再発間隔（月）、一度限り、競合グループ、優先度、`apply(ctx, inst)`、textKey、公開範囲（`public`／`private`）。`major` は `choice` の id を持つ。乱数のキーは出来事のid・月または日・対象id（D8）。
-- 重大選択 `choice`: id、version、`eligible(ctx)`、`build(ctx)`（その時点の事実と選択肢。費用・日付など回答で変わらない内容を固定する）、`apply(ctx, inst, optionId)`、`urgent`（生活上の緊急事項。月の上限の例外。7.3）。
-- 選択待ち（PendingDecision）: decisionId（`<定義id>@<日>`）、定義のidと版、日、`build` の結果、乱数のキー。保存に入り、読込み後も同じ内容で回答できる（7.3）。
+- 定義 `eventDef`: id、version、area、category、track、trigger（`monthly`＝月初に月ごとの確率で抽選し、その月の観察日から日を選んで予定にする／`boundary`＝暦の境界ごとに条件だけで判定）、`eligible(ctx)`、`weight`（`monthly` だけ。月ごとの発生確率0〜1で、数、自分の調整値の名前、`(ctx) => 数` のどれか。`boundary` は持たない）、`cooldownMonths`（同じ定義が次に起こるまでの暦月の数）、`once`、`group`（競合グループ。同じ抽選で当たったものは優先度の高い1件だけ）、`priority`、`apply(ctx, inst)`（`inst = { defId, date, payload }`。記録に入れる `{ args, targetIds, effects, visibility }` を返す。`false` なら記録しない）、textKey、公開範囲（`public`／`private`）。`major` は `apply` の代わりに `choice` の id を持つ。予定の日にも `eligible` を確かめ直す。同じ定義の予定（月の上限で延びた選択を含む）が残っている間は、その定義を重ねて抽選しない。乱数のキーは出来事のid・月または日・対象id（D8）。
+- 重大選択 `choice`: id、version、track、textKey、visibility（既定 `private`）、priority、`urgent`（生活上の緊急事項。月の上限の例外。7.3）、`eligible(ctx, payload)`、`build(ctx, payload)`（その時点の事実と選択肢 `{ textKey, args, facts, options: [{ id, textKey, args }] }`、選択肢は2つ以上。費用・日付など回答で変わらない内容をここで固定する）、`apply(ctx, inst, optionId)`（記録に入れる `{ args, targetIds, effects, visibility }` を返す。結果の抽選は `ctx.decision` の decisionId と optionId をキーに入れる）。
+- 選択待ち（PendingDecision）: decisionId（`<定義id>@<日>`。同じ選択が同じ日に2度目なら `<定義id>@<日>#2` のように番号を足す）、定義のidと版、日、`build` の結果、乱数のキー。保存に入り、読込み後も同じ内容で回答できる（7.3）。`apply` には `build` の結果の凍結した写しを渡す。
+- 境界の出来事（`trigger: 'boundary'`）は条件だけで起こし、抽選しない（`weight` は書かないか1。それ以外は登録で拒む）。確率で起こすものは `monthly` にする。判定は暦の境界（週の始まり・月の始まり）だけで、開始の日には判定しない（開始の日の事実は `slice.init` で記録する）。
+- `ctx.end('final_end')` は選択の `apply` と予定の出来事の `apply` の中だけで使える。`eligible`・`build` の中で呼ぶと例外になり、ゲームが止まる。
 - 回答 `choose(decisionId, optionId)`: 今の選択待ちのidと選択肢が一致するときだけ、一度だけ適用する。2回目や古いidは拒否する（AT04）。回答は出来事の記録（選んだ選択肢付き）と `opLog` に残る。
-- 出来事の記録（EventRecord。17.1）: id、定義のidと版、area、日、weekIndex、ym、category、track、対象id、textKey と文章の引数、選択と回答、効果の要約、公開範囲、優先度。文章は表示のときに `text` の関数で作る（保存には引数だけを入れる）。
-- 活動終了・観察終了で無効になった予定と選択待ちは取り消して記録する（7.3）。
+- 出来事の記録（EventRecord。17.1）: id、定義のidと版（定義のない記録は `null`）、area、日、weekIndex、ym、category、track、対象id、textKey と文章の引数、選択と回答、効果の要約、公開範囲、優先度。文章は表示のときに `text` の関数で作る（保存には引数だけを入れる）。処理の中で事実が決まった出来事は `ctx.events.record({ category: 'daily'|'milestone', track, visibility, textKey, args, targetIds, effects, priority, date })` で定義なしに記録でき、記録のidが返る。核の読取り `events` は `track`・`visibility` で絞れる。
+- 活動終了・観察終了で無効になった予定と選択待ち、予定の日に条件が成り立たなかった出来事と選択は、取り消しとして `state.decisions` に記録する（`kind: 'choice'|'event'`、理由 `ineligible`・`no_month_left`・`run_end`。7.3）。
 
 ### D7: 計算の状態は RUNNING・CHOICE・EPILOGUE・RESULT とし、停止の理由と速度は核の停止の制御（session）が持つ
 
@@ -224,7 +258,7 @@ v0.1.0（利用者が2026-11-18に決めた範囲: 仕様21.2の段階A、21.3�
 | `endDate` に到達 | `period_limit` | 観察終了時の生活の描写（`kind: 'snapshot'`、「まだ活動中」）→ EPILOGUE → RESULT |
 | 利用者が観察を終える（`endObservation()`。選択待ちでもよい） | `observer_end` | 同上（`snapshot`） |
 
-- 終了の時点では、進行中の週を `partial` で確定し、開いている月を閉じ、予定と選択待ちを取り消して記録する。月初に払った額は戻さない。名義を卒業扱いにしない（`period_limit`・`observer_end` は名義の状態を変えない。AT16）。
+- 終了の時点では、進行中の週を `partial` で確定し、開いている月を観察した範囲に縮めて閉じ（D4）、予定と選択待ちを取り消して記録し、台帳の確保（取りやめた制作などの分）をすべて使える額に戻す。月初に払った額は戻さない。名義を卒業扱いにしない（`period_limit`・`observer_end` は名義の状態を変えない。AT16）。
 - EPILOGUE の中身は生活の `epilogue.build` が作る EpilogueRecord（根拠の記録idと、後日談として足した内容を分けて持つ。15.3）。生活が未登録なら核は文章のない最小の記録を作る。観察終了時の描写にも同じ EPILOGUE の状態を使い、`kind` で区別する（2.4の「短い生活スナップショットを経てRESULTへ」を同じ画面の流れで扱うため）。
 - `finishEpilogue()` で `summary` の各節を作って RESULT にする。v0.1.0では転生（段階C）を扱わない。
 
@@ -240,7 +274,7 @@ v0.1.0（利用者が2026-11-18に決めた範囲: 仕様21.2の段階A、21.3�
 - キーの例: `activity|discovery|rl0012|<日番号>`、`life|monthly|EV15|2019-04`、`person|age`。日ごとの確率（P-22の発見の機会など）は日番号をキーにするので、境界の数に依存しない（P-22の「分割境界の数には依存しない」）。
 - 同じseedと同じ操作の列（`opLog`）から、同じ週の記録・台帳・出来事・後日談になる（AT14）。表示速度、停止、表示用の読取りの呼出しは結果を変えない（AT05）。
 - 環境による差をなくすため、`src/` では次を使わない（核の試験 `test/core/rules.test.js` がソースを検査する）: `Math.random`、`Date`、`performance`、`setTimeout`／`setInterval`、通信（`fetch`、`XMLHttpRequest`、`WebSocket`）、保存領域（`localStorage` 等）、`document`／`window`、`process`、`require`、`node:` の import、`eval`、`new Function`、`Intl`、`toLocale…`、エンジンにより最後の桁が変わり得る `Math.exp`／`log`／`pow`／三角関数など、べき乗演算子 `**`。指数・対数・べき乗は核の `detmath.js`（四則演算だけで作る決定的な版）を使う。`Math.sqrt`、`floor`、`round`、`min`、`max`、`abs` は使ってよい。
-- オブジェクトのキーの順は挿入順で決まるので、計算は決まった順で挿入する。並べ替えには全順序の比較関数を渡す。
+- オブジェクトのキーの順は挿入順で決まるので、計算は決まった順で挿入する。並べ替えには全順序の比較関数を渡す。保存と読込みはキーの並びを保つが、結果がオブジェクトのキーの並びに依存しないように、順番が意味を持つものは配列で持つ。
 
 ### D9: 画面は `src/api.js` だけを使い、計算への書込みは決まった操作だけにする
 
@@ -313,22 +347,23 @@ v0.1.0（利用者が2026-11-18に決めた範囲: 仕様21.2の段階A、21.3�
 | 検討した他の案 | ATごとに複数の領域が試験を書く案: 同じATの合否の判断が分かれる。通し試験を各領域が書く案: 全領域がそろうまで通らず、誰の作業かが曖昧になる（核の統合の作業にまとめる）。 |
 | 決めた人・日付 | Claude（vtl-core）、2026-11-18。AGENTS.md、仕様21.2、22章、v0.1.0の範囲（利用者、2026-11-18）に基づく。 |
 
-共通の補助（核が作る）: `loadParams()`（`params/*.json` を読む）、`makeGame({ seed, areas, setup })`（実際の領域か、試験用の仮の領域で作る）、`runToEnd(game, answer)`（回答の決まりを渡して最後まで進める）、`stateHash(state)`、`withPeriodSlot(ctx, 欄, 値)`（D2の受け渡し欄に値を入れる）。`makeGame`・`runToEnd`・`withPeriodSlot` は境界の進行を作るwork 2で足す。
+共通の補助（核が作る）: `loadParams()`（`params/*.json` を読む）、`makeGame({ seed, areas, setup })`（実際の領域か、試験用の仮の領域で作る）、`runToEnd(game, answer)`（回答の決まりを渡して最後まで進める）、`stateHash(state)`、`withPeriodSlot(欄, 値か関数)`（D2の受け渡し欄に値を入れる仮の領域を返す）、回答の決まり `answerKeyed(seed)`（選択ごとに決まった乱数で選ぶ）・`answerWith(表)`・`answerFirst`、核の試験用の仮の領域（`test/helpers/stubAreas.js`）。
 
 v0.1.0のATの割り当て:
 
 | 持ち主 | AT |
 |---|---|
 | 核 | AT03、AT04、AT05、AT06、AT07、AT08（一部: 名義・観察の終了後を0で埋めない。転生は範囲外）、AT14、AT15、AT16、AT17（ソースの検査: 通信・ログイン・外部AIを使わない）、AT19、AT22、AT23、AT33（ソースと調整値にMBTIがない） |
-| 核（統合） | AT20（低い知名度・兼業の固定シード。休止後の縮小は生活が休止を作れば含める）、AT26（一度も配信しない人生の完走）、AT75（自然体の初期値のまま、性格の入力なしに完走）、AT91（画面なしで、入力なしの開始から完走） |
-| 人物 | AT01、AT02、AT11（一部: 形式の解禁と初期所属の年の条件。事務所の年表は段階C）、AT72（一部: 転生を除く）、AT87、AT88（一部: 年代の置換を除く）、AT89、AT93（一部: QS1だけ）、AT94、AT101、AT114、AT130、AT131、AT136（一部: 旧保存を除く）、AT137、AT138、AT139 |
+| 核（統合） | AT20（低い知名度・兼業・休止後の縮小の固定シード）、AT26（一度も配信しない人生の完走）、AT72（一部: 休止と仕事の変更の前後で基本気質の値とハッシュが変わらない）、AT75（自然体の初期値のまま、性格の入力なしに完走）、AT91（画面なしで、入力なしの開始から完走） |
+| 人物 | AT01、AT02、AT11（一部: 形式の解禁と初期所属の年の条件。事務所の年表は段階C）、AT72（一部: 生成と凍結とハッシュ。休止・仕事の変更の前後は核（統合）、転生は範囲外）、AT87、AT88（一部: 年代の置換を除く）、AT89、AT93（一部: QS1だけ）、AT94、AT101、AT114、AT130、AT131、AT136（一部: 旧保存を除く）、AT137、AT138、AT139 |
 | 活動 | AT09、AT25、AT27、AT28、AT30、AT31、AT39、AT145 |
-| 生活 | AT10、AT34、AT35（一部: 最終の活動終了。転生は範囲外）、AT36、AT147 |
+| 生活 | AT10、AT34、AT35（一部: 最終の活動終了。転生は範囲外）、AT36、AT140、AT141、AT142、AT143、AT144、AT147 |
 | 画面 | AT21、AT24、AT32、AT92（一部: 自動で閉じる確認カード。止めた後のQS2は範囲外）、AT96、AT127 |
 
 - AT24の本文が参照する `docs/DECISIONS.md` のAT24-a〜fは、この repo にない（v3の試作の文書）。v0.1.0では、AT24を22.2の本文と2.3・6.3の規則で確かめる。停止の理由の独立、非表示からの自動再開、月内進捗が有効時間だけ進むことは核の停止の制御の試験（`AT24（一部）`）、追従・「最新へ」・閲覧中の位置の保持は画面の試験で確かめる。
-- 範囲外（v0.1.0では試験しない）: AT12、AT13（転生・年代比較、段階C）、AT18（AI画像を持たない）、AT29（初期3D、段階C）、AT37、AT38（名称の確認、第24章。v0.1.0の名前はテストID）、AT40（旧版の保存を読まない、D10）、AT41〜AT71（夢・到達・関連企画・新しい活動、21.6）、AT73、AT74、AT76〜AT86、AT90（RP・公開表現・印象、21.7）、AT95、AT97〜AT100、AT102〜AT104、AT128、AT133（ランダム変更・ロック・たねコード・おまかせ、21.8の3つ目）、AT105〜AT112、AT129、AT132（キャラ設定の文面、21.8の2つ目）、AT113、AT115〜AT117、AT135（段階Dの追加候補）、AT118〜AT125（人生の位置、21.8の4つ目）、AT126（v0.4の保存）、AT134（仕様の文書どうしの照合で、ゲームの試験ではない）、AT140〜AT144、AT146（家族の重大イベントEV93〜EV96と別年代。生活の設計が範囲に入れる場合は、統括に伝えて生活に割り当てる）。
-- 画面なしの通し試験（核の統合の作業、`test/integration/`）: 固定のseedから、初期の形式が動画で liveMode が off の人物と、配信の人物を探して使う（seedを1から順に調べ、最初に条件に合うもの）。回答の決まりは「動画の人生では配信を始めない、その他は最初の選択肢」。確かめること: RESULTまで進む、週の数と最後の週の `partial`、動画の人生の同接が全週 `null`、月の台帳が観察した暦月の数だけあり資金が負でない、同じseedと `opLog` で同じ `stateHash`、途中のいくつかの時点で保存・読込みしても最後の `stateHash` が同じ、かかった時間と保存の大きさを出力する。
+- AT72 だけは、統括の判断（2026-11-18、領域の設計の照合の後）で2つに分けて受け持つ: 基本気質の生成・凍結・ハッシュは人物、休止と仕事の変更の前後で変わらないことは核（統合）。どちらの試験も `AT72（一部）` と名乗る。
+- 範囲外（v0.1.0では試験しない）: AT12、AT13（転生・年代比較、段階C）、AT18（AI画像を持たない）、AT29（初期3D、段階C）、AT37、AT38（名称の確認、第24章。v0.1.0の名前はテストID）、AT40（旧版の保存を読まない、D10）、AT41〜AT71（夢・到達・関連企画・新しい活動、21.6）、AT73、AT74、AT76〜AT86、AT90（RP・公開表現・印象、21.7）、AT95、AT97〜AT100、AT102〜AT104、AT128、AT133（ランダム変更・ロック・たねコード・おまかせ、21.8の3つ目）、AT105〜AT112、AT129、AT132（キャラ設定の文面、21.8の2つ目）、AT113、AT115〜AT117、AT135（段階Dの追加候補）、AT118〜AT125（人生の位置、21.8の4つ目）、AT126（v0.4の保存）、AT134（仕様の文書どうしの照合で、ゲームの試験ではない）、AT146（別年代比較、段階C）。
+- 画面なしの通し試験（核の統合の作業、`test/integration/`）: 固定のseedから、初期の形式が動画で liveMode が off の人物と、配信の人物を探して使う（seedを1から順に調べ、最初に条件に合うもの）。回答の決まりは「いつも最初の選択肢」にしない（全員が休止と上京に進むため）。選択ごとに決まった乱数で選ぶ `answerKeyed` と、いくつかの固定の方針（例: 動画の人生では配信を始めない、活動を終えない）を使う。確かめること: RESULTまで進む、週の数と最後の週の `partial`、動画の人生の同接が全週 `null`、月の台帳が観察した暦月の数だけあり資金が負でない、同じseedと `opLog` で同じ `stateHash`、途中のいくつかの時点で保存・読込みしても最後の `stateHash` が同じ、かかった時間と保存の大きさを出力する。
 
 ## 影響範囲
 
@@ -355,7 +390,7 @@ v0.1.0のATの割り当て:
 | 1 | 計算の土台を作る | `src/core/` の calendar、detmath、hash、rng、params、registry、version、`src/areas.js`、領域の空の入口（`src/person/index.js`、`src/activity/index.js`、`src/life/index.js`、`params/person.json`、`params/activity.json`、`params/life.json`、`params/ui.json`）、`params/core.json`、`test/helpers/`、ソースの規則の試験、README | 設計の採用 | AT17（一部: ソースの検査）、AT23（暦の部分）、AT33、核の単体試験 |
 | 2 | 状態と境界の進行を作る | state（器）、engine（段階と番号、D5の手順）、weeks、ledger、events と choices（定義、予定、選択待ち、回答、月の上限）、終了の処理、核の読取り。試験用の仮の領域で画面なしに最後まで動かす | 1 | AT03、AT04（計算の部分）、AT06（一部）、AT07、AT08（一部）、AT15（実行中の検査）、AT16、AT22、AT23 |
 | 3 | 保存と読込み、停止の制御を作る | save（形、版の拒否、checksum、検査）、session（停止の理由、速度、tick、月内進捗、generation）、`src/api.js` | 2 | AT04、AT05、AT06、AT14、AT15（読込みの検査）、AT19、AT24（一部） |
-| 4 | 人生を画面なしで最後まで動かす試験 | 実際の3領域をつないだ通し試験（D12）、時間と保存の大きさの測定、必要なら核の調整 | 3、人物・活動・生活の実装 | AT20、AT26、AT75、AT91、AT03・AT14（実際の領域で） |
+| 4 | 人生を画面なしで最後まで動かす試験 | 実際の3領域をつないだ通し試験（D12）、時間と保存の大きさの測定、全領域を合わせた一周の重大選択の数の測定と報告（重みの調整は各領域）、必要なら核の調整 | 3、人物・活動・生活の実装 | AT20、AT26、AT72（一部）、AT75、AT91、AT03・AT14（実際の領域で） |
 
 領域の実装が核に求めるもの（統括の依存の順のため）:
 
@@ -373,7 +408,7 @@ v0.1.0のATの割り当て:
 
 - 変更するファイルと関数（このrepo。すべて新規、README だけ変更）:
   - work 1: `src/core/calendar.js`（`toDay`、`fromDay`、`daysInMonth`、`ym`、`addMonths`、`nextMonthStart`、`weekIndex`、`weekStart`、`endDateFor`）、`src/core/detmath.js`（`exp`、`log`、`pow`）、`src/core/hash.js`（`hash32`、`canonicalJson`、`hashJson`）、`src/core/rng.js`（`seedsFromMaster`、`keyedUniform`、`stream`、`bindRng(area, seed)`）、`src/core/params.js`（`validateParamsFile`、`unwrap`、`paramsHash`、`PARAM_FILES`）、`src/core/registry.js`（差込口、段階と番号の検査）、`src/core/version.js`（`SAVE_FORMAT`、`GAME_VERSION`、`CORE_VERSION`）、`src/areas.js`、領域の空の入口、`params/*.json`、`test/helpers/*.js`、`test/core/rules.test.js` ほか、README。
-  - work 2: `src/core/state.js`、`src/core/entities.js`（名義・チャンネル・公開物・能力の関数）、`src/core/weeks.js`、`src/core/ledger.js`、`src/core/events.js`、`src/core/choices.js`、`src/core/engine.js`（`startRun`、`advance`、`choose`、`endObservation`、`finishEpilogue`）、`src/core/views.js`、`test/helpers/stubAreas.js`。
+  - work 2: `src/core/state.js`、`src/core/entities.js`（名義・チャンネル・公開物・能力の関数）、`src/core/weeks.js`、`src/core/ledger.js`、`src/core/events.js`、`src/core/engine.js`（`startRun`、`resumeGame`、`advance`、`choose`、`endObservation`、`finishEpilogue`。選択待ちの出し方と回答もここ）、`src/core/views.js`、`test/helpers/stubAreas.js`、`test/helpers/game.js`。
   - work 3: `src/core/save.js`（`serialize`、`deserialize`、`validateState`）、`src/core/session.js`（`createSession`）、`src/api.js`。
   - work 4: `test/integration/*.test.js`。
 - 確認のコマンド: WCの作業場所の直下で `node --test`。全件が通り、失敗0件で通ったと判断する。work 4 は通し試験の所要時間と保存の大きさを出力する。

@@ -1,0 +1,69 @@
+// 試験の補助（核）: ゲームを作り、回答の決まりで最後まで進める（ARCHITECTURE D12）。
+
+import { startRun } from '../../src/core/engine.js';
+import { keyedUniform } from '../../src/core/rng.js';
+import { loadParamFiles } from './params.js';
+import { STUB_AREAS, stubSetup } from './stubAreas.js';
+
+// 実際の領域か仮の領域でゲームを作る。setup を省くと仮の開始設定を seed から作る。
+export function makeGame({ seed = 1, areas = STUB_AREAS, setup, params = loadParamFiles(), options = { strict: true }, setupOptions = {} } = {}) {
+  return startRun({ params, setup: setup ?? stubSetup({ seed, ...setupOptions }), areas, options });
+}
+
+// 回答の決まり: いつも最初の選択肢。
+export const answerFirst = (pending) => pending.instance.options[0].id;
+
+// 回答の決まり: 選択ごとに決まった乱数で選ぶ（同じ seed と同じ選択なら同じ答え）。
+export function answerKeyed(seed) {
+  return (pending) => {
+    const options = pending.instance.options;
+    return options[Math.floor(keyedUniform(seed, 'answer', pending.decisionId) * options.length)].id;
+  };
+}
+
+// 回答の決まり: 選択の id ごとに選ぶ選択肢を決め、ないものは fallback に任せる。
+export function answerWith(map, fallback = answerFirst) {
+  return (pending) => {
+    const pick = map[pending.choiceId];
+    if (pick && pending.instance.options.some((o) => o.id === pick)) return pick;
+    return fallback(pending);
+  };
+}
+
+// RESULT まで進める。onStep(game, result) を毎回呼ぶ。
+export function runToEnd(game, answer = answerFirst, { maxSteps = 5000, onStep, finish = true } = {}) {
+  let steps = 0;
+  let choices = 0;
+  while (game.status === 'RUNNING' || game.status === 'CHOICE') {
+    if (steps >= maxSteps) throw new Error(`run did not end within ${maxSteps} steps`);
+    steps += 1;
+    let result;
+    if (game.status === 'CHOICE') {
+      choices += 1;
+      const pending = game.state.pending;
+      result = game.choose(pending.decisionId, answer(pending, game));
+    } else {
+      result = game.advance();
+    }
+    if (onStep) onStep(game, result);
+  }
+  if (finish && game.status === 'EPILOGUE') game.finishEpilogue();
+  return { steps, choices };
+}
+
+// 受け渡し欄（D2）に値を入れる仮の領域。timeBudget は生活（period 10）、activityHours は活動（period 20）の番号で書く。
+export function withPeriodSlot(slot, value) {
+  const spec = slot === 'timeBudget' ? { id: 'life', order: 10 } : { id: 'activity', order: 20 };
+  return {
+    id: spec.id,
+    version: 'slot-1',
+    register(reg) {
+      reg.processor({
+        id: `slot-${slot}`,
+        phase: 'period',
+        order: spec.order,
+        run: (ctx) => { ctx.period[slot] = typeof value === 'function' ? value(ctx) : value; },
+      });
+    },
+  };
+}

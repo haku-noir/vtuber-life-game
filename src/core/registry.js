@@ -15,6 +15,8 @@ export const ORDER_BANDS = Object.freeze({
   monthClose: { activity: [[10, 19]], life: [[20, 29]], core: [[90, 90]] },
   events: { activity: [[10, 19]], life: [[20, 29]], core: [[90, 90]] },
   achievements: {},
+  // 結果の振り返りの節の番号（段階ではない。D2）。0〜9 と 90〜99 は核。
+  summary: { core: [[0, 9], [90, 99]], activity: [[10, 19]], person: [[30, 39]], life: [[50, 59]] },
 });
 
 const EVENT_CATEGORIES = ['daily', 'milestone', 'major'];
@@ -35,6 +37,10 @@ function needFn(area, kind, id, spec, names) {
   for (const name of names) {
     if (typeof spec[name] !== 'function') fail(area, `${kind} ${id} needs function ${name}`);
   }
+}
+
+function checkPriority(area, kind, spec) {
+  if (spec.priority !== undefined && !Number.isFinite(spec.priority)) fail(area, `${kind} ${spec.id} priority must be a number`);
 }
 
 function needVersion(area, kind, id, version) {
@@ -107,6 +113,15 @@ export function createRegistry({ bands = ORDER_BANDS } = {}) {
         if (!VISIBILITY.includes(spec.visibility)) fail(area, `eventDef ${spec.id} visibility must be ${VISIBILITY.join('/')}`);
         if (typeof spec.textKey !== 'string' || !spec.textKey.startsWith(`${area}.`)) fail(area, `eventDef ${spec.id} textKey must start with ${area}.`);
         needFn(area, 'eventDef', spec.id, spec, ['eligible']);
+        const w = spec.weight;
+        if (!(w === undefined || typeof w === 'function' || typeof w === 'string' || (Number.isFinite(w) && w >= 0 && w <= 1))) {
+          fail(area, `eventDef ${spec.id} weight must be a probability, a param name or a function`);
+        }
+        if (spec.trigger === 'boundary' && !(w === undefined || w === 1)) fail(area, `eventDef ${spec.id}: a boundary event has no weight (condition only; use trigger monthly for a probability)`);
+        if (spec.cooldownMonths !== undefined && !(Number.isSafeInteger(spec.cooldownMonths) && spec.cooldownMonths >= 0)) fail(area, `eventDef ${spec.id} cooldownMonths must be a non-negative integer`);
+        if (spec.once !== undefined && typeof spec.once !== 'boolean') fail(area, `eventDef ${spec.id} once must be true or false`);
+        if (spec.group !== undefined && (typeof spec.group !== 'string' || !ID.test(spec.group))) fail(area, `eventDef ${spec.id} group must be an id`);
+        checkPriority(area, 'eventDef', spec);
         if (spec.category === 'major') {
           needId(area, 'eventDef choice', spec.choice);
         } else {
@@ -118,8 +133,12 @@ export function createRegistry({ bands = ORDER_BANDS } = {}) {
         needId(area, 'choice', spec.id);
         if (tables.choices.has(spec.id)) fail(area, `choice ${spec.id} is already registered`);
         needVersion(area, 'choice', spec.id, spec.version);
+        if (!EVENT_TRACKS.includes(spec.track)) fail(area, `choice ${spec.id} track must be ${EVENT_TRACKS.join('/')}`);
+        if (typeof spec.textKey !== 'string' || !spec.textKey.startsWith(`${area}.`)) fail(area, `choice ${spec.id} textKey must start with ${area}.`);
+        if (spec.visibility !== undefined && !VISIBILITY.includes(spec.visibility)) fail(area, `choice ${spec.id} visibility must be ${VISIBILITY.join('/')}`);
+        checkPriority(area, 'choice', spec);
         needFn(area, 'choice', spec.id, spec, ['eligible', 'build', 'apply']);
-        tables.choices.set(spec.id, Object.freeze({ ...spec, area, urgent: spec.urgent === true }));
+        tables.choices.set(spec.id, Object.freeze({ ...spec, area, urgent: spec.urgent === true, visibility: spec.visibility ?? 'private', priority: spec.priority ?? 0 }));
       },
       epilogue(spec) {
         if (area !== 'life') fail(area, 'only the life area registers epilogue');
@@ -129,7 +148,10 @@ export function createRegistry({ bands = ORDER_BANDS } = {}) {
       },
       summary(spec) {
         needId(area, 'summary', spec.id);
-        if (!Number.isSafeInteger(spec.order)) fail(area, `summary ${spec.id} needs an integer order`);
+        const band = (bands.summary && bands.summary[area]) || [];
+        if (!Number.isSafeInteger(spec.order) || !band.some(([lo, hi]) => spec.order >= lo && spec.order <= hi)) {
+          fail(area, `summary order ${spec.order} is outside the band of ${area}`);
+        }
         if (tables.summaries.some((s) => s.id === spec.id || s.order === spec.order)) fail(area, `summary ${spec.id} duplicates an id or order`);
         needFn(area, 'summary', spec.id, spec, ['build']);
         tables.summaries.push(Object.freeze({ area, id: spec.id, order: spec.order, build: spec.build }));
