@@ -45,7 +45,7 @@ test('life: 生活の記録は既定で非公開で、公開は休止と活動�
 test('life: 出来事の文は名前・地名・性別を決め付ける語・評価の言葉を使わない（LIFE D5、12.4、37.1）', () => {
   const optionIds = ['keep', 'reduce', 'quit', 'extra_work', 'less_activity', 'continue', 'start', 'friends', 'marry', 'live_together', 'as_is',
     'move', 'move_family', 'move_alone', 'commute', 'stay', 'rest', 'back', 'back_slow', 'end', 'leave', 'not_now', 'keep_going', 'later',
-    'back_changed', 'extend', 'talk', 'time_apart', 'accept', 'consult'];
+    'back_changed', 'extend', 'talk', 'time_apart', 'accept', 'consult', 'think', 'consider_end'];
   const variants = [];
   for (const optionId of optionIds) {
     for (const who of ['old', 'work', 'hobby', 'met']) {
@@ -54,6 +54,8 @@ test('life: 出来事の文は名前・地名・性別を決め付ける語・�
           optionId, who, outcome, isPartner, wasMarried: isPartner, kind: isPartner ? 'partner' : 'friend', role: isPartner ? 'partner' : 'own', short: !isPartner,
           weeks: 4, months: 3, yen: 120000, shortYen: 30000, hours: 8, hoursPerWeek: 40, incomeYen: 230000, from: 0.6, to: 0.8,
           profile: 'parttime', region: 'regional_city', band: 'mid', up: true, variant: 1, withPartner: true, kids: 1, count: 2, onHiatus: true,
+          ym: '2030-04', reason: 'family', motivation: 'hobby', axis: 'singing', year: 2025, status: 'hiatus', hiatusKind: 'rest', observer: true,
+          apart: false, row: 'job', cause: 'move', partner: true, married: true, dating: false, friend: 'old', origin: 'old', state: 'normal',
         });
       }
     }

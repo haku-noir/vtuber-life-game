@@ -89,6 +89,66 @@ const who = (a) => WHO[a.who] ?? '友人';
 const BANDS = Object.freeze({ low: '低め', mid: 'ふつう', high: '高め' });
 const pick = (list, i) => list[Math.min(list.length - 1, Math.max(0, i ?? 0))];
 
+
+// 年月の書き方（'2020-04' → '2020年4月'）。
+export const ymJa = (name) => `${Number(name.slice(0, 4))}年${Number(name.slice(5, 7))}月`;
+
+export const REASON_LABELS = Object.freeze({
+  rest: '体と暮らしを優先して',
+  family: '家庭と子育てを優先して',
+  life_first: '生活を優先して',
+  quiet: '活動の時間が減っていたこともあり',
+  done: 'やり切ったと感じて',
+  other_goal: '別の目標に向かうため',
+  closure: '気持ちの区切りとして',
+});
+
+const PLACE = (a) => {
+  if (a.apart) return '首都圏の部屋';
+  return { regional_family_home: '地元の実家', regional_city: '地方都市の部屋', metropolitan_area: '首都圏' }[a.region] ?? '今の住まい';
+};
+const DOING = Object.freeze({
+  salary: '会社勤めを続けている', shift: 'シフトの仕事を続けている', student: '学業とアルバイトを続けている', creative: '創作の仕事を続けている',
+  care: '家族のケアを中心に暮らしている', homemaker: '家のことを中心に暮らしている', parttime: 'アルバイトを続けている', none: '新しい仕事を探し始めている',
+});
+const AFTER = Object.freeze({
+  rest: '前よりも、体を休める時間を大切にしている。', family: '家族と過ごす時間が増えた。', life_first: '暮らしのことに、ゆっくり向き合えるようになった。',
+  quiet: '空いた時間は、気の向くままに過ごしている。', done: 'やり切ったという気持ちが、静かに残っている。',
+  other_goal: '次の目標に向けて、少しずつ準備を始めた。', closure: '気持ちに区切りがついて、毎日が少し軽くなった。',
+});
+const KIND_LABELS = Object.freeze({ video: '動画', shorts: 'ショート動画', music: '曲', stream_video: '配信の動画' });
+const AXIS_ACTS = Object.freeze({
+  singing: '歌うことを続けている', drawing: '絵を描いている', dance: '体を動かして踊っている', gaming: 'ゲームを楽しんでいる',
+  talk: '人と話すことを楽しんでいる', collaboration: '人と一緒に何かを作っている', planning: '企画を考えるのを楽しんでいる', editing: '映像を編集している',
+});
+const JOB_START = Object.freeze({ salary: '会社勤め', shift: 'シフト制の仕事', parttime: 'アルバイト', creative: '創作の仕事' });
+const HIATUS_SHORT = Object.freeze({ rest: '休養のための休止', family: '家族を迎えるための休止', consider: 'これからを考えるための休止' });
+
+function historyText(a) {
+  if (a.row === 'job') {
+    if (a.extraWork) return 'アルバイトを増やした。';
+    if (a.cause === 'quit') return '本業を辞め、活動に専念した。';
+    if (a.cause === 'reduce') return '本業の勤務を減らした。';
+    if (a.cause === 'move') return `首都圏で${JOB_START[a.profile] ?? '仕事'}を始めた。`;
+    return `学業を終え、${JOB_START[a.profile] ?? '仕事'}を始めた。`;
+  }
+  if (a.row === 'home') {
+    if (a.commute) return '必要な時だけ首都圏に通い始めた。';
+    if (a.apart) return '単身で首都圏に移った。';
+    return a.family ? '家族で首都圏に引っ越した。' : '首都圏に引っ越した。';
+  }
+  if (a.row === 'household') {
+    if (a.child) return '家族が増えた。';
+    if (a.status === 'dating') return '交際を始めた。';
+    if (a.status === 'married') return '結婚した。';
+    if (a.status === 'partnered') return 'パートナーと一緒に暮らし始めた。';
+    return a.separated ? '別々の道を選び、別居・離婚の手続きをした。' : '交際していた人と、別々の道を選んだ。';
+  }
+  if (a.row === 'hiatus') return a.start ? `${HIATUS_SHORT[a.kind] ?? '休止'}に入った。` : '活動を再開した。';
+  if (a.row === 'end') return `活動を終えた（${REASON_LABELS[a.reason] ?? '気持ちの区切りとして'}）。`;
+  return undefined;
+}
+
 // 支援の案内カード（12.9）。相談できる相手と窓口を探すことを勧める一般的な文。実在の団体名を書かない。
 export const SUPPORT_CARD = Object.freeze({
   title: 'ひとりで抱えこまないで',
@@ -226,6 +286,75 @@ const TEXTS = Object.freeze({
     return a.wasMarried ? '話し合って、別々の道を選んだ。別居・離婚の手続きをした。' : '話し合って、別々の道を選んだ。';
   },
 
+  // 活動の区切り（EV27。LIFE D10）
+  'life.c.endConsider': () => 'これからの活動のことを考える',
+  'life.c.endConsider.situation.family': () => '家庭と子育てのことを考える時間が増えた。これからの活動をどうするか、考える時期が来た。',
+  'life.c.endConsider.situation.life_first': () => '暮らしが大きく変わった。これからの活動をどうするか、考える時期が来た。',
+  'life.c.endConsider.situation.quiet': () => 'このところ、活動に使う時間が少なくなっている。',
+  'life.c.endConsider.situation.done': () => '長く活動を続けてきた。ここで一つの区切りを考えてもいい頃かもしれない。',
+  'life.c.endConsider.situation.other_goal': () => '活動とは別に、挑戦してみたいことが見えてきた。',
+  'life.c.endConsider.situation.closure': () => 'ふと、これからの活動のことを考えた。',
+  'life.c.endConsider.continue': () => '活動を続ける',
+  'life.c.endConsider.back': () => '活動に戻る',
+  'life.c.endConsider.think': (a) => `休止して考える（${a.months}か月）`,
+  'life.c.endConsider.end': () => '活動を終える',
+  'life.c.endConsider.done': (a) => ({ continue: '活動を続けることにした。', think: 'しばらく休止して考えることにした。', end: `活動を終えることにした（${REASON_LABELS[a.reason] ?? '気持ちの区切りとして'}）。` })[a.optionId],
+  'life.c.familyReturn.consider_end': () => '卒業を考える',
+
+  // 後日談と観察終了時の描写（LIFE D11。実際の記録だけを使う）
+  'life.epilogue.place': (a) => `活動を終えて数か月がたった。${PLACE(a)}で暮らしながら、${DOING[a.profile] ?? '毎日を過ごしている'}。${AFTER[a.reason] ?? ''}`,
+  'life.epilogue.people': (a) => {
+    let head;
+    if (a.partner && a.kids > 0) head = `数年後。パートナーと${a.kids}人の子どもとの暮らしは、にぎやかに続いている。`;
+    else if (a.partner) head = a.married ? '数年後。結婚したパートナーとの穏やかな暮らしが続いている。' : '数年後。パートナーとの穏やかな暮らしが続いている。';
+    else if (a.dating) head = '数年後。交際している人とは、今も休みの日によく会っている。';
+    else if (a.kids > 0) head = '数年後。子どもの成長を、そばで見守っている。';
+    else head = '数年後。一人の時間を大切にしながら、自分のペースで暮らしている。';
+    return a.friend ? `${head}${who({ who: a.friend })}とは、今もときどき会って話す。` : head;
+  },
+  'life.epilogue.peopleNow': (a) => {
+    let head;
+    if (a.partner && a.kids > 0) head = `パートナーと${a.kids}人の子どもと暮らしている。`;
+    else if (a.partner) head = a.married ? '結婚したパートナーと暮らしている。' : 'パートナーと暮らしている。';
+    else if (a.dating) head = '交際している人がいる。';
+    else if (a.kids > 0) head = '子どもと暮らしている。';
+    else head = '自分のペースで暮らしている。';
+    return a.friend ? `${head}${who({ who: a.friend })}とは、ときどき会って話す。` : head;
+  },
+  'life.epilogue.legacy': (a) => `残した作品のなかで、いちばん多く再生されたのは${a.year}年に公開した${KIND_LABELS[a.kind] ?? '作品'}だった。`,
+  'life.epilogue.values': (a) => {
+    if (a.motivation === 'hobby') return `今も趣味で${AXIS_ACTS[a.axis] ?? '好きなことを続けている'}。`;
+    if (a.motivation === 'expression') return '形を変えて、表現することは続けている。';
+    return '活動で身につけたことを、これからの仕事に生かそうとしている。';
+  },
+  'life.epilogue.closing': () => 'VTuberとして過ごした日々は、今も大切な記憶として残っている。',
+  'life.epilogue.now': (a) => {
+    const head = a.status === 'hiatus'
+      ? `観察の終わりの時点で、VTuberとしての活動は休止中だ（${HIATUS_SHORT[a.hiatusKind] ?? '休止'}）。`
+      : '観察の終わりの時点で、VTuberとしての活動はまだ続いている。';
+    return `${head}中の人は${PLACE(a)}で暮らしながら、${DOING[a.profile] ?? '毎日を過ごしている'}。`;
+  },
+
+  // 暮らしの年表（LIFE D12）
+  'life.history': (a) => historyText(a),
+
+  // 結果の振り返りの節（LIFE D12）
+  'life.summary.ending': () => '活動の区切り',
+  'life.summary.ending.final': (a) => `${ymJa(a.ym)}に活動を終えた。${REASON_LABELS[a.reason] ?? '気持ちの区切りとして'}の決断だった。観察した期間は${a.months}か月。`,
+  'life.summary.ending.snapshot': (a) => `${a.observer ? '観察を終えた' : '観察の期間の終わりの'}時点で、活動は${a.status === 'hiatus' ? '休止中' : 'まだ続いていた'}。観察した期間は${a.months}か月。`,
+  'life.summary.ending.noHiatus': () => '活動を休止した期間はなかった。',
+  'life.summary.label.hiatusCount': (a) => `${HIATUS_SHORT[a.kind] ?? '休止'}の回数`,
+  'life.summary.label.hiatusMonths': (a) => `${HIATUS_SHORT[a.kind] ?? '休止'}の月数`,
+  'life.summary.chronicle': () => '暮らしの年表',
+  'life.summary.chronicle.none': () => '暮らしの大きな変化はなく、落ち着いた日々が続いた。',
+  'life.summary.people': () => '人との関係',
+  'life.summary.people.none': () => '繰り返し登場した人はいなかった。',
+  'life.summary.person': (a) => {
+    if (a.kind === 'partner') return a.state === 'ended' ? '交際・結婚していた人' : 'パートナー';
+    return WHO[a.origin] ?? '友人';
+  },
+  'life.summary.children': () => '子ども',
+
   // 選択の「分かっていること」の行（12.4。確率や増加率を書かない）
   'life.fact.income': (a) => `月収 ${yen(a.yen)}`,
   'life.fact.workHours': (a) => `仕事の時間 週${a.hours}時間`,
@@ -279,6 +408,8 @@ const TEXTS = Object.freeze({
   'life.fact.relationEndsPartner': () => '交際・結婚している関係を終える',
   'life.fact.relationEndsFriend': () => '友人と疎遠になる',
   'life.fact.consultSomeone': () => '信頼できる人や相談窓口に話す',
+  'life.fact.considerEndNextMonth': () => '休止のまま、翌月に活動を続けるかどうかを考える',
+  'life.fact.activityMonths': (a) => `活動した期間: ${a.months}か月`,
 });
 
 // 文面に使わない言葉（LIFE D5）。試験で全部の文を検査する。

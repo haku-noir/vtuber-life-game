@@ -2,7 +2,7 @@
 // EV95 関係の破局・疎遠（重い局面）、EV96 育児休業からの復帰、家族が増える。
 // 妊娠・出産・別れの場面は描写しない。誰かを責めない。家族の出来事は公開しない（休止の告知は理由なし）。
 
-import { addMonths, ageOn } from '../core/calendar.js';
+import { addMonths, ageOn, nextMonthStart } from '../core/calendar.js';
 import { addHistory } from './state.js';
 import {
   addModifier, allowedAgain, clampScore, drawInt, isActive, isOnHiatus, lifeOf, partnerOf, setPersonState,
@@ -166,7 +166,7 @@ export const FAMILY_EVENT_DEFS = [
 
 export const familyReturn = {
   id: RETURN,
-  version: 1,
+  version: 2,
   track: 'life',
   textKey: 'life.c.familyReturn.done',
   eligible: (ctx) => {
@@ -185,6 +185,7 @@ export const familyReturn = {
         { id: 'back', textKey: 'life.c.familyReturn.back', args: {}, facts: [fact('backNormal')] },
         { id: 'back_changed', textKey: 'life.c.familyReturn.back_changed', args: {}, facts: [fact('activityTimeRange', { from: c.pace[0], to: c.pace[1] }), fact('nightSlots')] },
         { id: 'extend', textKey: 'life.c.familyReturn.extend', args: {}, facts: [fact('hiatusMonthsRange', { from: c.extendMonths[0], to: c.extendMonths[1] })] },
+        { id: 'consider_end', textKey: 'life.c.familyReturn.consider_end', args: {}, facts: [fact('considerEndNextMonth')] },
       ],
     };
   },
@@ -198,8 +199,11 @@ export const familyReturn = {
         addModifier(ctx, { kind: 'pace', factor: pace, untilDay: addMonths(ctx.date, c.paceMonths) });
         addModifier(ctx, { kind: 'slots', factor: ctx.params.family.childWish.keepGoingSlots, untilDay: addMonths(ctx.date, c.paceMonths) });
       }
-    } else {
+    } else if (optionId === 'extend') {
       extendHiatus(ctx, addMonths(ctx.date, drawInt(s, c.extendMonths)), RETURN);
+    } else {
+      // 卒業を考える（EV27へ）: 休止のまま、翌月の初日に活動の区切りの選択を出す（LIFE D9）。
+      ctx.schedule.choice('life.end.consider', nextMonthStart(ctx.date), { fromFamily: true });
     }
     return { args: { optionId } };
   },

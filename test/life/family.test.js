@@ -87,7 +87,7 @@ test('life: 休止して迎えると、家族が増える前から休止し、�
   assert.ok(start.date < plan.arrivalDay, 'the leave starts before the family grows');
   assert.ok(s.events.some((e) => e.textKey === 'life.hiatus.start' && e.visibility === 'public'));
   assert.equal(s.personas[0].status, 'hiatus');
-  assert.deepEqual(optionIds(q), ['back', 'back_changed', 'extend']);
+  assert.deepEqual(optionIds(q), ['back', 'back_changed', 'extend', 'consider_end']);
   game.choose(q.decisionId, 'back_changed');
   const l = game.state.areas.life;
   assert.equal(game.state.personas[0].status, 'active');

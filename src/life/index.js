@@ -4,7 +4,7 @@
 import { initLife, validateLife } from './state.js';
 import { maybeCloseWeek, monthCloseFriends, takeActivityHours, writeTimeBudget } from './time.js';
 import { childcare, commute, jobIncome, livingCost, rent } from './money.js';
-import { statusView, supportCardView } from './views.js';
+import { statusView, supportCardView, timelineView } from './views.js';
 import { render } from './text.js';
 import { EVENT_DEFS } from './events.js';
 import { CHOICES, CHOICE_EVENT_DEFS } from './choices.js';
@@ -13,10 +13,13 @@ import { restConsider, restEventDef, restReturn } from './rest.js';
 import {
   FAMILY_EVENT_DEFS, childWish, childWishEventDef, crisis, crisisEventDef, familyReturn, hintEventDef, respondToHints,
 } from './family.js';
+import { endConsider, endEventDef } from './endchoice.js';
+import { buildEpilogue } from './epilogue.js';
+import { chronicleSection, endingSection, peopleSection } from './summary.js';
 
 export default {
   id: 'life',
-  version: '3',
+  version: '4',
   register(reg) {
     reg.slice({ init: initLife, validate: validateLife });
     // 月初の計画（LIFE D4）: 本業の収入、生活費、家賃の差額、育児費、通いの交通費の順。
@@ -39,8 +42,16 @@ export default {
     // 家族と関係の重大イベント（LIFE D9、37章）。
     for (const def of [...FAMILY_EVENT_DEFS, hintEventDef, childWishEventDef, crisisEventDef]) reg.eventDef(def);
     for (const choice of [childWish, familyReturn, crisis]) reg.choice(choice);
+    // 活動の区切り、後日談、結果の振り返り（LIFE D10〜D12）。
+    reg.eventDef(endEventDef);
+    reg.choice(endConsider);
+    reg.epilogue({ build: buildEpilogue });
+    reg.summary({ id: 'life.ending', order: 50, build: endingSection });
+    reg.summary({ id: 'life.chronicle', order: 51, build: chronicleSection });
+    reg.summary({ id: 'life.people', order: 52, build: peopleSection });
     reg.view({ name: 'life.status', build: statusView });
     reg.view({ name: 'life.supportCard', build: supportCardView });
+    reg.view({ name: 'life.timeline', build: timelineView });
     reg.text({ prefix: 'life.', render });
   },
 };

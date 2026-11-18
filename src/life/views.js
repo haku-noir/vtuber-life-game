@@ -1,10 +1,10 @@
 // 画面用の読取り（LIFE D12）。確定済みの状態だけから作る（核が写しを凍結して返す）。
 
-import { ageOn, ym } from '../core/calendar.js';
+import { ageOn, toIso, ym } from '../core/calendar.js';
 import { mainPersona } from './state.js';
 import { slotWeights } from './time.js';
 import {
-  PROFILE_LABELS, REGION_LABELS, SUPPORT_CARD, hiatusLabel, householdLabel, personLabel, relationLabel, slotsLabel, yen,
+  PROFILE_LABELS, REGION_LABELS, SUPPORT_CARD, hiatusLabel, householdLabel, personLabel, relationLabel, render, slotsLabel, yen, ymJa,
 } from './text.js';
 
 const hours = (x) => Math.round(x);
@@ -66,7 +66,7 @@ export function statusView({ state, params }) {
   return { title: '今の暮らし', rows: displayRows(out), ...out };
 }
 
-const ymText = (name) => `${Number(name.slice(0, 4))}年${Number(name.slice(5, 7))}月`;
+const ymText = ymJa;
 
 // 画面がそのまま出せる行（題と値の組。すべて日本語）。UI はこの rows を出し、ほかの欄は判断用の値として使う。
 function displayRows(v) {
@@ -91,4 +91,11 @@ function displayRows(v) {
 // 支援の案内カード life.supportCard（12.9、LIFE D5）。引数なしで題と本文を返す。
 export function supportCardView() {
   return { title: SUPPORT_CARD.title, body: SUPPORT_CARD.body };
+}
+
+// 暮らしの年表 life.timeline（LIFE D12）: 年表の行を日付の順に、日本語の文で返す。
+export function timelineView({ state }) {
+  const life = state.areas.life;
+  if (!life) return [];
+  return life.history.map((h) => ({ id: h.id, date: toIso(h.day), ym: ym(h.day), kind: h.kind, text: render('life.history', { row: h.kind, ...h.data }) }));
 }

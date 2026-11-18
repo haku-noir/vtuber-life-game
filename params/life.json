@@ -2,6 +2,26 @@
   "schema": "vtl-params-1",
   "area": "life",
   "entries": {
+    "choices.endConsider": {
+      "value": {
+        "monthly": 0.001,
+        "afterMonths": 24,
+        "intervalMonths": 36,
+        "maxPerRun": 2,
+        "lifeChangeMonths": 6,
+        "lifeChangeFactor": 2,
+        "quietWeeks": 13,
+        "quietHours": 5,
+        "quietFactor": 2,
+        "longMonths": 96,
+        "longFactor": 1.5,
+        "considerMonths": 3,
+        "youngChildAge": 3
+      },
+      "from": "LIFE D10（活動の区切りを考える。設計の月0.005・24か月から、一周の選択の目安（P-17a 3〜5回）に合わせて下げた）",
+      "class": "仮置き",
+      "provisional": true
+    },
     "choices.homeMove": {
       "value": {
         "monthly": 0.006,
@@ -71,6 +91,24 @@
       },
       "from": "P-18 EV25（月1%、再発12か月）、倍率は LIFE D8",
       "class": "仮置き",
+      "provisional": true
+    },
+    "epilogue.afterwordChars": {
+      "value": [
+        150,
+        350
+      ],
+      "from": "P-17a 後日談（2〜4枚、合計150〜350字）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "epilogue.snapshotChars": {
+      "value": [
+        1,
+        150
+      ],
+      "from": "LIFE D11（観察終了時の描写は150字以内）",
+      "class": "ゲーム設定",
       "provisional": true
     },
     "events.childGrows": {
