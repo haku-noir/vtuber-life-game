@@ -66,8 +66,11 @@ export function mountApp({ root, overlay, announcer, controller: ctrl, ui }) {
       const make = SCREENS[s.name];
       instance = make ? make(ctrl, env) : null;
       root.replaceChildren(instance ? instance.el : h('p', { class: 'boot' }, '読み込んでいます…'));
+      // 画面を付けた後にフォーカスを移す（付ける前の要素にはフォーカスできない）。選択を待っていれば選択の説明へ（UI D8）。
+      const choiceTitle = root.querySelector('#choice-title');
       const heading = root.querySelector('h1');
-      if (heading && s.name !== 'observe') {
+      if (choiceTitle) choiceTitle.focus();
+      else if (heading && s.name !== 'observe') {
         heading.setAttribute('tabindex', '-1');
         heading.focus();
       }

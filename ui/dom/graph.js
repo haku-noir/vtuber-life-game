@@ -20,6 +20,7 @@ export function createGraph({ ctrl, getModel, interactive = true, ui, markersFor
   let showAttribution = false;
   let model = null;
   let prevLast = null;
+  let prevAxis = null;
   let drag = null;
   let wheelAcc = 0;
 
@@ -95,10 +96,10 @@ export function createGraph({ ctrl, getModel, interactive = true, ui, markersFor
   }
 
   function renderPlot() {
-    const W = Math.max(280, Math.floor(plot.clientWidth || 640));
+    const W = Math.max(220, Math.floor(plot.clientWidth || 640));
     const H = W < 480 ? 230 : 300;
-    const ml = 46;
-    const mr = 46;
+    const ml = W < 360 ? 38 : 46;
+    const mr = W < 360 ? 38 : 46;
     const mt = 24;
     const mb = 46;
     const plotW = W - ml - mr;
@@ -129,6 +130,9 @@ export function createGraph({ ctrl, getModel, interactive = true, ui, markersFor
 
     const g = s('g', { 'clip-path': `url(#${id}-clip)` });
     const layer = s('g', { class: 'layer' });
+    const leftLayer = s('g', { class: 'axis-left-layer' });
+    const rightLayer = s('g', { class: 'axis-right-layer' });
+    layer.append(rightLayer, leftLayer);
     g.append(layer);
 
     // 新規登録の棒（0を基準）
@@ -136,27 +140,27 @@ export function createGraph({ ctrl, getModel, interactive = true, ui, markersFor
       const bw = Math.max(1, slotW * 0.6);
       for (const b of model.series.G) {
         const y = yR(b.v);
-        layer.append(s('rect', { x: x(b.i) - bw / 2, y, width: bw, height: Math.max(0, base - y), class: b.partial ? 'bar-g partial' : 'bar-g', fill: b.partial ? `url(#${id}-hatch)` : null }));
+        rightLayer.append(s('rect', { x: x(b.i) - bw / 2, y, width: bw, height: Math.max(0, base - y), class: b.partial ? 'bar-g partial' : 'bar-g', fill: b.partial ? `url(#${id}-hatch)` : null }));
       }
     }
     // 登録者の線（実線）
     if (visible.S) {
       for (const seg of model.series.S) {
-        if (seg.length > 1) layer.append(s('path', { d: pathOf(seg.map((p) => [x(p.i), yL(p.v)])), class: 'line-s' }));
+        if (seg.length > 1) leftLayer.append(s('path', { d: pathOf(seg.map((p) => [x(p.i), yL(p.v)])), class: 'line-s', 'vector-effect': 'non-scaling-stroke' }));
         const lastP = seg[seg.length - 1];
-        if (seg.length === 1 || lastP.partial) layer.append(s('circle', { cx: x(lastP.i), cy: yL(lastP.v), r: 3, class: lastP.partial ? 'dot-s partial' : 'dot-s' }));
+        if (seg.length === 1 || lastP.partial) leftLayer.append(s('circle', { cx: x(lastP.i), cy: yL(lastP.v), r: 3, class: lastP.partial ? 'dot-s partial' : 'dot-s' }));
       }
     }
     // 同接の線（破線と点。null の週で切る）と特別配信の最高同接（ひし形）
     if (visible.C) {
       for (const seg of model.series.C) {
-        if (seg.length > 1) layer.append(s('path', { d: pathOf(seg.map((p) => [x(p.i), yR(p.v)])), class: 'line-c' }));
-        if (slotW >= 4 || seg.length === 1) for (const p of seg) layer.append(s('circle', { cx: x(p.i), cy: yR(p.v), r: 2.5, class: p.partial ? 'dot-c partial' : 'dot-c' }));
+        if (seg.length > 1) rightLayer.append(s('path', { d: pathOf(seg.map((p) => [x(p.i), yR(p.v)])), class: 'line-c', 'vector-effect': 'non-scaling-stroke' }));
+        if (slotW >= 4 || seg.length === 1) for (const p of seg) rightLayer.append(s('circle', { cx: x(p.i), cy: yR(p.v), r: 2.5, class: p.partial ? 'dot-c partial' : 'dot-c' }));
       }
       for (const p of model.series.peaks) {
         const cx = x(p.i);
         const cy = yR(p.v);
-        layer.append(s('path', { d: `M${cx} ${cy - 5} L${cx + 5} ${cy} L${cx} ${cy + 5} L${cx - 5} ${cy} Z`, class: 'peak' }));
+        rightLayer.append(s('path', { d: `M${cx} ${cy - 5} L${cx + 5} ${cy} L${cx} ${cy + 5} L${cx - 5} ${cy} Z`, class: 'peak' }));
       }
     }
     // 名義・チャンネルの終了（後ろを0で埋めない）
@@ -219,6 +223,21 @@ export function createGraph({ ctrl, getModel, interactive = true, ui, markersFor
       layer.style.transform = 'translateX(0px)';
     }
     prevLast = model.lastIndex;
+    // 目盛りの上端が上がったときは、前の目盛りの高さから新しい高さへ穏やかに縮める（6.2。動き軽減なら瞬時）
+    if (interactive && model.atLatest && prevAxis && !reducedMotion()) {
+      const grow = (el, from, to) => {
+        if (!(to > from)) return;
+        el.style.transformBox = 'view-box';
+        el.style.transformOrigin = `0px ${base}px`;
+        el.style.transform = `scale(1, ${to / from})`;
+        el.getBoundingClientRect();
+        el.style.transition = `transform ${ui.graph.shiftMs * 2}ms ease-out`;
+        el.style.transform = 'scale(1, 1)';
+      };
+      grow(leftLayer, prevAxis.left, model.left.max);
+      grow(rightLayer, prevAxis.right, model.right.max);
+    }
+    prevAxis = { left: model.left.max, right: model.right.max };
   }
 
   function summaryText() {
@@ -373,7 +392,7 @@ export function createGraph({ ctrl, getModel, interactive = true, ui, markersFor
       const w = Math.floor(plot.clientWidth);
       if (w !== lastW && model) {
         lastW = w;
-        render();
+        requestAnimationFrame(() => render()); // 大きさの通知の中で描き直さない（通知の繰り返しを避ける）
       }
     }).observe(plot);
   }

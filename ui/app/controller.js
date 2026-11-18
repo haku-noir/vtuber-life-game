@@ -128,6 +128,42 @@ export function createController({ api, params, ui, store, settings, persistSett
       obs.eventsEnd[track] = obs.events[track].length < pageSize();
     }
     graph = { range: current.graphRange, following: true, end: null, axis: null };
+    obs.works = { sort: 'recent', shown: ui.works.pageSize, items: [], total: 0 };
+    obs.workOpen = null;
+    obs.workDetail = null;
+    loadWorks();
+    loadStreams();
+  }
+
+  // ---------------- 作品と配信（UI D6） ----------------
+
+  // 作品カードを並びの順に、見せる数だけ読む（読取りの上限は1回50件）。
+  function loadWorks() {
+    if (!has('activity.works')) return;
+    const w = obs.works;
+    const items = [];
+    let total = 0;
+    for (let offset = 0; offset < w.shown; offset += 50) {
+      const r = view('activity.works', { sort: w.sort, limit: Math.min(50, w.shown - offset), offset });
+      total = r.total;
+      items.push(...r.items);
+      if (offset + 50 >= r.total) break;
+    }
+    obs.works = { ...w, items, total };
+    if (obs.workOpen) loadWorkDetail(obs.workOpen);
+  }
+
+  function loadWorkDetail(id) {
+    const work = tryView('activity.work', { id });
+    obs.workDetail = work ? { work, comments: tryView('activity.comments', { target: 'release', id }) } : null;
+    if (!work) obs.workOpen = null;
+  }
+
+  // 直近の配信と、最新の配信の配信コメント。配信したことがなければコメントを読まない。
+  function loadStreams() {
+    const streams = tryView('activity.streams');
+    obs.streams = streams;
+    obs.streamComments = streams && streams.count > 0 ? tryView('activity.comments', { target: 'stream', index: 0 }) : null;
   }
 
   function refreshAfter(results) {
@@ -164,6 +200,13 @@ export function createController({ api, params, ui, store, settings, persistSett
         const known = new Set(obs.markers.map((m) => m.id));
         for (const e of added.slice().reverse()) if (isMarkerEvent(e) && !known.has(e.id)) obs.markers.push(toMarker(e));
       }
+    }
+    // 作品と配信は、週が確定したときと出来事（公開・配信）があったときだけ読み直す（代表コメントを描画ごとに変えない）。
+    if (weekClosed || newEvents > 0) {
+      loadWorks();
+      const before = obs.streams ? obs.streams.count : 0;
+      const streams = tryView('activity.streams');
+      if (weekClosed || !streams || streams.count !== before) loadStreams();
     }
     obs.version += 1;
   }
@@ -263,11 +306,28 @@ export function createController({ api, params, ui, store, settings, persistSett
     announce(epilogue && epilogue.kind === 'afterword' ? '後日談' : '観察の終わりの時点');
   }
 
+  // 結果の振り返りの「作品の公開物id」の節を、作品カードにして見せるための読取り（UI D9）。
+  function resultWorks(summary) {
+    const cards = {};
+    for (const sec of (summary && summary.sections) || []) {
+      for (const b of sec.blocks) {
+        if (b.type !== 'releases') continue;
+        for (const id of b.ids) {
+          const w = tryView('activity.work', { id });
+          if (w) cards[id] = { work: w, comments: tryView('activity.comments', { target: 'release', id }) };
+        }
+      }
+    }
+    return cards;
+  }
+
   function goResult() {
     dialog = null;
+    const summary = view('summary');
     setScreen({
       name: 'result',
-      summary: view('summary'),
+      workCards: resultWorks(summary),
+      summary,
       header: view('header'),
       epilogue: view('epilogue'),
       meta: view('meta'),
@@ -603,7 +663,9 @@ export function createController({ api, params, ui, store, settings, persistSett
           list.push('collapseChoice');
         } else {
           if (screen.choice) list.push('expandChoice');
-          list.push('togglePause', 'setSpeed', 'graphRange', 'graphScroll', 'askEnd', 'toggleProfile', 'loadOlderEvents', 'exportSave', 'openSettings');
+          list.push('togglePause', 'setSpeed', 'graphRange', 'graphScroll', 'askEnd', 'toggleProfile', 'loadOlderEvents', 'worksSort', 'openWork', 'exportSave', 'openSettings');
+          if (obs && obs.works.items.length < obs.works.total) list.push('worksMore');
+          if (obs && obs.workOpen) list.push('closeWork');
           if (!graph.following) list.push('graphLatest');
         }
         break;
@@ -770,6 +832,30 @@ export function createController({ api, params, ui, store, settings, persistSett
         break;
       case 'graphScroll':
         scrollGraph(payload);
+        break;
+      case 'worksSort':
+        if (!['recent', 'top'].includes(payload) || !obs) return;
+        obs.works = { ...obs.works, sort: payload, shown: ui.works.pageSize };
+        loadWorks();
+        obs.version += 1;
+        break;
+      case 'worksMore':
+        if (!obs || obs.works.items.length >= obs.works.total) return;
+        obs.works = { ...obs.works, shown: obs.works.shown + ui.works.pageSize };
+        loadWorks();
+        obs.version += 1;
+        break;
+      case 'openWork':
+        if (!obs || typeof payload !== 'string') return;
+        obs.workOpen = payload;
+        loadWorkDetail(payload);
+        obs.version += 1;
+        break;
+      case 'closeWork':
+        if (!obs) return;
+        obs.workOpen = null;
+        obs.workDetail = null;
+        obs.version += 1;
         break;
       case 'graphLatest':
         graph = { ...graph, following: true, end: null, axis: null };

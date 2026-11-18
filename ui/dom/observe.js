@@ -1,11 +1,13 @@
-// 観察の画面（UI D3、D4、D5、D7、D8、D10）。見出しと操作、月内進捗、週グラフ、横の欄（能力・暮らし）、
+// 観察の画面（UI D3〜D8、D10）。見出しと操作、月内進捗、週グラフ、作品と配信、横の欄（能力・暮らし）、
 // 二つの生活の一覧、選択の対話。画面を作り直さずに部分ごとに更新し、一覧の読んでいる位置とフォーカスを保つ。
-// 狭い画面（layout.wideMinPx 未満）では、週グラフの下を「出来事」「能力」「暮らし」のタブに分ける。
+// 狭い画面（layout.wideMinPx 未満）では、週グラフの下を「出来事」「作品」「能力」「暮らし」のタブに分ける。
+// 生配信をしない人（liveMode が off）は作品の欄を先に置き、タブの初期を「作品」にする。
 
 import { h, button, clear, fill, textBlock } from './h.js';
 import { eventItem, supportBlock } from './parts.js';
 import { createGraph } from './graph.js';
 import { createRadar } from './radar.js';
+import { createStreamsSection, createWorksSection } from './works.js';
 import { formatElapsed, formatYen, formatYmJa, formatMonthDay } from '../app/format.js';
 import { FORMAT, LIVE_MODE, PERSONA_STATUS, speedLabel } from '../app/labels.js';
 
@@ -16,9 +18,15 @@ const TRACKS = [
 
 const TABS = [
   ['events', '出来事'],
+  ['works', '作品'],
   ['skills', '能力'],
   ['life', '暮らし'],
 ];
+
+// 読取りの { label, value } の行だけを、項目と値の2列で出す。
+function rowsList(rows) {
+  return h('dl', { class: 'pairs' }, rows.map((r) => [h('dt', null, String(r.label)), h('dd', null, r.value === null || r.value === undefined ? '—' : String(r.value))]));
+}
 
 export function createObserve(ctrl, env) {
   const ui = env.ui;
@@ -64,8 +72,14 @@ export function createObserve(ctrl, env) {
     skills: h('section', { class: 'tab-panel', id: 'panel-skills', 'aria-labelledby': 'side-skills' }, h('h2', { id: 'side-skills' }, '能力'), sideSkills),
     life: h('section', { class: 'tab-panel', id: 'panel-life', 'aria-labelledby': 'side-life' }, h('h2', { id: 'side-life' }, '今の暮らし'), sideLife, sideLoad, sideMoney),
     events: h('div', { class: 'obs-lives tab-panel', id: 'panel-events' }, TRACKS.map(([track]) => lists[track].section)),
+    works: h('div', { class: 'obs-works tab-panel', id: 'panel-works' }),
   };
-  let activeTab = 'events';
+  const worksSection = createWorksSection(ctrl, env);
+  const streamsSection = createStreamsSection(ctrl, env);
+  const videoFirst = ctrl.obs && ctrl.obs.header.persona.liveMode === 'off';
+  if (videoFirst) panels.works.append(worksSection.el, streamsSection.el);
+  else panels.works.append(streamsSection.el, worksSection.el);
+  let activeTab = videoFirst ? 'works' : 'events';
   const tabButtons = {};
   const tablist = h('div', { class: 'obs-tabs', role: 'tablist', 'aria-label': '観察の欄' });
   for (const [key, label] of TABS) {
@@ -125,6 +139,7 @@ export function createObserve(ctrl, env) {
     h('section', { class: 'obs-graph', 'aria-labelledby': 'obs-graph-title' }, h('h2', { id: 'obs-graph-title' }, '週の記録'), graph.el),
     tablist,
     h('aside', { class: 'obs-side' }, panels.skills, panels.life),
+    panels.works,
     panels.events,
   );
 
@@ -172,10 +187,15 @@ export function createObserve(ctrl, env) {
       fill(sideSkills, radar.el);
     }
     radar.update({ skills: obs.skills, notes: obs.skillNotes });
+    // 生活の読取りは、名前の付いた行（rows）だけを出す。ほかの欄は計算のための値なので出さない。
     const ls = obs.lifeStatus;
-    fill(sideLife, ls ? textBlock(ls) : h('p', { class: 'empty' }, '暮らしの様子はまだ表示できません。'));
-    fill(sideLoad, obs.load ? h('div', null, h('h3', null, '負荷'), textBlock(obs.load)) : null);
-    fill(sideMoney, h('dl', { class: 'pairs' }, h('dt', null, '資金'), h('dd', null, formatYen(obs.money.cash))));
+    fill(sideLife, ls && Array.isArray(ls.rows) && ls.rows.length ? rowsList(ls.rows) : h('p', { class: 'empty' }, '暮らしの様子はまだありません。'));
+    const load = obs.load;
+    fill(sideLoad, load ? rowsList([
+      { label: '負荷', value: typeof load.stage === 'string' ? load.stage : null },
+      { label: '活動のペース', value: typeof load.paceLabel === 'string' ? load.paceLabel : null },
+    ]) : null);
+    fill(sideMoney, rowsList([{ label: '資金', value: formatYen(obs.money.cash) }]));
   }
 
   function renderLists(obs) {
@@ -244,7 +264,7 @@ export function createObserve(ctrl, env) {
       return;
     }
     const p = c.pending;
-    const title = h('h2', { id: 'choice-title', tabindex: '-1' }, p.title);
+    const title = h('h2', { id: 'choice-title', tabindex: '-1', dataset: { focusKey: 'choice-title' } }, p.title);
     const options = p.options.map((o) => h('label', { class: `option${c.selected === o.id ? ' selected' : ''}` },
       h('input', {
         type: 'radio',
@@ -277,15 +297,20 @@ export function createObserve(ctrl, env) {
     banner.textContent = s.banner ? `デビュー: ${s.banner}` : '';
     renderProfile();
     renderChoice();
-    if (obs && obs.version !== lastObsVersion) {
+    const density = ctrl.settings.density;
+    if (obs && (obs.version !== lastObsVersion || density !== lastDensity)) {
       lastObsVersion = obs.version;
+      lastDensity = density;
       renderHeader(obs);
       renderSide(obs);
       renderLists(obs);
+      worksSection.update();
+      streamsSection.update();
     }
     if (obs) renderGraph(obs);
     frame();
   }
+  let lastDensity = null;
 
   function frame() {
     const info = ctrl.sessionInfo();

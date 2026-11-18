@@ -382,7 +382,7 @@ test('画面: 観察を終えると確かめた後に観察の終わりの時点
   assert.deepEqual(env.ctrl.actions(), ['nextLife', 'exportSave', 'toTitle']);
 });
 
-test('画面: 生まれるから操作なしで観察の上限まで進み、選択に答えると結果に届く（今ある領域で）', { timeout: 120000 }, async () => {
+test('画面: 生まれるから操作なしで観察の上限まで進み、選択に答えると結果に届く', { timeout: 120000 }, async () => {
   const env = make({ speed: 4, seed: 3 });
   await toObserve(env);
   let frames = 0;

@@ -19,7 +19,7 @@ test('画面: サーバーのパスの解決は許した場所の外を null に
   assert.equal(resolveSafe(root, '/src/api.js?x=1'), join(root, 'src', 'api.js'));
   assert.equal(resolveSafe(root, '/params/core.json'), join(root, 'params', 'core.json'));
   for (const bad of ['/docs/spec/research-data.md', '/README.md', '/ui/../docs/spec/spec-main.md', '/ui/%2e%2e/AGENTS.md',
-    '/ui/..%2f..%2fAGENTS.md', '/ui\\..\\AGENTS.md', '/C:/Windows/win.ini', '/ui/%00x', '/%E0%A4%A', 'ui/index.html', '/', '/test/ui/serve.test.js', '/tools/serve.js']) {
+    '/ui/..%2f..%2fAGENTS.md', '/ui\\..\\AGENTS.md', '/X:/x.json', '/ui/%00x', '/%E0%A4%A', 'ui/index.html', '/', '/test/ui/serve.test.js', '/tools/serve.js']) {
     assert.equal(resolveSafe(root, bad), null, bad);
   }
   assert.ok(resolveSafe(root, '/ui/app/controller.js').startsWith(root + sep));

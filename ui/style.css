@@ -167,8 +167,8 @@ dl.pairs dd { margin: 0; }
 .obs-controls { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .speeds { display: inline-flex; gap: 0.25rem; }
 .speed.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
-.progress { display: inline-flex; align-items: center; gap: 0.5rem; flex: 1 1 12rem; }
-.progress progress { flex: 1; height: 0.75rem; accent-color: var(--accent); }
+.progress { display: inline-flex; align-items: center; gap: 0.5rem; flex: 1 1 10rem; min-width: 0; max-width: 100%; }
+.progress progress { flex: 1 1 auto; min-width: 4rem; width: 100%; height: 0.75rem; accent-color: var(--accent); }
 .progress-label { font-size: 0.875rem; color: var(--muted); white-space: nowrap; }
 .obs-more { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .banner { background: var(--surface); border-left: 4px solid var(--accent); padding: 0.5rem 0.75rem; border-radius: var(--radius); }
@@ -202,7 +202,7 @@ li.event time { color: var(--muted); font-size: 0.875rem; white-space: nowrap; }
 .legend-item.off { opacity: 0.55; text-decoration: line-through; }
 .graph-axes { display: flex; justify-content: space-between; gap: 0.5rem; color: var(--muted); font-size: 0.875rem; flex-wrap: wrap; }
 .graph-plot { position: relative; width: 100%; overflow: hidden; border-radius: 6px; }
-.graph-plot svg { display: block; }
+.graph-plot svg { display: block; max-width: 100%; height: auto; }
 .graph-plot text { font-size: 14px; fill: var(--muted); }
 .graph-plot .tick-left { text-anchor: end; }
 .graph-plot .tick-right { text-anchor: start; }
@@ -230,10 +230,13 @@ li.event time { color: var(--muted); font-size: 0.875rem; white-space: nowrap; }
 .marker-v path, .marker-v rect { fill: var(--marker-v); }
 .marker-life circle, .marker-life rect { fill: var(--marker-life); }
 .marker.on path, .marker.on rect, .marker.on circle { stroke: var(--focus); stroke-width: 2; }
-.graph-plot .marker-count { font-size: 12px; fill: var(--text); }
+.graph-plot .marker-count { font-size: 14px; fill: var(--text); }
 .graph-info { margin-top: 0.5rem; padding: 0.5rem 0.75rem; background: var(--surface-2); border-radius: var(--radius); }
 .graph-info h3 { margin-top: 0; }
-dl.pairs.compact { grid-template-columns: repeat(auto-fill, minmax(9rem, max-content) minmax(5rem, 1fr)); }
+dl.pairs.compact { grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 0.1rem 0.75rem; }
+@media (min-width: 600px) {
+  dl.pairs.compact { grid-template-columns: minmax(0, max-content) minmax(4rem, 1fr) minmax(0, max-content) minmax(4rem, 1fr); }
+}
 .attribution { margin-top: 0.25rem; }
 .graph-table { overflow-x: auto; }
 .graph-table table { border-collapse: collapse; font-size: 0.875rem; width: 100%; margin-top: 0.5rem; }
@@ -258,6 +261,25 @@ dl.pairs.compact { grid-template-columns: repeat(auto-fill, minmax(9rem, max-con
 .obs-tabs { grid-column: 1 / -1; display: flex; gap: 0.25rem; border-bottom: 1px solid var(--border); }
 .obs-tabs [role="tab"] { border-radius: var(--radius) var(--radius) 0 0; border-bottom: 0; flex: 1 1 0; }
 .obs-tabs [role="tab"][aria-selected="true"] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 700; }
+
+/* 作品と配信（UI D6） */
+.obs-works { display: grid; gap: 12px; align-content: start; }
+.works, .streams { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0.75rem 1rem; }
+.sorts { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-bottom: 0.5rem; }
+.work-list { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); }
+.work-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.6rem 0.75rem; background: var(--surface); }
+.work-card h3 { margin: 0 0 0.25rem; display: flex; flex-wrap: wrap; gap: 0.25rem 0.5rem; align-items: baseline; }
+.work-card.producing { border-style: dashed; }
+.work-card .topics { font-size: 0.875rem; color: var(--muted); }
+.badge.hot { background: var(--notice-bg); color: var(--notice-text); font-weight: 600; }
+.work-detail { border-top: 1px solid var(--grid); margin-top: 0.5rem; padding-top: 0.5rem; }
+.comments h4 { margin: 0.5rem 0 0.25rem; font-size: 1rem; }
+.comment-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+.comment-list li { background: var(--surface-2); border-radius: var(--radius); padding: 0.3rem 0.6rem; }
+.stream-list { list-style: none; margin: 0.25rem 0; padding: 0; }
+.stream-list li { display: flex; flex-wrap: wrap; gap: 0 0.5rem; padding: 0.2rem 0; border-top: 1px solid var(--grid); }
+.stream-list li:first-child { border-top: 0; }
+.stream-list time { color: var(--muted); font-size: 0.875rem; }
 
 /* 確認カードの項目と値（2列。狭い画面では縦に寄せる） */
 .card-sub { font-size: 1rem; margin: 0.75rem 0 0.25rem; color: var(--muted); }
@@ -293,7 +315,7 @@ legend { padding: 0 0.25rem; color: var(--muted); font-size: 0.875rem; }
 .setting input { width: 1.25rem; height: 1.25rem; }
 
 /* 結果 */
-.result-screen { display: grid; gap: 12px; }
+.result-screen { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 ol.rows { list-style: none; margin: 0; padding: 0; }
 ol.rows li { display: flex; flex-wrap: wrap; gap: 0 0.75rem; padding: 0.2rem 0; }
 ol.rows time { color: var(--muted); font-size: 0.875rem; }
@@ -303,7 +325,8 @@ pre { white-space: pre-wrap; font-size: 0.875rem; }
 @media (min-width: 960px) {
   .observe { grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); }
   .obs-graph { grid-column: 1; }
-  .obs-side { grid-column: 2; grid-row: span 2; }
+  .obs-side { grid-column: 2; grid-row: span 3; }
+  .obs-works { grid-column: 1; }
   .obs-lives { grid-column: 1; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 
@@ -313,7 +336,9 @@ pre { white-space: pre-wrap; font-size: 0.875rem; }
   dl.pairs dd { margin-bottom: 0.25rem; }
   .graph-toolbar button { padding: 0.4rem 0.5rem; }
   .legend-item { padding: 0.2rem 0.45rem; }
-  dl.pairs.card-pairs { grid-template-columns: 5.5rem 1fr; gap: 0.15rem 0.75rem; }
+  dl.pairs.card-pairs { grid-template-columns: 5.5rem minmax(0, 1fr); gap: 0.15rem 0.75rem; }
+  dl.pairs.compact { grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 0.1rem 0.75rem; }
+  dl.pairs.compact dd { margin-bottom: 0; }
   dl.pairs.card-pairs dd { margin-bottom: 0; }
 }
 

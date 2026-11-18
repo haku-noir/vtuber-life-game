@@ -3,6 +3,7 @@
 import { h, button, fill } from './h.js';
 import { createGraph } from './graph.js';
 import { createRadar } from './radar.js';
+import { workCard } from './works.js';
 import { buildGraphModel } from '../app/graph-model.js';
 import { formatDateJa, formatPeople, formatYmJa } from '../app/format.js';
 import { END_REASON } from '../app/labels.js';
@@ -36,7 +37,7 @@ export function createEpilogue(ctrl) {
   return { el, update: render };
 }
 
-function renderBlock(b) {
+function renderBlock(b, ctx) {
   if (b.type === 'text') return h('p', null, b.text);
   if (b.type === 'pairs') return h('dl', { class: 'pairs' }, b.items.map((it) => [h('dt', null, it.label), h('dd', null, it.value === null ? '—' : String(it.value))]));
   if (b.type === 'rows') {
@@ -44,7 +45,11 @@ function renderBlock(b) {
       h('time', { datetime: r.date ?? r.ym ?? '' }, r.date ? formatDateJa(r.date) : formatYmJa(r.ym)),
       h('span', null, r.text))));
   }
-  if (b.type === 'releases') return h('p', { class: 'note' }, `作品 ${b.ids.length}件`);
+  if (b.type === 'releases') {
+    const cards = b.ids.map((id) => ctx.workCards[id]).filter(Boolean);
+    if (!cards.length) return h('p', { class: 'note' }, `作品 ${b.ids.length}件`);
+    return h('div', { class: 'work-list' }, cards.map((c) => workCard(c.work, { open: true, detail: c, density: ctx.density, ui: ctx.ui })));
+  }
   return null;
 }
 
@@ -75,7 +80,8 @@ export function createResult(ctrl, env) {
           h('dt', null, '記録した週'), h('dd', null, `${s.weeks.length}週`),
           h('dt', null, '最後の週の登録者'), h('dd', null, lastWeek ? formatPeople(lastWeek.subscribers) : '—')),
         graph.el),
-      sections.map((sec) => h('section', { class: 'result-block' }, h('h2', null, sec.title), sec.blocks.map(renderBlock))),
+      sections.map((sec) => h('section', { class: 'result-block' }, h('h2', null, sec.title),
+        sec.blocks.map((b) => renderBlock(b, { workCards: s.workCards ?? {}, density: ctrl.settings.density, ui: env.ui })))),
       h('section', { class: 'result-block', 'aria-labelledby': 'res-skills' }, h('h2', { id: 'res-skills' }, '能力'), radar.el),
       cards.length ? h('section', { class: 'result-block', 'aria-labelledby': 'res-epilogue' },
         h('h2', { id: 'res-epilogue' }, s.epilogue.kind === 'afterword' ? '後日談' : '観察の終わりの時点'),

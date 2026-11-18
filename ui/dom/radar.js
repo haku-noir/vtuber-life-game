@@ -81,9 +81,11 @@ export function createRadar({ skills, notes = null, debutOnly = false, ui }) {
       const w = Math.floor(figure.clientWidth);
       if (w !== lastW) {
         lastW = w;
-        const open = details.open;
-        render();
-        details.open = open;
+        requestAnimationFrame(() => {
+          const open = details.open;
+          render();
+          details.open = open;
+        });
       }
     }).observe(figure);
   }
