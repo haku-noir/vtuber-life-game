@@ -26,6 +26,11 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 - 一周の重大選択は、v0.1.0 の実測で平均5.20回（ARCHITECTURE D12）。仕様の目安は3〜5回程度（P-17a）で、利用者は v0.1.0 では調整しないと決めた。夢と新しい題材で日常の選択を増やさないことを測る（AT70）。
 - 名称の確認（第24章）はまだで、提供名はテスト用のIDか仮の架空名にする（AGENTS.md）。「武道館」は利用者が指定した目標の概念で、製品上の会場名は公開前の確認の対象（27.2、AT69）。
 
+利用者が決めたこと（2026-11-24、この設計の途中の問い）:
+
+- 録音のASMR・音声作品が中心の人は、おまかせの開始（QS1）では生まれず、形式の見直しの選択でだけ移れるようにする（推奨は「QS1でも生まれる」だったが、QS1の人の分布を変えない案を選んだ）。
+- 企画の提案（引き受けるかの選択で止まるもの）は「まれに」（一周で増える重大選択が平均1回未満。推奨案）。
+
 ## 決定
 
 ### D1: 夢・到達の記録・企画は新しい領域 `dream` が持ち、核の器・記録・受け渡し欄だけで他の領域とつながる
@@ -182,6 +187,7 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 | `game`（EV47、EV48） | `dream.game.offer`: 中心のIP、正式な許諾、開発の期間、監修と収録の時間、許諾料・分配 | 監修、音声の収録、開発の遅れ・中止 | 制作発表（承認の4か月後） | 完成と公開。販売本数と分配の受取を12か月 | ゲームの記録 |
 
 - 重大選択の選択肢は2〜3つで、「分かっていること」に費用・時間・日付・受取の条件を書き、成功・選考の確率や増加率を書かない（12.4）。`build` で費用・日付・会場・条件を固定し、`apply` は固定した値と回答の後の抽選（キー `dream|apply|<decisionId>|<optionId>|<用途>`）だけを使う（付録A.1、ARCHITECTURE D6）。
+- 日の決まった節目（準備の始まり、告知、開催・放送・公開、延期、中止、記録の動画の公開）は、期間の進行の夢の番号15で、その期間 `[from, to)` に入る日の分を、その日の日付で処理する。夢の領域が作る公開物は活動（番号20〜29）より前に公開されるので、活動は同じ期間に取り込んで公開の日から再生を計算できる。準備の進み具合の判断には、前の期間までに受け取った時間を使う。
 - 断っても罰を与えない。断った企画も記録に残す（`declined`）。重大選択が核の月の上限や条件の不成立で取り消されたら（核の `state.decisions` の取り消し）、企画を `cancelled`（理由 `not_presented`）にする。
 - 小さなゲスト出演（28.6「少人数でも会えた公演」）は重大選択にせず、条件が合えば自動で引き受ける（費用0、週2時間、謝礼あり）。種類 `live`、役割 `guest`、主催の形 `organizer` の企画として同じ表で動き、公演の記録を作る。
 - 非公認のファンゲーム（28.5）は企画にせず、公開の出来事「ファンが小さなゲームを作った」だけを記録する（D6の `official_game` の記録を作らない。AT54）。
@@ -194,7 +200,7 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 | 決めたこと | 夢の領域の月初の計画（`monthOpen` の番号50）で、5つの種類とゲスト出演・ファンゲームを、種類ごとの条件と月ごとの確率で抽選する（キー `dream|offer|<種類>|<YYYY-MM>`、日は `dream|offerDay|<種類>|<YYYY-MM>`）。確率と条件に夢は入らない。同じ月に重大選択の提案が2つ以上当たったら、1つだけをその月の予定にし、残りは待ちの列（最大3件、3か月で消える）に入れて翌月以降に回す。どれを先に出すかは、今の夢（ACTIVE）に関係する種類を先に、ほかは決まった順（live、song、anime、game、voice）にする。待ちの列から出すときも条件を確かめ直す。 |
 | 理由 | 12.7「夢が直接変えるのは候補の提示優先度と振り返り。乱数キーは出来事側に固定し、他の私生活イベントを消さない」、26.4「未設定でも同じ機会に出会える」。抽選を夢から独立させ、順番だけを夢で変えるので、夢の有無で当たる提案の集合は同じで、生活の選択を消さない（核の月の上限は核が扱う）。 |
 | 検討した他の案 | 夢に関係する提案の確率を上げる案: 12.7、26.4、1.3に反する。核の月ごとの出来事の定義（`trigger: 'monthly'`）で提案を起こす案: 競合のグループの優先度が固定の数で、夢による順番を表せない。 |
-| 決めた人・日付 | Claude（vtl2-dream）、2026-11-24。仕様1.3、4.5、12.7、26.4、AT43、AT70に基づく。確率は設計の仮置き（D17）。 |
+| 決めた人・日付 | 頻度（一周で増える重大選択が平均1回未満）は利用者、2026-11-24。ほかは Claude（vtl2-dream）、2026-11-24。仕様1.3、4.5、12.7、26.4、AT43、AT70に基づく。確率の値は設計の仮置き（D17）。 |
 
 | 夢 | 先に出す種類 |
 |---|---|
@@ -270,10 +276,10 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 
 | 項目 | 内容 |
 |---|---|
-| 決めたこと | 活動に形式 `audio`（録音の音声作品が中心。liveMode は `off` が基本）と公開物の種類 `asmr`（録音ASMRの作品。無料で公開）、`voice_product`（有料の音声作品。販売）、`voice_trial`（有料の音声作品の試聴。無料で公開）を足す。`audio` の制作は `asmr` 0.8、`voice_product` 0.2 の重みで選び、公開した `asmr` が5件に満たない間は `asmr` だけを作る。`voice_product` を公開した日に、活動は試聴の `voice_trial` を同じ日に公開する（制作の時間と費用は作品に含む）。`asmr` と `voice_trial` は既存の再生・登録・作品コメントの式で計算し、`voice_product` は再生を計算せず、販売本数を日ごとの式（下記）で求め、月末に販売の売上（活動売上）と `floor(売上 × sales.receiptShare)` の本人受取を記入する。形式 `audio` の人が配信を始めたら（配信開始の選択）、ASMRの配信の参加率 `chat.participationByFormat.audio`（0.1）で配信コメントを数える。能力の重みは歌唱だけにしない（下の表）。あわせて活動は、他の領域が作って公開した公開物（夢の領域の `music_original` と記録の動画）を取り込んで再生と登録を計算し（取り込み）、`projectDemand` の時間を企画に回す（D10）。 |
+| 決めたこと | 活動に形式 `audio`（録音の音声作品が中心。liveMode は `off` が基本）と公開物の種類 `asmr`（録音ASMRの作品。無料で公開）、`voice_product`（有料の音声作品。販売）、`voice_trial`（有料の音声作品の試聴。無料で公開）を足す。形式 `audio` には形式の見直しの選択（ACTIVITY D10）で移り、おまかせの開始（QS1）の主活動には足さない。`audio` の制作は `asmr` 0.8、`voice_product` 0.2 の重みで選び、公開した `asmr` が5件に満たない間は `asmr` だけを作る。`voice_product` を公開した日に、活動は試聴の `voice_trial` を同じ日に公開する（制作の時間と費用は作品に含む）。`asmr` と `voice_trial` は既存の再生・登録・作品コメントの式で計算し、`voice_product` は再生を計算せず、販売本数を日ごとの式（下記）で求め、月末に販売の売上（活動売上）と `floor(売上 × sales.receiptShare)` の本人受取を記入する。形式 `audio` の人が配信を始めたら（配信開始の選択）、ASMRの配信の参加率 `chat.participationByFormat.audio`（0.1）で配信コメントを数える。能力の重みは歌唱だけにしない（下の表）。あわせて活動は、他の領域が作って公開した公開物（夢の領域の `music_original` と記録の動画）を取り込んで再生と登録を計算し（取り込み）、`projectDemand` の時間を企画に回す（D10）。 |
 | 理由 | 29.1〜29.3、5.5、19.6、21.6の3つ目、AT62〜AT65、受入条件の3行目。録音の作品は既存の作品の計算（初動・継続・バズ・再発見、作品コメント）がそのまま使え、同接は配信しないので null になる。販売と試聴と作品の再生を別の種類にすれば、販売本数を再生数の欄に置き換えない（5.5、AT63）。 |
 | 検討した他の案 | ASMRを題材（`runSetup.topics`）として全形式に掛ける案: 29.1の直交の考え方に近いが、全形式の制作・コメント・能力の表を題材ごとに倍にすることになる。v0.2.0 は録音の音声作品を形式として入れ、ほかの題材への展開は後の版にする（21.6の「他の題材へ展開する」。未決事項）。有料の音声作品を企画（夢の領域）にする案: 29.3の「定期的な音声販売だけで活動が続く人」の日常の制作で、承認の選択を毎回出すことになる。 |
-| 決めた人・日付 | Claude（vtl2-dream）、2026-11-24。仕様5.5、19.6、21.6、29.1〜29.5、付録C.3、AT62〜AT65に基づく。値は仮置き（D17、ACTIVITY の調整値）。 |
+| 決めた人・日付 | QS1 では生まれず形式の見直しでだけ移ることは利用者、2026-11-24（推奨は QS1 の主活動にも足す案だったが、QS1 の人の分布を変えない案を選んだ）。ほかは Claude（vtl2-dream）、2026-11-24。仕様5.5、19.6、21.6、29.1〜29.5、付録C.3、AT62〜AT65に基づく。値は仮置き（D17、ACTIVITY の調整値）。 |
 
 | 種類 | 制作時間 | 制作費 | 到達の倍率 | 能力の重み（歌唱・画力・身体・ゲーム・トーク・掛け合い・企画・編集） |
 |---|---|---|---|---|
@@ -284,9 +290,9 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 
 - 形式 `audio` の時間の配分は制作0.85・配信0・練習0.15（`video` と同じ）。
 - 販売本数（`voice_product`）: 公開からの日数 a の日の期待本数 `sb × (e^(−a/sales.decayDays) + sales.tailRatio)`、`sb = sales.dailyBase × 品質 × 偶然の幅 × 支持`（品質・偶然の幅・支持は ACTIVITY D4 と同じ作り方）。期間の本数は等比級数の閉じた式で求め、作品ごとの実数の累計から整数の本数を出す。仮置き: `sales.dailyBase` 2、`decayDays` 30、`tailRatio` 0.02、`priceYen` 1,100、`receiptShare` 0.6。会員向けの公開は持たない。
-- 形式の見直しの選択（ACTIVITY D10）の行き先に `audio` を足す（`video`・`mixed` から）。`audio` からの行き先は `video`、`mixed`。
+- 形式の見直しの選択（ACTIVITY D10）の行き先に `audio` を足す（`video`・`music`・`mixed` から。liveMode が `regular` の人は「上の行の行き先」として regular のまま移り、ASMRの配信になる）。`audio` からの行き先は `video`、`mixed`。形式を変えても制作中の1件はそのまま仕上げる（ACTIVITY D3）。
 - 録音ASMRの出来事（29.2）: 最初の3件の制作で確率0.3で「部屋の雑音に気づいて録り直した」（中の人の小さな出来事、制作時間+4時間）、最初の有料の音声作品が売れた節目（公開）。
-- QS1 で `audio` の人が生まれるかは、影響範囲の人物の変更（実装の work 5。利用者に確認中）。
+- 人物の主活動の候補と重み（PERSON D7、P-18b）は変えない。受入条件の3行目は、活動の試験（試験用の仮の人物で、形式 `audio`・liveMode off の開始設定から結果まで）と、通しの試験（形式の見直しで `audio` に移った人生が、配信なしで結果まで進む）で確かめる。
 
 ### D14: 夢の領域の状態 `state.areas.dream` は、夢・到達・演出・企画・記録・提案の待ち・印に分け、数に上限を置く
 
@@ -383,7 +389,7 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 | `names` | 会場 `VN`、アニメ `AN`、ゲーム `GM`、声の仕事 `VW`、主催 `OR`（2桁の番号） | 24章、DREAM D2 | false |
 | `limits.*` | D14 | DREAM D14 | false |
 
-- 一周の重大選択への影響: 上の確率で、企画の提案の重大選択は一周で平均1回未満になる見込み（条件を満たす月の数で変わる）。核の通しの一括の測定（AT70）で、夢の有無・配信の有無・主な形式ごとに測って報告し、多すぎれば確率を下げる。
+- 一周の重大選択への影響: 利用者の決定（「まれに」）のとおり、企画の提案の重大選択は一周で平均1回未満を目標にする。上の確率の見込みは平均0.9回前後（条件を満たす月の数で変わる）。核の通しの一括の測定（AT70）で、夢の有無・配信の有無・主な形式ごとに測って報告し、平均1回以上なら確率を下げる。
 
 ### D18: 夢の領域の試験は AT41〜AT70 の受け持ちの分を計算と読取りで確かめ、活動・人物・核・画面の変更の試験はそれぞれの持ち主の試験に足す
 
@@ -437,7 +443,7 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 | 核 | `test/integration/support.js`、`test/integration/lives.test.js`、`test/integration/batch.js` | 夢の領域を含む通し、AT66、AT70 の測定 |
 | 核 | `docs/design/ARCHITECTURE.md`、`README.md` | 上の変更、「まだ無いもの」と構成の行 |
 | 活動 | `src/activity/formats.js`、`production.js`、`audience.js`、`period.js`、`streams.js`、`growth.js`、`money.js`、`state.js`、`steps.js`、`choices.js`、`comments.js`、`views.js`、`summary.js`、`text.js`、`index.js`、新規 `src/activity/sales.js`、`params/activity.json`、`test/activity/*`、`docs/design/ACTIVITY.md` | D13（形式 `audio`、3つの種類、販売、試聴、取り込み、`projectDemand`、配信の参加率、形式の見直しの行き先、ASMRの文面と出来事、作品カードの販売本数）。節目の値に50万人・500万・1000万再生を足す |
-| 人物 | `src/person/validate.js`、`src/person/describe.js`、`src/person/items.js`、`src/person/vsetup.js`、`src/person/text.js`、`params/person.json`、`test/person/*`、`docs/design/PERSON.md` | `runSetup.dream` の null 以外を受け付ける（形の検査は夢の領域）、範囲Cの `choices.fixed` の `v.dream` を `runSetup.dream` に写して由来を利用者の選択にする、確認カードの夢の行、（利用者の答えによって）主活動 `audio` |
+| 人物 | `src/person/validate.js`、`src/person/describe.js`、`src/person/items.js`、`src/person/text.js`、`test/person/*`、`docs/design/PERSON.md` | `runSetup.dream` の null 以外を受け付ける（形の検査は夢の領域）、範囲Cの `choices.fixed` の `v.dream` を `runSetup.dream` に写して由来を利用者の選択にする、確認カードの夢の行。主活動の候補は変えない |
 | 画面 | `ui/app/controller.js`、`ui/app/labels.js`、`ui/app/graph-model.js`、`ui/dom/observe.js`、`ui/dom/works.js`、`ui/dom/graph.js`、`ui/dom/ending.js`、新規 `ui/dom/dream.js`、`ui/style.css`、`params/ui.json`、`test/ui/*`、`docs/design/UI.md`、範囲Cが作る開始前の設定の画面のファイル（夢の欄） | D15、開始時の夢の欄（D5） |
 | 生活 | なし | 生活の選択の定義は変えない（見直しの対象は夢の調整値で挙げる） |
 
@@ -467,9 +473,9 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 | 2 | 夢と到達の記録を作る | D2〜D7、D14、D15の読取り（`dream.card`、`catalog`、`overview`、`presentations`、`review`、`marks`、開始前の `dream.candidates`）、D16の「夢と到達」、D17の夢と到達の調整値 | 1 | AT41、AT42（計算）、AT43、AT49〜AT53、AT55〜AT58、AT59（一部。試験用の仮の人物で `runSetup.dream` を入れる）、AT60（一部） |
 | 3 | 活動に録音の音声作品と公開物の取り込みを足す | D13、`projectDemand` の時間の受け取り、節目の値、ACTIVITY.md | 1 | AT62〜AT65、取り込みの試験、AT47（一部） |
 | 4 | 企画と公演・メディアの記録を作る | D8〜D12、D15の `dream.projects`、D16の「企画と公演」、D17の企画の調整値 | 2、3 | AT44〜AT48、AT54、AT67、AT68、AT69（一部）、受入条件2行目の試験（5種類の承認・公開・中止） |
-| 5 | 人物の開始設定に夢と録音の音声作品を足す | `runSetup.dream` の受付けと `v.dream` の固定した項目（範囲Cの `choices.fixed`）、確認カードの夢の行、（利用者の答えによって）主活動 `audio`、PERSON.md | 2、3、範囲Cの人物の設定の項目の作業 | AT59（一部: 実際の人物で初期の夢から始める）、人物の試験 |
+| 5 | 人物の開始設定に夢を足す | `runSetup.dream` の受付けと `v.dream` の固定した項目（範囲Cの `choices.fixed`）、確認カードの夢の行、PERSON.md | 2、範囲Cの人物の設定の項目の作業 | AT59（一部: 実際の人物で初期の夢から始める）、人物の試験 |
 | 6 | 画面に夢と企画を出す | D15の画面の変更、開始前の設定の画面の夢の欄、UI.md | 2、4、5（3の作品カードの値）、範囲Cの開始前の画面の作業 | AT42（一部）、AT51（一部）、画面の試験とブラウザでの確認 |
-| 7 | 夢と新しい活動を含めて人生を通す | 通しの試験と一括の測定、README | 1〜6 | AT66、AT70、受入条件3行目（`audio` の人生が配信なしで結果まで） |
+| 7 | 夢と新しい活動を含めて人生を通す | 通しの試験と一括の測定、README | 1〜6 | AT66、AT70、受入条件3行目（形式の見直しで `audio` に移った人生が配信なしで結果まで） |
 
 - 確認の方法: 各workの作業場所の直下で `node --test` がすべて通る。skipがあれば数と理由を報告に書く。work 4 と 7 は一括の測定（`VTL_BATCH=1`）の重大選択の数と企画の起きた数を報告に書く。
 - 設計の文書の確認（このwork）: 文書を通して読み、goalの受入条件の各行が満たされる場所を確かめた。1行目（夢の5つの扱いと12候補の判定）は D3〜D7 と work 2・4、2行目（企画の承認・公開・中止）は D8〜D12 と work 4、3行目（ASMR・音声作品が無配信で一周）は D13 と work 3・7。
@@ -481,13 +487,13 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
   - work 2: `src/dream/index.js`（slice、operation 6件、processor afterPeriod 30、view、setupView、summary 60、text）、新規 `src/dream/state.js`（`initSlice`、`validateSlice`、`runSetup.dream` の検査）、`src/dream/defs.js`（定義と役割、条件の照合）、`src/dream/dreams.js`（操作の check・apply、対象の解決、チャンネルの終わり）、`src/dream/achievements.js`（`checkAchievements`、一意の鍵、照合、演出、回想）、`src/dream/views.js`、`src/dream/summary.js`、`src/dream/text.js`、`params/dream.json`、`test/dream/*.test.js`。
   - work 3: `src/activity/formats.js`（`audio` と3つの種類、`music_original`、Shortsと同じ年の条件は付けない）、`src/activity/production.js`（`voice_product` の公開で `voice_trial`、`adoptReleases`）、`src/activity/audience.js`（`voice_product` を再生の計算から外す）、新規 `src/activity/sales.js`（販売本数の閉じた式、月末の記入）、`src/activity/period.js`（`projectDemand` の時間、`activityHours.project`）、`src/activity/growth.js`（企画の時間の経験）、`src/activity/streams.js`（形式ごとの参加率）、`src/activity/money.js`、`src/activity/state.js`、`src/activity/steps.js`、`src/activity/choices.js`（形式の見直しの行き先）、`src/activity/comments.js`、`src/activity/views.js`（販売本数・試聴の再生）、`src/activity/summary.js`、`src/activity/text.js`、`src/activity/index.js`、`params/activity.json`、`test/activity/*`、`docs/design/ACTIVITY.md`。
   - work 4: `src/dream/offers.js`（月初の抽選、待ちの列、夢による順）、`src/dream/projects.js`（状態の表、時間の求めと配り、延期・中止、お金）、`src/dream/live.js`、`src/dream/media.js`（主題歌、声の仕事、ゲーム、オリジナル曲）、`src/dream/choices.js`（`dream.live.offer` ほか4件の eligible・build・apply）、`src/dream/index.js`（planner 50、processor period 15・afterPeriod 30・monthClose 30、choice 5件、summary 61）、`src/dream/views.js`（`dream.projects`）、`src/dream/achievements.js`（公演・クレジット・ゲームの検査）、`params/dream.json`、`test/dream/*`。
-  - work 5: `src/person/validate.js`（`runSetup.dream` の null 以外を受け付ける）、`src/person/items.js` と範囲Cの設定の項目の関数（`v.dream` の固定）、`src/person/vsetup.js`、`params/person.json`、`src/person/text.js`、`src/person/describe.js`、`test/person/*`、`docs/design/PERSON.md`。
+  - work 5: `src/person/validate.js`（`runSetup.dream` の null 以外を受け付ける）、`src/person/items.js` と範囲Cの設定の項目の関数（`v.dream` の固定）、`src/person/text.js`、`src/person/describe.js`、`test/person/*`、`docs/design/PERSON.md`。
   - work 6: `ui/app/controller.js`、`ui/app/labels.js`、`ui/app/graph-model.js`、`ui/dom/dream.js`（新規）、`ui/dom/observe.js`、`ui/dom/works.js`、`ui/dom/graph.js`、`ui/dom/ending.js`、範囲Cの開始前の設定の画面のファイル、`ui/style.css`、`params/ui.json`、`test/ui/*`、`docs/design/UI.md`。
-  - work 7: `test/integration/support.js`（夢を決める方針、`audio` の人物の seed の探し方）、`test/integration/lives.test.js`、`test/integration/batch.js`、`README.md`。
+  - work 7: `test/integration/support.js`（夢を決める方針、形式の見直しで `audio` を選ぶ方針と、その選択が早く来る seed の探し方）、`test/integration/lives.test.js`、`test/integration/batch.js`、`README.md`。
   - 指数・対数は核の `src/core/detmath.js`、乱数は `ctx.rng`、日付は `src/core/calendar.js` を使う（ARCHITECTURE D8）。
 - 確認のコマンド: WCの作業場所の直下で `node --test`。全件が通り、失敗0件で通ったと判断する。work 4 と 7 はあわせて `VTL_BATCH=1 node --test --test-reporter=spec test/integration/batch.js` を実行し、重大選択の数・企画の数・時間の分布を報告に写す。
 - 受入条件の確認方法:
   - 夢を決めない・決める・変える・保留する・達成するを扱い、12候補の達成を判定する: work 2 の AT41、AT43、AT49〜AT53、AT55〜AT57 と操作の試験、work 4 の AT44〜AT46、AT48、AT54。
   - 企画が承認・公開・中止まで1系列以上つながる: work 4 の受入条件の試験（5種類それぞれで、承認→準備→告知→開催・公開、延期→再開、中止を固定の値で確かめる）と AT68。
-  - ASMR・音声作品の活動が生配信なしで一周動く: work 3 の AT62（形式 `audio`、liveMode off の開始設定で結果まで）、work 7 の通しの試験。
-- 実装で触らないもの: `docs/spec/`、生活のファイル、範囲A・Cの持つ新しいファイル、mainの置き場所とリリースの専用worktree、運用のEXE・設定・platformの保存先。
+  - ASMR・音声作品の活動が生配信なしで一周動く: work 3 の AT62（形式 `audio`、liveMode off の開始設定で結果まで）、work 7 の通しの試験（形式の見直しで `audio` に移った人生）。
+- 実装で触らないもの: `docs/spec/`、生活のファイル、範囲A・Cの持つ新しいファイル（範囲Cの開始前の設定の画面に夢の欄を足すことだけを除く）、mainの置き場所とリリースの専用worktree、運用のEXE・設定・platformの保存先。
