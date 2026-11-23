@@ -1,0 +1,62 @@
+{
+  "schema": "vtl-stats-dataset/1",
+  "statsVersion": "2026-11-24.1",
+  "retrievedDate": "2026-11-24",
+  "roles": "出典の値と利用条件を読んだ人: Claude。同梱するかを決めた人: 利用者",
+  "notes": "人生の位置（補助表示）用。同梱するのは、引用条件を確かめた論文・公開レポートの少数の数値だけ。ランキング・一覧サイト、個人の集計の値は含めない。定期更新・取り込みはしない。",
+  "sources": [
+    {
+      "sourceId": "M16",
+      "title": "Streams Charts「VTuber Viewership Q2 2026」",
+      "url": "https://streamscharts.com/news/vtuber-viewership-q2-2026",
+      "publishedDate": "2026-07-27",
+      "retrievedDate": "2026-11-24",
+      "definition": "Streams Charts と VSTATS が追跡した生配信のVTuberチャンネル（Twitch、YouTube、Kick）",
+      "sourceType": "public_report",
+      "reliability": "A",
+      "citationTermsChecked": false,
+      "bundled": false,
+      "notes": ""
+    },
+    {
+      "sourceId": "M18",
+      "title": "矢野経済研究所「VTuber市場に関する調査を実施（2025年）」",
+      "url": "https://www.yano.co.jp/press-release/show/press_id/3806",
+      "publishedDate": "2025-04-28",
+      "retrievedDate": "2026-11-24",
+      "definition": "国内でVTuberの事務所・企画を運営する事業者の売上（海外の事業を含む）",
+      "sourceType": "public_report",
+      "reliability": "A",
+      "citationTermsChecked": false,
+      "bundled": false,
+      "notes": ""
+    },
+    {
+      "sourceId": "M24",
+      "title": "「Virtual Stars, Real Fans: Understanding the VTuber Ecosystem」（WWW 2025、arXiv:2502.01553）",
+      "url": "https://arxiv.org/abs/2502.01553",
+      "publishedDate": "2025-02-03",
+      "retrievedDate": "2026-11-24",
+      "definition": "中国 Bilibili のVTuber。活動中の人数とフォロワーの多い人数は、論文が VTBs.moe から引いた値",
+      "sourceType": "paper",
+      "reliability": "B",
+      "citationTermsChecked": false,
+      "bundled": false,
+      "notes": ""
+    },
+    {
+      "sourceId": "M25",
+      "title": "「Can't believe I'm crying over an anime girl」（CHI 2025、arXiv:2504.13421）",
+      "url": "https://arxiv.org/abs/2504.13421",
+      "publishedDate": "2025-04-18",
+      "retrievedDate": "2026-11-24",
+      "definition": "論文が引いた Streams Charts の2023年の集計（YouTube と Twitch）",
+      "sourceType": "paper",
+      "reliability": "B",
+      "citationTermsChecked": false,
+      "bundled": false,
+      "notes": ""
+    }
+  ],
+  "series": []
+}
