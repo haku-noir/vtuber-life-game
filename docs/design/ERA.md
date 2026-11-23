@@ -57,7 +57,7 @@ v0.1.0 の決定のうち、この設計で変えるもの（理由は各決定�
 | `future` | 2026-10-18 以降なら `true`（架空の将来。D2） |
 | `unlocked` | `{ shorts }`: その日に使える公開の機能（D3） |
 | `spread` | `{ reach: { video, shorts, music, stream_video, short_video }, model3dVideo, rediscovery, spill, walkIn, liveStart }`: 普及の倍率（D2。どれも1つの経路にだけ効く） |
-| `persona` | `{ id, model: { mode: 'illustration'｜'2d'｜'3d', environment: 'self_made'｜'team'｜'agency'｜null }, agency: null｜{ id, label, size: 'small'｜'mid'｜'large', strength: 'stream'｜'video'｜'music'｜'mixed', contract: 'support'｜'talent' }, support: { costShare, promotion, promotionKinds, receiptShare } }`（D4、D6。個人なら `agency: null`、`costShare: 0`、`promotion: 1`、`receiptShare: null`＝活動の既定） |
+| `persona` | `{ id, model: { mode: 'illustration'｜'2d'｜'3d', environment: 'self_made'｜'team'｜'agency'｜null }, agency: null｜{ id, label, size: 'small'｜'mid'｜'large', strength: 'stream'｜'video'｜'music'｜'mixed', contract: 'support'｜'talent' }, support: { costShare, promotion, offKindPromotion, promotionKinds, receiptShare, contract } }`（D4、D6。`promotionKinds` は宣伝が全部効く公開物の種類、ほかの種類には `offKindPromotion`。個人なら `agency: null`、`costShare: 0`、`promotion: 1`、`promotionKinds: []`、`receiptShare: null`＝活動の既定） |
 
 - 計算に使うのは確定した状態と調整値と開始設定だけで、乱数を引かない。同じ日と名義なら何度呼んでも同じ値になる。
 - 世界の値を読む領域が使ってよいのは、この表の欄だけ。事務所の将来の解散の日などの年表の中身は返さない（年代の領域の中だけで使う）。
@@ -174,14 +174,15 @@ v0.1.0 の決定のうち、この設計で変えるもの（理由は各決定�
 | 出来事（仕様） | 種類 | 起こるとき | 中身 |
 |---|---|---|---|
 | 初期の所属（EV15） | 開始設定 | 開始 | 区分の重み 個人8・小さな事務所2・大きな事務所1（P-18a）。小さな事務所は開始年2017年以降で練習・経験が最長1年以上、大きな事務所は2018年以降で3年以上の人だけ（P-18a）。さらに開始の日にその規模の事務所が年表にあること（`small`・`mid` を「小さな事務所」、`large` を「大きな事務所」とする）。事務所は得意形式が主活動に合うものを重み2、それ以外を1で選ぶ。鍵は世界シードの `era|initialAffiliation`・`era|initialAgency`（別年代でも同じ一様乱数）。事務所がなければ個人。所属して始めた人は `slice.init` で公開の節目「AG-0xから初公開」を記録する |
-| 小さな事務所からの声（EV16、`era.agency.offer`） | 重大選択（月ごと） | 個人で活動中、デビューから6か月以上、公開済み5件以上、その日に `small` の事務所がある。月0.002×`agencyChance`（得意形式が合う事務所があれば×1.5）、再発24か月、一周2回まで | 加入する（支援の契約、同じ名義）／今のまま続ける。分かっていること: 事務所の規模と得意形式、制作費の支援の割合、受取の割合の変化、名義は自分のまま |
-| オーディション（EV17、`era.audition`） | 重大選択（月ごと）＋予定の結果 | 活動中、専属でない、デビューから3か月以上、その月に募集中の `mid`・`large` の事務所がある。月0.004×`agencyChance`（得意形式が合えば×1.5）、再発24か月、一周2回まで | 応募する／今の活動を続ける。分かっていること: 選考の期間（4〜8週）、合格すると今の名義を区切り、事務所の新しい名義で準備に入ること（3〜6か月）、落ちても今の活動は続くこと。応募したら結果の日に予定の出来事を置く。合格の確率は `0.1 + 0.5×(上位3軸の能力の平均÷100) + 0.1×得意形式が合う + 0.1×min(1, デビューからの月数÷24)` を0.05〜0.7に収める（鍵 `era|audition|<decisionId>`）。合格: 中の人の節目（非公開）を記録し、今の名義を終え（公開の記録は「活動を終えます」だけ）、後継の名義を準備中で作る（D8、専属の契約）。不合格: 中の人の日常（非公開）「選考の結果は届かなかった」だけ |
+| 小さな事務所からの声（EV16、`era.agency.offer`） | 重大選択（月ごと） | 個人で活動中、デビューから6か月以上、公開済み5件以上、その日に `small` の事務所がある。月0.001×`agencyChance`（得意形式が合う事務所があれば×1.5）、再発24か月、一周2回まで | 加入する（支援の契約、同じ名義）／今のまま続ける。分かっていること: 事務所の規模と得意形式、制作費の支援の割合、受取の割合の変化、名義は自分のまま |
+| オーディション（EV17、`era.audition`） | 重大選択（月ごと）＋予定の結果 | 活動中、専属でない、デビューから3か月以上、その月に募集中の `mid`・`large` の事務所がある。月0.002×`agencyChance`（得意形式が合えば×1.5）、再発24か月、一周2回まで | 応募する／今の活動を続ける。分かっていること: 選考の期間（4〜8週）、合格すると今の名義を区切り、事務所の新しい名義で準備に入ること（3〜6か月）、落ちても今の活動は続くこと。応募したら結果の日に予定の出来事を置く。合格の確率は `0.1 + 0.5×(上位3軸の能力の平均÷100) + 0.1×得意形式が合う + 0.1×min(1, デビューからの月数÷24)` を0.05〜0.7に収める（鍵 `era|audition|<decisionId>`）。合格: 中の人の節目（非公開）を記録し、今の名義を終え（公開の記録は「活動を終えます」だけ）、後継の名義を準備中で作る（D8、専属の契約）。不合格: 中の人の日常（非公開）「選考の結果は届かなかった」だけ |
 | 成長・縮小（EV18、`era.agency.stage`） | 境界の出来事 | 所属先の規模の段階が変わった月の始まり | 公開の節目「所属先が大きくなった／小さくなった」。効果の値（D6）が変わる |
 | 独立・移籍（EV19、`era.independence`） | 重大選択（月ごと） | 所属して24か月以上、活動中。月0.002×`independenceChance`（所属先が直近12か月で縮んでいれば×3）、再発24か月、一周2回まで | 残る／独立する／（支援の契約だけ）独立して次の所属先を探す。支援の契約なら同じ名義で個人に戻る。専属なら「独立する」は「新しい名義で個人として始め直す（準備3か月）」になり、今の名義を終えて後継の名義を作る（D8）。「次の所属先を探す」は12か月の間、声とオーディションの機会を×4にする（移籍の経路）。分かっていることに、名義がどうなるかを書く |
 | 解散（EV20、`era.agency.dissolve`） | 予定の重大選択（緊急） | 所属先の解散の月の1日（所属した時に予定する。その前に抜けていれば取り消し） | 所属が終わったこと（公開の節目）と、契約上の名義の扱いを示す。名義の権利が本人に戻る（支援の契約か `return`）なら「同じ名義で個人として続ける／同じ名義で続けながら次の所属先を探す（12か月、機会×4）／新しい名義で始め直す（準備3か月）」、戻らない（専属で `retained`）なら「新しい名義で個人として準備する（3か月）／しばらく休んでから新しい名義で始める（9か月）」 |
 | 3Dの用意（EV10、`era.model.provided`） | 節目（公開） | 専属の名義で3Dでなく、加入から `mid` 12か月・`large` 6か月が過ぎた月の始まり | 「3Dのお披露目」。名義のモデルを3D（環境 `agency`）にする |
 | 3Dの更新（EV10、`era.model.update`） | 節目（公開、月ごと） | 3Dの名義、月0.02、再発12か月 | 30,000円を払えるときだけ（任意の支出、活動費）、更新・全身の動き・収録の環境のどれか |
 
+- 月ごとの確率は、実際の人物・活動・生活で100人の人生を動かして決めた（声0.002・オーディション0.004では所属の重大選択が一周に約1.0回、それぞれ半分にして約0.66回。多くは解散の選択）。再発の間隔と一周の上限は、核の出来事の回数と最後の日（`eventMeta`）で数える。
 - 応募中（結果の日まで）は、声とオーディションを出さない。結果の日に名義が休止中でも、合格ならその日に今の名義を終えて準備に入る。
 - 所属の選択（加入、独立、オーディションの応募、解散の後の分岐）は転換期（14.4）で、夢の設計が「夢を見直す」を添える仕組みを決めたら、その印を付ける（「他の設計との関係」）。
 
@@ -279,7 +280,8 @@ v0.1.0 の決定のうち、この設計で変えるもの（理由は各決定�
 | `audition` | 応募中のとき `{ agencyId, decisionId, appliedDay, resultDay, prepMonths }`、なければ `null` |
 | `seekingUntil` | 次の所属先を探している間の終わりの日（D7。声とオーディションの機会×4）、なければ `null` |
 | `history` | 所属の年表の行 `{ id: 'e…', day, kind, personaId, agencyId, args }`（加入、独立、解散、応募、合格、不合格、名義の交代、3Dの用意。上限 `limits.history` 200） |
-| `notes` | 3Dの維持を見送った記録の印など、続けて出さないための印 |
+| `nextHistory` | 年表の行の id の番号 |
+| `notes` | 続けて出さないための印（`lastModelUpdate`: 3Dの更新を最後に記録した日） |
 
 処理と番号（ARCHITECTURE D2 の帯。年代は期間の進行 1〜9、境界の出来事 40〜49、結果の節 70〜79 を使う）:
 
@@ -300,7 +302,7 @@ v0.1.0 の決定のうち、この設計で変えるもの（理由は各決定�
 
 `worldSetup.describe` は、確認カードに足す行（時代、所属、モデル、別年代なら置換の行）を返す。
 
-乱数の鍵（全部 `era|` で始まる。D8 のとおり登録した領域の名前が先頭に付く）: 年表 `era|timeline|<型>|<項目>`、募集の月 `era|audition|<事務所id>|<年>`（世界シード）、モデル `era|avatar`（Vシード）、初期所属 `era|initialAffiliation`・`era|initialAgency`（世界シード）、後継の名義のモデル `era|model|<名義id>`、選択の `build`・`apply` は ACTIVITY・LIFE と同じ形（`era|build|<decisionId>|<用途>`、`era|apply|<decisionId>|<optionId>|<用途>`）、オーディションの合否 `era|audition|<decisionId>`。
+乱数の鍵（全部 `era|` で始まる。D8 のとおり登録した領域の名前が先頭に付く）: 年表 `era|timeline|<型>|<項目>`、募集の月 `era|audition|<型>|<年>`（世界シード。事務所の id は設立の順で決まるので、型の名前を鍵にする）、モデル `era|avatar`（Vシード）、初期所属 `era|initialAffiliation`・`era|initialAgency`（世界シード）、後継の名義のモデル `era|model|<名義id>`、選択の `build`・`apply` は ACTIVITY・LIFE と同じ形（`era|build|<decisionId>|<用途>`、`era|apply|<decisionId>|<optionId>|<用途>`）、オーディションの合否 `era|audition|<decisionId>`。
 
 調整値 `params/era.json`（ARCHITECTURE D11 の形。値はすべてゲーム設定の仮置き、暫定）: `periods`（区分の始まりの日と表示名）、`futureFrom`（2026-10-18、11.2）、`features`（D3）、`spread.<区分>`・`spread.years`（D2）、`setup.mainActivity.<区分>`（D2。人物の調整値へ写す元の表）、`avatar.weights.<区分>`・`avatar.environment3d.<区分>`（D2、D4）、`agencies.archetypes`・`agencies.labels`・`agencies.auditionWindowMonths`（D5）、`contract.<規模>`・`contract.offKindPromotion`（D6）、`initial.*`（D7、P-18a の重みと条件を人物の調整値から移す）、`choices.offer`・`choices.audition`・`choices.independence`・`choices.dissolution`・`choices.seek`（12か月、×4）（D7）、`model3d.provideAfterMonths`・`model3d.updateMonthly`・`model3d.updateCostYen`・`model3d.updateCooldownMonths`（D4、D7）、`limits.history`。
 
