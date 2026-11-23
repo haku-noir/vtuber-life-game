@@ -173,6 +173,12 @@ test('activity: 名義が替わると作りかけを取りやめて確保を戻�
   assert.ok(st.events.some((e) => e.textKey === 'activity.debut' && e.date === p2.debutDay));
   assert.ok(st.releases.filter((r) => r.channelId === p2.channelId && r.status === 'published').length >= 2, 'production goes on in the new channel');
   for (const w of oldWorks) assert.equal(act.works.find((x) => x.id === w.id).vx, w.vx, `old work ${w.id} does not grow`);
+  const cards = game.view('activity.works', { sort: 'top', limit: 50 });
+  assert.equal(cards.channelId, p2.channelId);
+  assert.ok(cards.items.every((c) => c.channelId === p2.channelId));
+  const oldCards = game.view('activity.works', { sort: 'recent', limit: 50, channelId: 'ch1' });
+  assert.deepEqual(oldCards.items.map((c) => c.id).sort(), oldWorks.map((w) => w.id).sort(), 'the cards of the first channel stay');
+  assert.throws(() => game.view('activity.works', { channelId: 'ch9' }), RangeError);
   game.endObservation();
   game.finishEpilogue();
   const sec = game.view('summary').sections.find((x) => x.id === 'activity');
