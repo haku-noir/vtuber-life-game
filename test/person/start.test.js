@@ -91,11 +91,10 @@ test('AT72（一部）: 基本気質の値とハッシュは自動進行・保�
   assert.equal(raw.state.setup.person.coreDispositionHash, hash);
 });
 
-test('person: 「この人について」はゲームの読取りでも同じ内容を返し、所属の表示名を持つ', () => {
-  const { setup, card, game } = qs1(1);
+test('person: 「この人について」はゲームの読取りでも同じ内容を返す（所属は年代の読取り era.now）', () => {
+  const { card, game } = qs1(1);
   const p = game.view('person.profile');
   assert.deepEqual(p.card, card.card);
   assert.deepEqual(p.digest, card.digest);
-  assert.ok(['個人で活動', '小さな事務所に所属', '大きな事務所に所属'].includes(p.affiliation.label));
-  assert.equal(p.affiliation.value, setup.person.affiliation);
+  assert.equal(p.affiliation, undefined);
 });

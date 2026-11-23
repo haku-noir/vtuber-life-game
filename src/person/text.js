@@ -23,12 +23,6 @@ export const MOTIVATION_LINES = Object.freeze({
   professional_interest: 'いつか表現を仕事にできたら、と考え始めた。',
 });
 
-export const AFFILIATION_LABELS = Object.freeze({
-  independent: '個人で活動',
-  small_agency: '小さな事務所に所属',
-  large_agency: '大きな事務所に所属',
-});
-
 const FORMAT_LABELS = Object.freeze({ video: '編集動画', shorts: 'ショート動画', music: '歌・音楽の作品', stream: '配信' });
 const LIVE_LABELS = Object.freeze({ off: '生配信はしない', one_off: '単発で配信する', regular: '定期的に配信する' });
 const DEBUT_LINES = Object.freeze({
@@ -38,7 +32,6 @@ const DEBUT_LINES = Object.freeze({
   stream: '最初は配信で話しかける。',
 });
 const DISTANCE_LABELS = Object.freeze({ hobby: '趣味として', balanced: '本業と両立', career: '将来は専業志向' });
-const MODEL_LABELS = Object.freeze({ illustration: '立ち絵', '2d': '2Dモデル', '3d': '3Dモデル' });
 const HAIR_LABELS = Object.freeze({ short: 'ショート', bob: 'ボブ', long: 'ロング' });
 const OUTFIT_LABELS = Object.freeze({ jacket: 'ジャケット', robe: 'ローブ', overalls: 'オーバーオール' });
 const STYLE_LABELS = Object.freeze({ natural: '自然体' });
@@ -97,7 +90,6 @@ export const ITEM_LABELS = Object.freeze({
   'person.household': '婚姻・家族',
   'person.coreDisposition': '基本気質',
   'person.naturalSpeech': '普段の言い回し',
-  'person.affiliation': '所属',
   'v.persona.label': 'Vの名前',
   'v.mainActivity': '主活動',
   'v.appearance': '見た目',
@@ -173,9 +165,7 @@ export function distanceLabel(distance) {
 }
 
 export function appearanceLine(a) {
-  const model = MODEL_LABELS[a.model] ?? a.model;
-  const support = a.productionSupport === 'self_made' ? '（自作）' : '';
-  return `${model}${support}、${HAIR_LABELS[a.hair] ?? a.hair}の髪、${OUTFIT_LABELS[a.outfit] ?? a.outfit}、色 ${a.color}`;
+  return `${HAIR_LABELS[a.hair] ?? a.hair}の髪、${OUTFIT_LABELS[a.outfit] ?? a.outfit}、色 ${a.color}`;
 }
 
 export function styleLabel(style) {
@@ -206,7 +196,6 @@ export function householdLine(hh) {
 const TEXTS = Object.freeze({
   'person.region': (a) => REGION_LABELS[a.value] ?? null,
   'person.motivation': (a) => MOTIVATION_LABELS[a.value] ?? null,
-  'person.affiliation': (a) => AFFILIATION_LABELS[a.value] ?? null,
   'person.distance': (a) => DISTANCE_LABELS[a.value] ?? null,
   'person.household': (a) => (a && a.household ? householdLine(a.household) : null),
   'person.disposition': (a) => dispositionLine(a.axis, a.value),

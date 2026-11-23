@@ -56,7 +56,7 @@ export function generateV(params, vSeed, person) {
   const appearanceRow = pickRow(rng, v.appearance, 'vAppearance');
   const activities = v.mainActivity
     .filter((a) => person.startYear >= a.minYear && person.startYear <= a.maxYear)
-    .map((a) => ({ ...a, weight: a.weight * (a.backgroundIds.includes(person.background.id) ? a.affinityMultiplier : 1) }));
+    .map((a) => ({ ...a, weight: a.weight * (a.backgroundIds.includes(person.background.id) ? a.affinityMultiplier : 1) * ((a.yearWeights ?? {})[String(person.startYear)] ?? 1) }));
   const activity = pickRow(rng, activities, 'vMainActivity');
   const policyRow = pickRow(rng, v.policy, 'vPolicy');
 
@@ -85,7 +85,7 @@ export function generateV(params, vSeed, person) {
 
   const look = appearanceRow.value;
   return {
-    persona: { label: name.value, format: activity.value.format, liveMode: activity.value.liveMode },
+    persona: { label: name.value, nameId: name.id, format: activity.value.format, liveMode: activity.value.liveMode },
     nameCandidateId: name.id,
     mainActivityId: activity.id,
     appearance: {
@@ -93,8 +93,6 @@ export function generateV(params, vSeed, person) {
       hair: look.hair,
       outfit: look.outfit,
       color: look.color,
-      model: look.model,
-      productionSupport: look.productionSupport ?? null,
     },
     personaStyle: { primary: v.personaStyleDefault.primary, secondary: v.personaStyleDefault.secondary },
     policy: { id: policyRow.id, distance: policyRow.value.distance, voiceTraining: policyRow.value.voiceTraining },

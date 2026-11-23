@@ -26,16 +26,23 @@ test('AT01: 2016〜2026の全開始年で人物を作れ、seedを順に調べ�
   assert.ok(ages.filter((a) => a >= 23 && a <= 27).length > ages.filter((a) => a >= 38 && a <= 42).length * 3, 'ages peak around 25');
 });
 
-test('AT11（一部）: Shortsは2021年以降、小規模の所属は2017年以降、大手は2018年以降だけ生まれる', () => {
+test('AT11（一部）: Shortsは2021年以降だけ生まれる（初期の所属は年代の領域が決める。ERA D7）', () => {
   const list = sample(10000);
   for (const s of list) {
     if (s.runSetup.persona.format === 'shorts') assert.ok(s.person.startYear >= 2021, 'shorts before 2021');
-    if (s.person.affiliation === 'small_agency') assert.ok(s.person.startYear >= 2017, 'small agency before 2017');
-    if (s.person.affiliation === 'large_agency') assert.ok(s.person.startYear >= 2018, 'large agency before 2018');
+    assert.equal(s.person.affiliation, undefined, 'the person has no initial affiliation');
   }
   for (const value of ['video', 'shorts', 'music', 'stream']) assert.ok(list.some((s) => s.runSetup.persona.format === value), value);
-  for (const value of ['independent', 'small_agency', 'large_agency']) assert.ok(list.some((s) => s.person.affiliation === value), value);
   for (const s of list) assert.equal(s.runSetup.persona.liveMode, s.runSetup.persona.format === 'stream' ? 'regular' : 'off');
+});
+
+test('person: 主活動の重みに開始年ごとの倍率が掛かり、黎明期は動画が多く配信が少ない（ERA D2）', () => {
+  const share = (years, format) => {
+    const list = sample(10000).filter((s) => years.includes(s.person.startYear));
+    return list.filter((s) => s.runSetup.persona.format === format).length / list.length;
+  };
+  assert.ok(share([2016, 2017], 'video') > share([2024, 2025], 'video') + 0.1);
+  assert.ok(share([2016, 2017], 'stream') < share([2018, 2019], 'stream') - 0.1);
 });
 
 test('AT87: 経歴は就業・学習・経験・資格に分かれ、資格を推測せず、学習や経験を職歴にしない', () => {

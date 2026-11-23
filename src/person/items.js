@@ -57,9 +57,8 @@ export const ITEMS = Object.freeze([
     '37.2、37.3、P-20'),
   item('person.coreDisposition', P, ['coreDisposition', 'coreDispositionHash'], 'uniform', '仮置き', ['disposition.axes'], '30.2、P-18a'),
   item('person.naturalSpeech', P, ['naturalSpeech'], 'uniform', '仮置き', ['naturalSpeech.firstPerson', 'naturalSpeech.acknowledgement'], '34.7、P-18a'),
-  item('person.affiliation', P, ['affiliation'], 'weighted', '仮置き', ['affiliation.candidates'], '33.3、P-18a', ['M16', 'M25']),
 
-  item('v.persona.label', V, ['persona.label', 'nameCandidateId'], 'uniform', 'ゲーム設定', ['v.nameLedger'], '33.3、PERSON D7'),
+  item('v.persona.label', V, ['persona.label', 'persona.nameId', 'nameCandidateId'], 'uniform', 'ゲーム設定', ['v.nameLedger'], '33.3、PERSON D7'),
   item('v.mainActivity', V, ['persona.format', 'persona.liveMode', 'mainActivityId'], 'weighted', '仮置き', ['v.mainActivity'], '4.1、4.2、P-18b'),
   item('v.appearance', V, ['appearance'], 'uniform', '仮置き', ['v.appearance'], '33.3、P-18b'),
   item('v.personaStyle', V, ['personaStyle'], 'default', 'ゲーム設定', ['v.personaStyleDefault'], '30.4、33.3'),

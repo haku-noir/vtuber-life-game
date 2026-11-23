@@ -70,11 +70,11 @@ test('AT138（一部）: 確認カードと「この人について」に婚姻�
   }
 });
 
-test('person: 「この人について」は所属の表示名、気質の中立的な説明3項目、経歴、Vの設定、全項目の由来を返す', () => {
-  const labels = { independent: '個人で活動', small_agency: '小さな事務所に所属', large_agency: '大きな事務所に所属' };
+test('person: 「この人について」は気質の中立的な説明3項目、経歴、Vの設定、全項目の由来を返す（所属とモデルの方式は年代の領域。ERA D4、D7）', () => {
   for (const s of sample(500)) {
     const p = profile(PARAMS, s);
-    assert.deepEqual(p.affiliation, { value: s.person.affiliation, label: labels[s.person.affiliation] });
+    assert.equal(p.affiliation, undefined);
+    assert.ok(!p.v.appearance.includes('3D') && !p.v.appearance.includes('2D'));
     assert.equal(p.disposition.length, 3);
     assert.ok(p.career.length >= 1);
     assert.equal(p.v.name, s.runSetup.persona.label);
@@ -85,7 +85,6 @@ test('person: 「この人について」は所属の表示名、気質の中立
 });
 
 test('person: 文の差込口は person. のキーだけを日本語にし、知らないキーは null を返す', () => {
-  assert.equal(render('person.affiliation', { value: 'small_agency' }), '小さな事務所に所属');
   assert.equal(render('person.region', { value: 'metropolitan_area' }), '首都圏');
   assert.equal(render('person.distance', { value: 'career' }), '将来は専業志向');
   assert.equal(render('person.unknown', {}), null);
