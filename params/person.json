@@ -2,31 +2,6 @@
   "schema": "vtl-params-1",
   "area": "person",
   "entries": {
-    "affiliation.candidates": {
-      "value": [
-        {
-          "value": "independent",
-          "minYear": 2016,
-          "minPracticeYears": 0,
-          "weight": 8
-        },
-        {
-          "value": "small_agency",
-          "minYear": 2017,
-          "minPracticeYears": 1,
-          "weight": 2
-        },
-        {
-          "value": "large_agency",
-          "minYear": 2018,
-          "minPracticeYears": 3,
-          "weight": 1
-        }
-      ],
-      "from": "P-18a 初期所属（個人8、小規模2、大手1。年と練習年数の条件）",
-      "class": "仮置き",
-      "provisional": true
-    },
     "age.max": {
       "value": 45,
       "from": "P-18、P-18a 実年齢",
@@ -1047,8 +1022,7 @@
           "value": {
             "hair": "short",
             "outfit": "jacket",
-            "color": "#587B9C",
-            "model": "illustration"
+            "color": "#587B9C"
           },
           "weight": 1
         },
@@ -1057,8 +1031,7 @@
           "value": {
             "hair": "bob",
             "outfit": "robe",
-            "color": "#98759C",
-            "model": "2d"
+            "color": "#98759C"
           },
           "weight": 1
         },
@@ -1067,14 +1040,12 @@
           "value": {
             "hair": "long",
             "outfit": "overalls",
-            "color": "#71957B",
-            "model": "3d",
-            "productionSupport": "self_made"
+            "color": "#71957B"
           },
           "weight": 1
         }
       ],
-      "from": "P-18b 見た目の3組（立ち絵／2D／3D）",
+      "from": "P-18b 見た目の3組（立ち絵／2D／3D）。モデルの方式と制作環境は年代の開始設定の世界の部分（ERA D4）",
       "class": "仮置き",
       "provisional": true
     },
@@ -1585,7 +1556,11 @@
             "BG15",
             "BG30"
           ],
-          "affinityMultiplier": 2
+          "affinityMultiplier": 2,
+          "yearWeights": {
+            "2016": 2,
+            "2017": 2
+          }
         },
         {
           "id": "CS92_01",
@@ -1597,7 +1572,13 @@
           "minYear": 2021,
           "maxYear": 2026,
           "backgroundIds": [],
-          "affinityMultiplier": 1
+          "affinityMultiplier": 1,
+          "yearWeights": {
+            "2023": 1.2,
+            "2024": 1.2,
+            "2025": 1.2,
+            "2026": 1.2
+          }
         },
         {
           "id": "CS92_02",
@@ -1613,7 +1594,12 @@
             "BG24",
             "BG32"
           ],
-          "affinityMultiplier": 2
+          "affinityMultiplier": 2,
+          "yearWeights": {
+            "2020": 1.2,
+            "2021": 1.2,
+            "2022": 1.2
+          }
         },
         {
           "id": "CS92_03",
@@ -1625,10 +1611,19 @@
           "minYear": 2016,
           "maxYear": 2026,
           "backgroundIds": [],
-          "affinityMultiplier": 1
+          "affinityMultiplier": 1,
+          "yearWeights": {
+            "2016": 0.5,
+            "2017": 0.5,
+            "2018": 1.5,
+            "2019": 1.5,
+            "2020": 1.2,
+            "2021": 1.2,
+            "2022": 1.2
+          }
         }
       ],
-      "from": "P-18b 主活動（Shortsは2021年以降、経歴による×2）",
+      "from": "P-18b 主活動（Shortsは2021年以降、経歴による×2）。開始年ごとの倍率 yearWeights は ERA D2 の時代の区分の表（書いていない年は1）",
       "class": "仮置き",
       "provisional": true
     },

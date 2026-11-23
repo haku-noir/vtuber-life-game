@@ -116,7 +116,9 @@ test('person: 検査は開始設定の矛盾を見つける', () => {
     (s) => { s.runSetup.persona.format = 'stream'; s.runSetup.persona.liveMode = 'off'; },
     (s) => { s.runSetup.characterProfile.species = 'SP17'; },
     (s) => { s.runSetup.dream = 'D01'; },
-    (s) => { delete s.provenance.items['person.affiliation']; },
+    (s) => { delete s.provenance.items['person.startYear']; },
+    (s) => { s.runSetup.persona.nameId = 'NM_T99'; },
+    (s) => { s.provenance.relocated = { fromYear: 2020, toYear: 2020 }; },
     (s) => { s.provenance.items['v.appearance'].override = true; },
   ];
   assert.deepEqual(validateSetupData(base, PARAMS), []);

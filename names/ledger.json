@@ -1,0 +1,371 @@
+{
+  "schema": "vtl-names-1",
+  "version": "names-0.2.0",
+  "note": "提供名の確認の台帳（仕様24章、ERA D14）。ゲームは読み込まない。検査は node tools/check-names.js（公開して配る版は --release）。",
+  "states": [
+    "DRAFT",
+    "CHECKING",
+    "CONDITIONAL",
+    "APPROVED_FOR_RELEASE",
+    "REJECTED_COLLISION",
+    "RECHECK_REQUIRED"
+  ],
+  "recheckDays": null,
+  "sources": [
+    {
+      "file": "params/person.json",
+      "entry": "v.nameLedger",
+      "idKey": "id",
+      "textKey": "value",
+      "kind": "v_name"
+    },
+    {
+      "file": "params/era.json",
+      "entry": "agencies.labels",
+      "idKey": "id",
+      "textKey": "value",
+      "kind": "agency"
+    }
+  ],
+  "records": [
+    {
+      "id": "NM_T01",
+      "kind": "v_name",
+      "text": "VT-01",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/person.json#v.nameLedger"
+      ]
+    },
+    {
+      "id": "NM_T02",
+      "kind": "v_name",
+      "text": "VT-02",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/person.json#v.nameLedger"
+      ]
+    },
+    {
+      "id": "NM_T03",
+      "kind": "v_name",
+      "text": "VT-03",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/person.json#v.nameLedger"
+      ]
+    },
+    {
+      "id": "NM_T04",
+      "kind": "v_name",
+      "text": "VT-04",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/person.json#v.nameLedger"
+      ]
+    },
+    {
+      "id": "NM_T05",
+      "kind": "v_name",
+      "text": "VT-05",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/person.json#v.nameLedger"
+      ]
+    },
+    {
+      "id": "NM_T06",
+      "kind": "v_name",
+      "text": "VT-06",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/person.json#v.nameLedger"
+      ]
+    },
+    {
+      "id": "NM_T07",
+      "kind": "v_name",
+      "text": "VT-07",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/person.json#v.nameLedger"
+      ]
+    },
+    {
+      "id": "NM_T08",
+      "kind": "v_name",
+      "text": "VT-08",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/person.json#v.nameLedger"
+      ]
+    },
+    {
+      "id": "NM_T09",
+      "kind": "v_name",
+      "text": "VT-09",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/person.json#v.nameLedger"
+      ]
+    },
+    {
+      "id": "NM_T10",
+      "kind": "v_name",
+      "text": "VT-10",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/person.json#v.nameLedger"
+      ]
+    },
+    {
+      "id": "NM_T11",
+      "kind": "v_name",
+      "text": "VT-11",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/person.json#v.nameLedger"
+      ]
+    },
+    {
+      "id": "NM_T12",
+      "kind": "v_name",
+      "text": "VT-12",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/person.json#v.nameLedger"
+      ]
+    },
+    {
+      "id": "NA_AG01",
+      "kind": "agency",
+      "text": "AG-01",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/era.json#agencies.labels"
+      ]
+    },
+    {
+      "id": "NA_AG02",
+      "kind": "agency",
+      "text": "AG-02",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/era.json#agencies.labels"
+      ]
+    },
+    {
+      "id": "NA_AG03",
+      "kind": "agency",
+      "text": "AG-03",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/era.json#agencies.labels"
+      ]
+    },
+    {
+      "id": "NA_AG04",
+      "kind": "agency",
+      "text": "AG-04",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/era.json#agencies.labels"
+      ]
+    },
+    {
+      "id": "NA_AG05",
+      "kind": "agency",
+      "text": "AG-05",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/era.json#agencies.labels"
+      ]
+    },
+    {
+      "id": "NA_AG06",
+      "kind": "agency",
+      "text": "AG-06",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/era.json#agencies.labels"
+      ]
+    },
+    {
+      "id": "NA_AG07",
+      "kind": "agency",
+      "text": "AG-07",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/era.json#agencies.labels"
+      ]
+    },
+    {
+      "id": "NA_AG08",
+      "kind": "agency",
+      "text": "AG-08",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/era.json#agencies.labels"
+      ]
+    },
+    {
+      "id": "NA_AG09",
+      "kind": "agency",
+      "text": "AG-09",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/era.json#agencies.labels"
+      ]
+    },
+    {
+      "id": "NX_0001",
+      "kind": "v_name",
+      "text": "ごじろくじ",
+      "reading": "ごじろくじ",
+      "testId": false,
+      "status": "REJECTED_COLLISION",
+      "checks": [
+        {
+          "at": "2026-10-18",
+          "scope": "一般Webの完全一致検索、VTuber関連の同名サイト",
+          "queries": [
+            "ごじろくじ"
+          ],
+          "source": "仕様24.5［S04］",
+          "result": "同名使用があるため不採用"
+        }
+      ],
+      "unchecked": [
+        "商標の確認",
+        "全SNSの網羅確認"
+      ],
+      "usedIn": []
+    }
+  ]
+}
