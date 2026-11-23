@@ -6,11 +6,12 @@ import { canonicalJson, checkJson, deepFreeze, hash32 } from './hash.js';
 import { bindRng } from './rng.js';
 import { SKILL_AXES } from './state.js';
 import { currentWeekView } from './weeks.js';
-import { findRelease } from './entities.js';
+import { currentPersona, findRelease, personaAt } from './entities.js';
 
 // 核が自分で持つ文（核の節と、核の値の名前）。
 const STATUS_NAMES = Object.freeze({ preparing: '準備中', active: '活動中', hiatus: '休止中', ended: '活動終了' });
-const END_NAMES = Object.freeze({ final_end: '活動を終えた', period_limit: '観察の上限（まだ活動中）', observer_end: '観察を終えた（まだ活動中）' });
+const END_NAMES = Object.freeze({ final_end: '活動を終えた', period_limit: '観察の上限（まだ活動中）', observer_end: '観察を終えた（まだ活動中）', succeeded: '名義を替えた' });
+const ORIGIN_NAMES = Object.freeze({ initial: '最初の名義', reincarnation: '転生', audition: 'オーディションの合格', independence: '独立', dissolution: '所属先の解散' });
 const CORE_TEXTS = Object.freeze({
   'core.summary.persona': () => '名義の区間',
   'core.persona.label': () => '名義',
@@ -34,6 +35,27 @@ export function makeRenderer(tables) {
       return textKey;
     }
   };
+}
+
+// 発言の文（CHARACTER D3）: textKey の接頭辞が合う領域の text の line。なければ null。
+function lineEntryFor(tables) {
+  const texts = [...tables.texts].sort((a, b) => b.prefix.length - a.prefix.length);
+  return (textKey) => (typeof textKey === 'string' ? texts.find((t) => textKey.startsWith(t.prefix)) ?? null : null);
+}
+
+// 記録の発言: lineNo があり、文の領域が line を持ち、記録の日に今の名義だった名義に声があるときだけ作る。
+// 語尾は、lineNo を lines.catchphraseEvery で割った余りが1で声に口癖があれば口癖の kind、それ以外は声の style。
+function lineOf(state, e, { lineEntry, voiceOf, every }) {
+  if (!Number.isSafeInteger(e.lineNo)) return null;
+  const entry = lineEntry(e.textKey);
+  if (!entry || !entry.line || !voiceOf) return null;
+  const voice = voiceOf(personaAt(state, e.date).id);
+  if (!voice) return null;
+  const catchphrase = voice.catchphrase && typeof voice.catchphrase === 'object' ? voice.catchphrase : null;
+  const ending = e.lineNo % every === 1 % every && catchphrase && catchphrase.kind ? catchphrase.kind : (voice.style ?? null);
+  const out = entry.line(e.textKey, e.args ?? {}, { voice, ending });
+  if (!(out === null || typeof out === 'string')) throw new TypeError(`line of ${e.textKey} must return a string or null`);
+  return out;
 }
 
 // 表示用の乱数（計算からは使えない。D8）。
@@ -162,7 +184,8 @@ function lines(render, list) {
 
 export const CORE_VIEWS = Object.freeze({
   header(state) {
-    const persona = state.personas[0];
+    const persona = currentPersona(state);
+    const channel = persona.channelId === null ? null : state.channels.find((c) => c.id === persona.channelId);
     const day = state.run.date;
     const shown = Math.min(day, state.run.endDate - 1);
     return {
@@ -176,13 +199,23 @@ export const CORE_VIEWS = Object.freeze({
       endDate: toIso(state.run.endDate),
       age: ageOn(state.setup.person.birthDay, day),
       status: state.run.status,
-      persona: { id: persona.id, label: persona.label, status: persona.status, liveMode: persona.liveMode, format: persona.format },
-      subscribers: state.channels.find((c) => c.id === persona.channelId).subscribers,
+      persona: {
+        id: persona.id,
+        label: persona.label,
+        status: persona.status,
+        liveMode: persona.liveMode,
+        format: persona.format,
+        origin: persona.origin,
+        debutDate: toIso(persona.debutDay),
+        channelId: persona.channelId,
+      },
+      personaCount: state.personas.length,
+      subscribers: channel ? channel.subscribers : null,
     };
   },
   // { channelId, label, openedDate, closedDate, rows }。fromIndex・toIndex は週の番号（両端を含む）。
   weeks(state, args = {}) {
-    const channelId = args.channelId ?? state.personas[0].channelId;
+    const channelId = args.channelId ?? defaultChannelId(state);
     const channel = state.channels.find((c) => c.id === channelId);
     if (!channel) throw new RangeError(`no such channel: ${channelId}`);
     const persona = state.personas.find((p) => p.id === channel.personaId);
@@ -197,11 +230,11 @@ export const CORE_VIEWS = Object.freeze({
     };
   },
   currentWeek(state, args = {}) {
-    const w = currentWeekView(state, args.channelId ?? state.personas[0].channelId);
+    const w = currentWeekView(state, args.channelId ?? defaultChannelId(state));
     return w ? weekRow({ ...w, eventIds: [] }) : null;
   },
   // 新しい順。beforeId より前・afterId より後に絞り、limit 件まで。
-  events(state, args = {}, { render }) {
+  events(state, args = {}, { render, lineEntry, voiceOf, every }) {
     const track = argOneOf(args, 'track', ['v', 'life']);
     const visibility = argOneOf(args, 'visibility', ['public', 'private']);
     const beforeId = argId(args, 'beforeId');
@@ -231,7 +264,31 @@ export const CORE_VIEWS = Object.freeze({
       optionId: e.choice ? e.choice.optionId : null,
       optionText: e.choice && e.choice.textKey ? render(e.choice.textKey, e.choice.args) : null,
       supportCard: e.args && e.args.supportCard === true,
+      lineNo: Number.isSafeInteger(e.lineNo) ? e.lineNo : null,
+      line: lineOf(state, e, { lineEntry, voiceOf, every }),
     }));
+  },
+  // 全部の名義（ERA D8）。作った順。
+  personas(state, args, { render }) {
+    return state.personas.map((p) => {
+      const ended = p.history.find((h) => h.field === 'status' && h.to === 'ended');
+      return {
+        id: p.id,
+        label: p.label,
+        status: p.status,
+        statusName: STATUS_NAMES[p.status] ?? p.status,
+        channelId: p.channelId,
+        origin: p.origin,
+        originName: ORIGIN_NAMES[p.origin] ?? p.origin,
+        predecessorId: p.predecessorId,
+        createdDate: toIso(p.createdDay),
+        debutDate: p.channelId === null ? null : toIso(p.debutDay),
+        plannedDebutDate: toIso(p.debutDay),
+        endedDate: ended ? toIso(ended.date) : null,
+        format: p.format,
+        liveMode: p.liveMode,
+      };
+    });
   },
   skills(state) {
     return { axes: SKILL_AXES, current: state.skills.current, debut: state.skills.atDebut };
@@ -278,13 +335,21 @@ export const CORE_VIEWS = Object.freeze({
     return { sections: state.summary.sections.map((s) => renderSection(render, s)) };
   },
   meta(state) {
-    return { runId: state.run.runId, versions: state.run.versions, end: state.run.end, stepCount: state.run.stepCount };
+    return { runId: state.run.runId, versions: state.run.versions, end: state.run.end, stepCount: state.run.stepCount, link: state.setup.link ?? null, startYear: state.setup.person.startYear ?? null };
   },
 });
 
-export function buildView(state, tables, paramSet, name, args) {
+// 既定のチャンネル: 今の名義のチャンネル。準備中でまだなければ、最後に開いたチャンネル。
+function defaultChannelId(state) {
+  const persona = currentPersona(state);
+  if (persona.channelId !== null) return persona.channelId;
+  return state.channels[state.channels.length - 1].id;
+}
+
+export function buildView(state, tables, paramSet, name, args, { voiceOf = null } = {}) {
   const render = makeRenderer(tables);
-  if (Object.hasOwn(CORE_VIEWS, name)) return copy(CORE_VIEWS[name](state, args ?? {}, { render }));
+  const helpers = { render, lineEntry: lineEntryFor(tables), voiceOf, every: paramSet.values.core.lines.catchphraseEvery };
+  if (Object.hasOwn(CORE_VIEWS, name)) return copy(CORE_VIEWS[name](state, args ?? {}, helpers));
   const view = tables.views.get(name);
   if (!view) throw new RangeError(`no such view: ${name}`);
   const out = view.build({
@@ -293,6 +358,7 @@ export function buildView(state, tables, paramSet, name, args) {
     args: args ?? {},
     displayRng: displayRngFor(state),
     text: render,
+    voiceOf: (personaId) => (voiceOf ? voiceOf(personaId) : null),
   });
   return out === undefined ? null : copy(out);
 }

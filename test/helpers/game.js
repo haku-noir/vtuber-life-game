@@ -58,7 +58,11 @@ export function replayOps({ setup, opLog, areas = STUB_AREAS, params = loadParam
   for (let guard = 0; guard < 20000; guard += 1) {
     const op = opLog[i];
     if (game.status === 'RUNNING' || game.status === 'CHOICE') {
-      if (op && op.op === 'endObservation' && op.step === game.state.run.stepCount) {
+      // 利用者の操作（act）は、同じ step の進行・回答の前に呼ぶ（DREAM の全体構成の変更2）。
+      if (op && op.op === 'act' && op.step === game.state.run.stepCount) {
+        game.act(op.id, op.args);
+        i += 1;
+      } else if (op && op.op === 'endObservation' && op.step === game.state.run.stepCount) {
         game.endObservation();
         i += 1;
       } else if (game.status === 'CHOICE') {

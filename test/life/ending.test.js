@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { hashJson } from '../../src/core/hash.js';
 import { answerWith, runToEnd } from '../helpers/game.js';
 import { BANNED_WORDS } from '../../src/life/text.js';
-import { advanceMonths, advanceToChoice, familyHousehold, lifeGame, lifeSetup, paramsWith } from './fixtures.js';
+import { advanceMonths, advanceToChoice, advanceWithTension, familyHousehold, lifeGame, lifeSetup, paramsWith } from './fixtures.js';
 
 const END = { 'choices.endConsider': { monthly: 1, afterMonths: 0 } };
 const optionIds = (p) => p.instance.options.map((o) => o.id);
@@ -74,11 +74,7 @@ test('AT144（一部）: 年表と後日談は実際の婚姻・子供・別れ�
   assert.ok(!married.game.view('life.timeline').some((r) => r.text === '結婚した。'));
   // 別れた後の後日談は、その人を今のパートナーとして書かない。
   const game = lifeGame({ params: paramsWith({ 'family.crisis': { monthly: 1 }, ...END, 'choices.endConsider': { monthly: 0 } }), setup: lifeSetup({ household: familyHousehold([]) }) });
-  game.advance();
-  const partner = game.state.areas.life.people.find((x) => x.id === 'np1');
-  partner.tension = 95;
-  partner.hintCount = 2;
-  const p = advanceToChoice(game, 'life.rel.crisis');
+  const p = advanceWithTension(game, 'np1', 95);
   game.choose(p.decisionId, 'accept');
   assert.ok(game.view('life.timeline').some((r) => r.text === '別々の道を選び、別居・離婚の手続きをした。'));
   game.endObservation();
@@ -141,6 +137,12 @@ test('life: 暮らしの年表 life.timeline は日付の順の日本語の行�
   const game = lifeGame({ params: paramsWith({ 'choices.homeMove': { monthly: 1, afterMonths: 0 } }) });
   const p = advanceToChoice(game, 'life.home.move');
   game.choose(p.decisionId, 'move');
+  // 年表の行が2つ以上になるまで進める（引越しのほかの行がいつ来るかは月ごとの抽選しだい）。
+  for (let i = 0; i < 5000 && game.view('life.timeline').length < 2; i += 1) {
+    if (game.status === 'CHOICE') game.choose(game.state.pending.decisionId, game.state.pending.instance.options[0].id);
+    else if (game.status === 'RUNNING') game.advance();
+    else break;
+  }
   const rows = game.view('life.timeline');
   assert.ok(rows.length >= 2);
   assert.ok(rows.some((x) => x.text === '首都圏に引っ越した。'));

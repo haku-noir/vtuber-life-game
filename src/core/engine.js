@@ -2,17 +2,19 @@
 // 領域の一覧は呼ぶ側が渡す（核は src/areas.js を import しない。D1）。
 
 import { nextBoundary, nextMonthStart, toIso, weekIndex, ym } from './calendar.js';
-import { checkJson, deepFreeze } from './hash.js';
+import { canonicalJson, checkJson, deepFreeze } from './hash.js';
 import { loadParamSet } from './params.js';
 import { buildRegistry } from './registry.js';
 import { bindRng } from './rng.js';
-import { END_REASONS, assertJson, assertToken, createState } from './state.js';
-import { channelApi, personaApi, releaseApi, skillsApi } from './entities.js';
-import { metricsApi, finalizeWeek, openWeek } from './weeks.js';
+import { END_REASONS, PERSONA_ORIGINS, assertDay, assertJson, assertToken, createState, nextId } from './state.js';
+import { channelApi, currentPersona, findPersona, personaApi, releaseApi, skillsApi } from './entities.js';
+import { metricsApi, finalizeWeek, openChannelInWeek, openWeek } from './weeks.js';
+import { worldApi } from './world.js';
+import { relocateWith } from './setup.js';
 import { closeMonth, depositOpening, isPlanned, ledgerApi, planMonth, shortenMonth } from './ledger.js';
 import {
   addRecord, allowedByHistory, boundaryCheck, checkRecordSpec, compareItems, eventsApi,
-  monthlyDraw, noteOccurrence, scheduleApi,
+  monthlyDraw, noteOccurrence, scheduleApi, scheduleItem,
 } from './events.js';
 import { buildView, checkSummarySection, viewNames } from './views.js';
 import { LoadRefused, checkState, currentVersions, parseSave, serializeState } from './save.js';
@@ -27,6 +29,8 @@ export class RefusedError extends Error {
 }
 
 const DEVLOG_LIMIT = 500;
+// 後継の名義のデビューの予定は、同じ日のほかの予定より先に処理する（ERA D8）。
+const DEBUT_PRIORITY = 1000;
 
 // JSONのデータか確かめて写す。キーの並びは保つ（保存と読込みでも並びは変わらない）。
 function cloneJson(value) {
@@ -71,7 +75,7 @@ function makeGame({ paramSet, areas, options, createFrom }) {
       params: paramSet.values[area] ?? {},
       coreParams,
       rng: bindRng(area, state.run.seeds.world),
-      persona: personaApi(state, w),
+      persona: personaApi(state, w, { successor: createSuccessor }),
       channel: channelApi(state),
       release: releaseApi(state, w, limits),
       skills: skillsApi(state),
@@ -79,6 +83,7 @@ function makeGame({ paramSet, areas, options, createFrom }) {
       ledger: ledgerApi(state, w),
       events: eventsApi(state, w, limits),
       schedule: scheduleApi(state, w, tables),
+      world: worldApi({ state, tables, paramSet, date: w.date, current: () => currentPersona(state) }),
       period: w.period,
       decision: w.decision,
       end(reason) {
@@ -113,6 +118,7 @@ function makeGame({ paramSet, areas, options, createFrom }) {
       targetIds: r.targetIds ?? [],
       effects: r.effects ?? [],
       priority: def.priority ?? 0,
+      line: r.line === true,
     };
     checkRecordSpec(def.area, spec);
     noteOccurrence(state, def.id, inst.date);
@@ -130,6 +136,19 @@ function makeGame({ paramSet, areas, options, createFrom }) {
   let finishing = false;
 
   state = createFrom(tables);
+
+  // 名義ごとの表示用の声（CHARACTER D2）。必要になったときに1度作ってゲームの中に持つ（保存しない）。
+  const voices = new Map();
+  function voiceOf(personaId) {
+    if (!tables.voice) return null;
+    const pid = personaId ?? currentPersona(state).id;
+    if (voices.has(pid)) return voices.get(pid);
+    const persona = findPersona(state, pid);
+    const built = tables.voice.build({ params: paramSet.values[tables.voice.area] ?? {}, setup: state.setup, persona: cloneJson(persona) });
+    const value = built === null || built === undefined ? null : deepFreeze(cloneJson(built));
+    voices.set(pid, value);
+    return value;
+  }
 
   function cancelLog(entry) {
     state.decisions.push({ kind: 'choice', decisionId: null, optionId: null, ...entry });
@@ -158,6 +177,74 @@ function makeGame({ paramSet, areas, options, createFrom }) {
       }
       assertJson(state.areas, 'area slices');
     }
+  }
+
+  // 後継の名義（ERA D8）。今の名義を終え、新しい名義を準備中で作り、デビューの日に核の予定を置く。
+  function createSuccessor(request, w) {
+    if (!request || typeof request !== 'object') throw new TypeError('successor needs a request');
+    const { origin, debutDay } = request;
+    if (!PERSONA_ORIGINS.includes(origin) || origin === 'initial') throw new TypeError(`successor origin must be one of ${PERSONA_ORIGINS.slice(1).join('/')}`);
+    const reason = request.reason ?? origin;
+    if (typeof reason !== 'string' || reason.length === 0 || reason.length > 80) throw new TypeError('a successor needs a reason (1..80 characters)');
+    assertDay(debutDay, 'debutDay');
+    if (debutDay <= w.date) throw new RangeError('the debut of a successor must be after the day of the change');
+    const prev = currentPersona(state);
+    if (prev.status !== 'ended') personaApi(state, w).setStatus(prev.id, 'ended', reason);
+    // 前の名義のデビューの予定（準備中のまま交代したとき）を取り消す。
+    state.schedule = state.schedule.filter((item) => {
+      if (item.kind !== 'debut' || item.payload.personaId !== prev.id) return true;
+      cancelLog({ kind: 'debut', personaId: prev.id, date: item.date, status: 'canceled', reason: 'replaced' });
+      return false;
+    });
+    const id = nextId(state, 'persona');
+    const index = state.personas.length + 1;
+    let settings = null;
+    let label = id;
+    let nameId = null;
+    if (tables.personaInit) {
+      const area = tables.personaInit.area;
+      const built = tables.personaInit.build(makeCtx(area, dayWin(area, 'personaInit', w.date)), { personaId: id, index, origin, fromPersona: cloneJson(prev) });
+      assertJson(built, 'personaInit result');
+      if (!built || typeof built !== 'object' || typeof built.label !== 'string' || built.label.length === 0 || built.label.length > 24) {
+        throw new TypeError('personaInit must return settings with a label of 1..24 characters');
+      }
+      if (!(built.nameId === null || built.nameId === undefined)) assertToken(built.nameId, 'personaInit nameId');
+      settings = cloneJson(built);
+      label = built.label;
+      nameId = built.nameId ?? null;
+    }
+    state.personas.push({
+      id,
+      label,
+      nameId,
+      status: 'preparing',
+      channelId: null,
+      liveMode: prev.liveMode === 'one_off' ? 'off' : prev.liveMode,
+      format: prev.format,
+      settings,
+      predecessorId: prev.id,
+      origin,
+      createdDay: w.date,
+      debutDay,
+      history: [{ date: w.date, field: 'status', from: null, to: 'preparing', reason, area: w.area }],
+    });
+    scheduleItem(state, w, { kind: 'debut', defId: 'core.debut', area: 'core', date: debutDay, priority: DEBUT_PRIORITY, payload: { personaId: id } });
+    return id;
+  }
+
+  // 後継の名義のデビュー: 活動中にし、新しいチャンネル（登録者0、開設日＝その日）を開く。
+  function debutPersona(item, day) {
+    const persona = findPersona(state, item.payload.personaId);
+    if (persona.status !== 'preparing') {
+      cancelLog({ kind: 'debut', personaId: persona.id, date: day, status: 'canceled', reason: 'ineligible' });
+      return;
+    }
+    const channel = { id: nextId(state, 'channel'), personaId: persona.id, subscribers: 0, openedDate: day, closedDate: null };
+    state.channels.push(channel);
+    persona.channelId = channel.id;
+    persona.status = 'active';
+    persona.history.push({ date: day, field: 'status', from: 'preparing', to: 'active', reason: 'debut', area: 'core' });
+    openChannelInWeek(state, channel);
   }
 
   function guard(fn) {
@@ -227,6 +314,10 @@ function makeGame({ paramSet, areas, options, createFrom }) {
       const item = state.schedule[0];
       if (!item || item.date > day) return null;
       state.schedule.shift();
+      if (item.kind === 'debut') {
+        debutPersona(item, day);
+        continue;
+      }
       if (item.kind === 'event') {
         const def = tables.eventDefs.get(item.defId);
         if (!def) throw new RangeError(`no event definition ${item.defId}`);
@@ -269,6 +360,7 @@ function makeGame({ paramSet, areas, options, createFrom }) {
     }
     for (const item of state.schedule) {
       if (item.kind === 'choice') cancelLog({ choiceId: item.defId, date: item.date, status: 'canceled', reason: 'run_end' });
+      else if (item.kind === 'debut') cancelLog({ kind: 'debut', personaId: item.payload.personaId, date: item.date, status: 'canceled', reason: 'run_end' });
       else cancelLog({ kind: 'event', defId: item.defId, date: item.date, status: 'canceled', reason: 'run_end' });
     }
     state.schedule = [];
@@ -307,7 +399,7 @@ function makeGame({ paramSet, areas, options, createFrom }) {
     const end = state.run.endDate;
     const nextItem = state.schedule[0];
     const to = nextBoundary(state.run.startDate, end, day, nextItem ? [nextItem.date] : []);
-    const period = { timeBudget: null, activityHours: null };
+    const period = { timeBudget: null, activityHours: null, projectDemand: null };
     const periodWin = (phase) => win(null, phase, { from: day, to, date: day, dateMin: day, dateMax: to - 1, minSchedule: to, period });
     runPhase('period', periodWin('period'));
     runPhase('afterPeriod', periodWin('afterPeriod'));
@@ -422,7 +514,52 @@ function makeGame({ paramSet, areas, options, createFrom }) {
       return nextBoundary(state.run.startDate, state.run.endDate, day, nextItem ? [nextItem.date] : []);
     },
     view(name, args) {
-      return buildView(state, tables, paramSet, name, args);
+      return buildView(state, tables, paramSet, name, args, { voiceOf });
+    },
+    // 利用者の操作（RUNNING・CHOICE の間。DREAM の全体構成の変更2）。拒否は状態を変える前に投げ、ゲームを止めない。
+    act(id, args) {
+      if (broken) throw new RefusedError('BROKEN', `the game stopped after an error: ${broken.message}`);
+      const op = typeof id === 'string' ? tables.operations.get(id) : undefined;
+      if (!op) throw new RefusedError('NO_SUCH_OPERATION', `no operation ${id}`);
+      if (!op.states.includes(state.run.status)) throw new RefusedError('NOT_ALLOWED', `${id} is not allowed while ${state.run.status}`);
+      const value = args === undefined ? null : args;
+      let text;
+      try {
+        text = canonicalJson(value);
+      } catch {
+        throw new RefusedError('NOT_ALLOWED', 'operation args must be JSON data');
+      }
+      if (text.length > limits.textLength * 10) throw new RefusedError('NOT_ALLOWED', 'operation args are too large');
+      const frozenArgs = deepFreeze(JSON.parse(JSON.stringify(value)));
+      const day = state.run.date;
+      let code;
+      try {
+        code = op.check(makeCtx(op.area, dayWin(op.area, 'operation', day)), frozenArgs);
+      } catch (error) {
+        broken = error;
+        throw error;
+      }
+      if (code !== null && code !== undefined && code !== false) {
+        if (typeof code !== 'string' || !/^[A-Z][A-Z0-9_]*$/.test(code)) {
+          broken = new TypeError(`check of ${id} must return a refusal code or null`);
+          throw broken;
+        }
+        throw new RefusedError(code, `${id} was refused: ${code}`);
+      }
+      return guard(() => {
+        op.apply(makeCtx(op.area, dayWin(op.area, 'operation', day)), frozenArgs);
+        state.opLog.push({ op: 'act', id, args: JSON.parse(JSON.stringify(value)), date: day, step: state.run.stepCount });
+        validateQuick(true);
+        return { status: state.run.status, saveHint: true };
+      });
+    },
+    // 同じ人を別の年で始める開始設定（結果の状態のときだけ。ERA D10）。開始年だけを変え、元の人生の id を link に持つ。
+    alternateEraSetup({ startYear } = {}) {
+      if (broken) throw new RefusedError('BROKEN', `the game stopped after an error: ${broken.message}`);
+      if (state.run.status !== 'RESULT') throw new RefusedError('NOT_RESULT', 'another era starts from a finished run');
+      if (!tables.setup || typeof tables.setup.relocate !== 'function') throw new RefusedError('NOT_AVAILABLE', 'the person area has not registered relocate');
+      if (!Number.isSafeInteger(startYear) || startYear === state.setup.person.startYear) throw new RefusedError('BAD_YEAR', `startYear must be another year: ${startYear}`);
+      return deepFreeze(relocateWith({ tables, values: paramSet.values, setup: cloneJson(state.setup), startYear, baseRunId: state.run.runId }));
     },
     views() {
       return viewNames(tables);
@@ -459,42 +596,50 @@ function makeGame({ paramSet, areas, options, createFrom }) {
   return game;
 }
 
-// 結果の振り返りの核の節: 名義の区間（デビューの日、活動中・休止中の期間、終わりの日と理由。15.5）。
+// 結果の振り返りの核の節: 名義の区間（デビューの日、準備中・活動中・休止中の期間、終わりの日と理由。15.5、ERA D8）。
+// 名義ごとに「項目と値の組」と「期間の行」を出す。名義が1つなら v0.1.0 と同じ形。
 function personaSection(state) {
-  const persona = state.personas[0];
-  const periods = [];
-  let since = state.run.startDate;
-  let status = 'active';
-  for (const h of persona.history) {
-    if (h.field !== 'status') continue;
-    periods.push({ status, from: since, to: h.date });
-    status = h.to;
-    since = h.date;
-  }
   const end = state.run.end;
-  if (status !== 'ended') periods.push({ status, from: since, to: end ? end.date : state.run.date });
-  return {
-    titleKey: 'core.summary.persona',
-    args: {},
-    blocks: [
-      {
-        type: 'pairs',
-        items: [
-          { labelKey: 'core.persona.label', value: persona.label },
-          { labelKey: 'core.persona.debut', value: toIso(state.run.startDate) },
-          { labelKey: 'core.persona.end', value: end ? toIso(end.date) : null, args: { reason: end ? end.reason : null } },
-        ],
-      },
-      {
-        type: 'rows',
-        rows: periods.filter((x) => x.to > x.from || x.status !== 'active').map((x) => ({
-          date: x.from,
-          textKey: 'core.persona.period',
-          args: { status: x.status, from: toIso(x.from), to: toIso(Math.max(x.from, x.to - 1)) },
-        })),
-      },
-    ],
-  };
+  const blocks = [];
+  for (const persona of state.personas) {
+    const changes = persona.history.filter((h) => h.field === 'status' && h.from !== null);
+    const endedAt = changes.find((h) => h.to === 'ended');
+    let endValue = null;
+    let endReason = null;
+    if (endedAt) {
+      endValue = toIso(endedAt.date);
+      endReason = state.personas.some((p) => p.predecessorId === persona.id) ? 'succeeded' : (end ? end.reason : 'final_end');
+    } else if (end) {
+      endValue = toIso(end.date);
+      endReason = end.reason;
+    }
+    blocks.push({
+      type: 'pairs',
+      items: [
+        { labelKey: 'core.persona.label', value: persona.label },
+        { labelKey: 'core.persona.debut', value: persona.channelId !== null ? toIso(persona.debutDay) : null },
+        { labelKey: 'core.persona.end', value: endValue, args: { reason: endReason } },
+      ],
+    });
+    const periods = [];
+    let since = persona.createdDay;
+    let status = persona.origin === 'initial' ? 'active' : 'preparing';
+    for (const h of changes) {
+      periods.push({ status, from: since, to: h.date });
+      status = h.to;
+      since = h.date;
+    }
+    if (status !== 'ended') periods.push({ status, from: since, to: end ? end.date : state.run.date });
+    blocks.push({
+      type: 'rows',
+      rows: periods.filter((x) => x.to > x.from || x.status !== 'active').map((x) => ({
+        date: x.from,
+        textKey: 'core.persona.period',
+        args: { status: x.status, from: toIso(x.from), to: toIso(Math.max(x.from, x.to - 1)) },
+      })),
+    });
+  }
+  return { titleKey: 'core.summary.persona', args: {}, blocks };
 }
 
 // ゲームを作る（createRun。D9）。params は params/*.json の中身 { core, person, activity, life }。

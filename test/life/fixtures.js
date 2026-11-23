@@ -87,6 +87,26 @@ export function advanceToChoice(game, choiceId, { maxSteps = 3000, answer = (p) 
   return null;
 }
 
+// 関係の危機（EV95）が出るまで、相手の緊張度と予兆の回数を保って進める（試験用。予定の日に条件を確かめ直すので、
+// 月ごとの抽選の日が月の後ろでも条件が残るようにする）。ほかの選択は最初の選択肢で答える。
+export function advanceWithTension(game, personId, tension, { maxSteps = 3000 } = {}) {
+  for (let i = 0; i < maxSteps; i += 1) {
+    if (game.status === 'CHOICE') {
+      const p = game.state.pending;
+      if (p.choiceId === 'life.rel.crisis') return p;
+      game.choose(p.decisionId, p.instance.options[0].id);
+    } else if (game.status === 'RUNNING') {
+      const partner = game.state.areas.life ? game.state.areas.life.people.find((x) => x.id === personId) : undefined;
+      if (partner && partner.state !== 'ended') {
+        partner.tension = Math.max(partner.tension, tension);
+        partner.hintCount = Math.max(partner.hintCount, 2);
+      }
+      game.advance();
+    } else return null;
+  }
+  return null;
+}
+
 // 期間ごとの timeBudget を集める仮の活動（life の period 10 の後、period 20 で読む）。
 export function capturingGame({ setup = lifeSetup(), hours = () => 0 } = {}) {
   const budgets = [];

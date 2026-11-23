@@ -82,8 +82,9 @@ test('core: 月の初日と週の境界が重なる日の選択で、週と月�
   const game = makeGame({ areas: [stubPerson, stubActivity, life], setupOptions: { startDate: start } });
   while (game.state.run.date < toDay(2021, 7, 1)) {
     if (game.status === 'CHOICE') {
-      assert.equal(game.state.pending.date, boundary);
-      game.choose(game.state.pending.decisionId, 'a');
+      const p = game.state.pending;
+      if (p.choiceId === 'life.mid') assert.equal(p.date, boundary);
+      game.choose(p.decisionId, p.choiceId === 'life.mid' ? 'a' : p.instance.options[0].id);
     } else game.advance();
   }
   const weeks = game.state.weeks.map((w) => [w.weekIndex, w.startDate, w.endDate]);

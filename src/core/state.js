@@ -13,7 +13,10 @@ export const SKILL_AXES = Object.freeze(['singing', 'drawing', 'dance', 'gaming'
 
 export const PERSONA_STATUSES = Object.freeze(['preparing', 'active', 'hiatus', 'ended']);
 export const LIVE_MODES = Object.freeze(['off', 'one_off', 'regular']);
-export const RELEASE_STATUSES = Object.freeze(['planned', 'in_production', 'published']);
+export const RELEASE_STATUSES = Object.freeze(['planned', 'in_production', 'published', 'cancelled']);
+// 名義の由来（ERA D8）。最初の名義は initial、後継の名義は名義の交代の理由。
+export const PERSONA_ORIGINS = Object.freeze(['initial', 'reincarnation', 'audition', 'independence', 'dissolution']);
+export const LINK_KINDS = Object.freeze(['alternate_era']);
 export const RUN_STATUSES = Object.freeze(['RUNNING', 'CHOICE', 'EPILOGUE', 'RESULT']);
 export const END_REASONS = Object.freeze(['final_end', 'period_limit', 'observer_end']);
 
@@ -78,6 +81,19 @@ export function validateSetup(setup) {
   if (typeof persona.label !== 'string' || persona.label.length === 0 || persona.label.length > 24) throw new TypeError('setup.runSetup.persona.label must be 1..24 characters');
   assertToken(persona.format, 'setup.runSetup.persona.format');
   if (!LIVE_MODES.includes(persona.liveMode)) throw new TypeError(`setup.runSetup.persona.liveMode must be ${LIVE_MODES.join('/')}`);
+  // 名前の台帳の id（ERA D14）。自由入力の名前は null（CHARACTER D5）。
+  if (!(persona.nameId === undefined || persona.nameId === null)) assertToken(persona.nameId, 'setup.runSetup.persona.nameId');
+  // 世界の部分は年代の領域が作る（中身の検査は年代の slice.validate）。
+  if (!(setup.world === undefined || setup.world === null || (typeof setup.world === 'object' && !Array.isArray(setup.world)))) {
+    throw new TypeError('setup.world must be an object or null');
+  }
+  // 別年代の人生のつながり（ERA D10、D13）。
+  const link = setup.link;
+  if (!(link === undefined || link === null)) {
+    if (typeof link !== 'object' || !LINK_KINDS.includes(link.kind)) throw new TypeError(`setup.link.kind must be ${LINK_KINDS.join('/')}`);
+    if (typeof link.baseRunId !== 'string' || link.baseRunId.length === 0 || link.baseRunId.length > 80) throw new TypeError('setup.link.baseRunId must be a run id');
+    if (!Number.isSafeInteger(link.baseStartYear)) throw new TypeError('setup.link.baseStartYear must be a year');
+  }
   assertJson(setup, 'setup');
 }
 
@@ -107,16 +123,24 @@ export function createState({ setup, paramSet, areas }) {
       status: 'RUNNING',
       stepCount: 0,
       end: null,
+      // 発言の番号（CHARACTER D3）。line の印のある記録ごとに1増やす。
+      lineCount: 0,
     },
     setup: frozenSetup,
     skills: { current: { ...skills }, atDebut: { ...skills } },
     personas: [{
       id: 'pn1',
       label: persona.label,
+      nameId: persona.nameId ?? null,
       status: 'active',
       channelId: 'ch1',
       liveMode: persona.liveMode,
       format: persona.format,
+      settings: null,
+      predecessorId: null,
+      origin: 'initial',
+      createdDay: startDate,
+      debutDay: startDate,
       history: [],
     }],
     channels: [{ id: 'ch1', personaId: 'pn1', subscribers: 0, openedDate: startDate, closedDate: null }],

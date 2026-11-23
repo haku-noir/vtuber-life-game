@@ -32,6 +32,12 @@
       "class": "仮置き",
       "provisional": true
     },
+    "lines.catchphraseEvery": {
+      "value": 3,
+      "from": "P-17b 口癖の出現（連続3枚で最大1回）、CHARACTER D3",
+      "class": "仮置き",
+      "provisional": true
+    },
     "limits.weeks": {
       "value": 800,
       "from": "ARCHITECTURE D10・D11（読込みの検査の上限。180暦月の週は最大783）",

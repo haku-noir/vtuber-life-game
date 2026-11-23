@@ -6,7 +6,7 @@ import { canonicalJson, deepFreeze, hashJson } from './hash.js';
 export const PARAMS_SCHEMA = 'vtl-params-1';
 
 // 計算が使う調整値のファイル（params/<名前>.json）。画面の params/ui.json は画面が自分で読み、計算には渡さない。
-export const PARAM_FILES = Object.freeze(['core', 'person', 'activity', 'life']);
+export const PARAM_FILES = Object.freeze(['core', 'person', 'era', 'activity', 'life', 'dream']);
 
 // 根拠区分（パラメータ集0.2）。
 export const EVIDENCE_CLASSES = Object.freeze(['統計', '推定', '仮置き', '調査由来', 'ゲーム独自', 'ゲーム設定']);
@@ -78,7 +78,7 @@ function structuredCloneJson(value) {
   return JSON.parse(canonicalJson(value));
 }
 
-// 計算用の調整値の組。files は { core: <core.json の中身>, person: …, activity: …, life: … }。
+// 計算用の調整値の組。files は { core: <core.json の中身>, person: …, era: …, activity: …, life: …, dream: … }。
 // 返す values は凍結した入れ子の値、hash は値だけの正規化JSONのハッシュ（保存の paramsHash。D10）。
 export function loadParamSet(files) {
   if (!files || typeof files !== 'object') throw new TypeError('params files are missing');

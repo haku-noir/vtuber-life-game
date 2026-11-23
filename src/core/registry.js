@@ -1,23 +1,27 @@
 // 差込口（ARCHITECTURE D2）。領域は { id, version, register(reg) } を書き出し、register で登録する。
 // 処理の順は段階の固定の順と、段階の中の番号で決まる。番号は領域ごとの帯の中から選ぶ。
 
-export const AREA_IDS = Object.freeze(['person', 'activity', 'life']);
+export const AREA_IDS = Object.freeze(['person', 'era', 'activity', 'life', 'dream']);
 
-// 段階（D2の表）。achievements は v0.1.0 では登録しない（夢と到達記録の版のために名前だけ置く）。
-export const PHASES = Object.freeze(['monthOpen', 'period', 'afterPeriod', 'weekClose', 'monthClose', 'events', 'achievements']);
+// 段階（D2の表）。到達の判定は結果の反映（afterPeriod）の夢の帯で行う。
+export const PHASES = Object.freeze(['monthOpen', 'period', 'afterPeriod', 'weekClose', 'monthClose', 'events']);
 
 // 段階ごとの番号の帯（両端を含む）。核の 0 と 90 は核が自分で使う。
 export const ORDER_BANDS = Object.freeze({
-  monthOpen: { core: [[0, 0], [90, 90]], life: [[10, 19]], activity: [[30, 39]] },
-  period: { life: [[10, 19], [30, 39]], activity: [[20, 29]] },
-  afterPeriod: { activity: [[10, 19]], life: [[20, 29]] },
+  monthOpen: { core: [[0, 0], [90, 90]], life: [[10, 19]], activity: [[30, 39]], dream: [[50, 59]] },
+  period: { era: [[1, 9]], life: [[10, 14], [30, 39]], dream: [[15, 19]], activity: [[20, 29]] },
+  afterPeriod: { activity: [[10, 19]], life: [[20, 29]], dream: [[30, 39]] },
   weekClose: { activity: [[10, 19]], core: [[90, 90]] },
-  monthClose: { activity: [[10, 19]], life: [[20, 29]], core: [[90, 90]] },
-  events: { activity: [[10, 19]], life: [[20, 29]], core: [[90, 90]] },
-  achievements: {},
+  monthClose: { activity: [[10, 19]], life: [[20, 29]], dream: [[30, 39]], core: [[90, 90]] },
+  events: { activity: [[10, 19]], life: [[20, 29]], era: [[40, 49]], core: [[90, 90]] },
   // 結果の振り返りの節の番号（段階ではない。D2）。0〜9 と 90〜99 は核。
-  summary: { core: [[0, 9], [90, 99]], activity: [[10, 19]], person: [[30, 39]], life: [[50, 59]] },
+  summary: { core: [[0, 9], [90, 99]], activity: [[10, 19]], person: [[30, 39]], life: [[50, 59]], dream: [[60, 69]], era: [[70, 79]] },
 });
+
+// 人物の setup の任意の操作（開始前の設定。CHARACTER D5〜D7、ERA D10）。
+const SETUP_OPTIONAL = Object.freeze(['relocate', 'options', 'reroll', 'pick', 'check', 'encodeSeed', 'decodeSeed']);
+// 利用者の操作（operation）ができる計算の状態（DREAM の全体構成の変更2）。
+const OPERATION_STATES = Object.freeze(['RUNNING', 'CHOICE']);
 
 const EVENT_CATEGORIES = ['daily', 'milestone', 'major'];
 const EVENT_TRACKS = ['v', 'life'];
@@ -59,6 +63,12 @@ export function createRegistry({ bands = ORDER_BANDS } = {}) {
     summaries: [],
     views: new Map(),
     texts: [],
+    worldSetup: null,
+    world: null,
+    personaInit: null,
+    voice: null,
+    operations: new Map(),
+    setupViews: new Map(),
   };
   let finalized = null;
 
@@ -89,7 +99,62 @@ export function createRegistry({ bands = ORDER_BANDS } = {}) {
         if (area !== 'person') fail(area, 'only the person area registers setup');
         if (tables.setup) fail(area, 'setup is already registered');
         needFn(area, 'setup', area, spec, ['quickStart', 'describe']);
-        tables.setup = Object.freeze({ area, quickStart: spec.quickStart, describe: spec.describe });
+        const extra = {};
+        for (const name of SETUP_OPTIONAL) {
+          if (spec[name] === undefined) continue;
+          if (typeof spec[name] !== 'function') fail(area, `setup ${name} must be a function`);
+          extra[name] = spec[name];
+        }
+        tables.setup = Object.freeze({ area, quickStart: spec.quickStart, describe: spec.describe, ...extra });
+      },
+      // 開始設定の世界の部分（年代だけ。ERA D1）。build が setup.world を作り、describe が確認カードの行、options が開始前の項目を返す。
+      worldSetup(spec) {
+        if (area !== 'era') fail(area, 'only the era area registers worldSetup');
+        if (tables.worldSetup) fail(area, 'worldSetup is already registered');
+        needFn(area, 'worldSetup', area, spec, ['build', 'describe']);
+        if (spec.options !== undefined && typeof spec.options !== 'function') fail(area, 'worldSetup options must be a function');
+        tables.worldSetup = Object.freeze({ area, build: spec.build, describe: spec.describe, options: spec.options ?? null });
+      },
+      // 進行中の世界の値（年代だけ。ctx.world.at の中身。ERA D1）。
+      world(spec) {
+        if (area !== 'era') fail(area, 'only the era area registers world');
+        if (tables.world) fail(area, 'world is already registered');
+        needFn(area, 'world', area, spec, ['at']);
+        tables.world = Object.freeze({ area, at: spec.at });
+      },
+      // 後継の名義のVの設定（人物だけ。ERA D8）。
+      personaInit(spec) {
+        if (area !== 'person') fail(area, 'only the person area registers personaInit');
+        if (tables.personaInit) fail(area, 'personaInit is already registered');
+        needFn(area, 'personaInit', area, spec, ['build']);
+        tables.personaInit = Object.freeze({ area, build: spec.build });
+      },
+      // 名義ごとの表示用の声（人物だけ。CHARACTER D2）。
+      voice(spec) {
+        if (area !== 'person') fail(area, 'only the person area registers voice');
+        if (tables.voice) fail(area, 'voice is already registered');
+        needFn(area, 'voice', area, spec, ['build']);
+        tables.voice = Object.freeze({ area, build: spec.build });
+      },
+      // 利用者の操作（RUNNING・CHOICE の間。DREAM の全体構成の変更2）。
+      operation(spec) {
+        needId(area, 'operation', spec.id);
+        if (!spec.id.startsWith(`${area}.`)) fail(area, `operation id must start with ${area}.: ${spec.id}`);
+        if (tables.operations.has(spec.id)) fail(area, `operation ${spec.id} is already registered`);
+        if (!Array.isArray(spec.states) || spec.states.length === 0 || !spec.states.every((x) => OPERATION_STATES.includes(x))) {
+          fail(area, `operation ${spec.id} states must be a list of ${OPERATION_STATES.join('/')}`);
+        }
+        needFn(area, 'operation', spec.id, spec, ['check', 'apply']);
+        tables.operations.set(spec.id, Object.freeze({ area, id: spec.id, states: Object.freeze([...spec.states]), check: spec.check, apply: spec.apply }));
+      },
+      // ゲームを作る前の読取り（その領域の調整値だけから作る。DREAM の全体構成の変更8）。
+      setupView(spec) {
+        if (typeof spec.name !== 'string' || !spec.name.startsWith(`${area}.`) || spec.name.length <= area.length + 1) {
+          fail(area, `setupView name must start with ${area}.: ${spec.name}`);
+        }
+        if (tables.setupViews.has(spec.name)) fail(area, `setupView ${spec.name} is already registered`);
+        needFn(area, 'setupView', spec.name, spec, ['build']);
+        tables.setupViews.set(spec.name, Object.freeze({ area, name: spec.name, build: spec.build }));
       },
       planner(spec) {
         addStep(area, 'monthOpen', spec);
@@ -168,7 +233,8 @@ export function createRegistry({ bands = ORDER_BANDS } = {}) {
         if (typeof spec.prefix !== 'string' || !spec.prefix.startsWith(`${area}.`)) fail(area, `text prefix must start with ${area}.: ${spec.prefix}`);
         if (tables.texts.some((t) => t.prefix.startsWith(spec.prefix) || spec.prefix.startsWith(t.prefix))) fail(area, `text prefix ${spec.prefix} overlaps another`);
         needFn(area, 'text', spec.prefix, spec, ['render']);
-        tables.texts.push(Object.freeze({ area, prefix: spec.prefix, render: spec.render }));
+        if (spec.line !== undefined && typeof spec.line !== 'function') fail(area, `text ${spec.prefix} line must be a function`);
+        tables.texts.push(Object.freeze({ area, prefix: spec.prefix, render: spec.render, line: spec.line ?? null }));
       },
     });
   }
@@ -206,6 +272,12 @@ export function createRegistry({ bands = ORDER_BANDS } = {}) {
           summaries: Object.freeze([...tables.summaries]),
           views: tables.views,
           texts: Object.freeze([...tables.texts]),
+          worldSetup: tables.worldSetup,
+          world: tables.world,
+          personaInit: tables.personaInit,
+          voice: tables.voice,
+          operations: tables.operations,
+          setupViews: tables.setupViews,
         });
       }
       return finalized;

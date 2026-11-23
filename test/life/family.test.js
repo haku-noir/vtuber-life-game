@@ -8,7 +8,7 @@ import { loadParams } from '../helpers/params.js';
 import { BANNED_WORDS } from '../../src/life/text.js';
 import { careHoursPerWeek, slotWeights } from '../../src/life/time.js';
 import { crisisOpen, crisisOutcomeWeights, goodDelta, pickOutcome } from '../../src/life/family.js';
-import { advanceMonths, advanceToChoice, familyHousehold, lifeGame, lifeSetup, paramsWith } from './fixtures.js';
+import { advanceMonths, advanceToChoice, advanceWithTension, familyHousehold, lifeGame, lifeSetup, paramsWith } from './fixtures.js';
 
 const params = loadParams().values.life;
 const WISH = { 'family.childWish': { monthly: 1 } };
@@ -118,7 +118,11 @@ test('life: 続けながら子育てすると、短い休みは選択なしで�
   const p = advanceToChoice(game, 'life.family.child_wish');
   game.choose(p.decisionId, 'keep_going');
   const arrival = game.state.areas.life.family.plan.arrivalDay;
-  while (game.status === 'RUNNING' && game.state.run.date < addMonths(arrival, 2)) game.advance();
+  // ほかの重大選択はいつも最初の選択肢で答えて進める（月ごとの抽選でこの間に出ることがある）。
+  while ((game.status === 'RUNNING' || game.status === 'CHOICE') && game.state.run.date < addMonths(arrival, 2)) {
+    if (game.status === 'CHOICE') game.choose(game.state.pending.decisionId, game.state.pending.instance.options[0].id);
+    else game.advance();
+  }
   const s = game.state;
   assert.equal(s.decisions.filter((d) => d.choiceId === 'life.family.return').length, 0);
   assert.ok(s.events.some((e) => e.defId === 'life.family.leave_end'));
@@ -184,11 +188,7 @@ test('AT143: EV95の結果に「話し合いで続く」「疎遠」「別れる
   assert.deepEqual(crisisOutcomeWeights('accept', 85, false, params), { continue: 0, distance: 1, end: 0 });
   // 既婚で子のいる人が関係の終わりを受け入れる経路。
   const game = lifeGame({ params: paramsWith({ 'family.crisis': { monthly: 1 } }), setup: lifeSetup({ household: familyHousehold([48]) }) });
-  game.advance();
-  const partner = game.state.areas.life.people.find((x) => x.id === 'np1');
-  partner.tension = 90;
-  partner.hintCount = 2;
-  const p = advanceToChoice(game, 'life.rel.crisis');
+  const p = advanceWithTension(game, 'np1', 90);
   const view = game.view('pending');
   assert.equal(view.supportCard, true);
   assert.deepEqual(optionIds(p), ['talk', 'time_apart', 'accept', 'consult']);

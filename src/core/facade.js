@@ -17,6 +17,8 @@ export function toFacade(game) {
     choose: (decisionId, optionId) => game.choose(decisionId, optionId),
     endObservation: () => game.endObservation(),
     finishEpilogue: () => game.finishEpilogue(),
+    act: (id, args) => game.act(id, args),
+    alternateEraSetup: (options) => game.alternateEraSetup(options),
     view: (name, args) => game.view(name, args),
     views: () => game.views(),
     save: () => game.save(),

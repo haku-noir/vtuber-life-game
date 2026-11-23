@@ -10,9 +10,15 @@ const TRACKS = ['v', 'life'];
 const VISIBILITY = ['public', 'private'];
 
 // 出来事の記録を1件足して id を返す。
+// line が true の記録には発言の番号（run.lineCount を1増やした値）を付ける（CHARACTER D3）。
 export function addRecord(state, limits, record) {
   if (state.events.length >= limits.events) throw new RangeError('too many events');
   const id = nextId(state, 'event');
+  let lineNo = null;
+  if (record.line === true) {
+    state.run.lineCount += 1;
+    lineNo = state.run.lineCount;
+  }
   const full = Object.freeze({
     id,
     defId: record.defId ?? null,
@@ -30,6 +36,7 @@ export function addRecord(state, limits, record) {
     effects: Object.freeze(JSON.parse(JSON.stringify(record.effects ?? []))),
     visibility: record.visibility,
     priority: record.priority ?? 0,
+    lineNo,
   });
   state.events.push(full);
   return id;
@@ -45,6 +52,7 @@ export function checkRecordSpec(area, spec, { allowMajor = false } = {}) {
   assertJson(spec.args ?? {}, 'event args');
   assertJson(spec.effects ?? [], 'event effects');
   if (spec.priority !== undefined && !Number.isFinite(spec.priority)) throw new TypeError('priority must be a number');
+  if (spec.line !== undefined && typeof spec.line !== 'boolean') throw new TypeError('line must be true or false');
 }
 
 // ctx.events: 定義の抽選を通さない記録（記録の id を返す）。
@@ -153,7 +161,8 @@ function resolveGroups(fired) {
 export function monthlyDraw(state, tables, ctxFor, day) {
   const monthEnd = Math.min(nextMonthStart(day), state.run.endDate);
   const days = monthEnd - day;
-  const name = ym(day);
+  // 鍵はデビューの月を0とする月の番号（ERA D11）。別年代の人生でも k 番目の月は同じ一様乱数になる。
+  const name = `m${monthIndex(state.run.startDate, day) - 1}`;
   const fired = [];
   for (const def of tables.eventDefs.values()) {
     if (def.trigger !== 'monthly' || !allowedByHistory(state, def, day) || alreadyScheduled(state, def)) continue;

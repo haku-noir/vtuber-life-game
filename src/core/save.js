@@ -2,7 +2,8 @@
 // 保存は版付きの1つのJSON文字列。版が1つでも違えば読み込まず、古い保存の移行・変換はしない。
 
 import { canonicalJson, hashJson } from './hash.js';
-import { SKILL_AXES, PERSONA_STATUSES, LIVE_MODES, RELEASE_STATUSES, RUN_STATUSES, END_REASONS, validateSetup } from './state.js';
+import { weekIndex } from './calendar.js';
+import { SKILL_AXES, PERSONA_ORIGINS, PERSONA_STATUSES, LIVE_MODES, RELEASE_STATUSES, RUN_STATUSES, END_REASONS, validateSetup } from './state.js';
 import { LEDGER_KINDS } from './ledger.js';
 import { checkSummarySection } from './views.js';
 import { CORE_VERSION, GAME_VERSION, SAVE_FORMAT } from './version.js';
@@ -176,6 +177,7 @@ export function validateState(state, { tables, paramSet }) {
   need(isInt(run.date) && run.date >= run.startDate && run.date <= run.endDate, 'run.date out of range');
   need(RUN_STATUSES.includes(run.status), `run.status ${run.status}`);
   need(isCount(run.stepCount), 'run.stepCount');
+  need(isCount(run.lineCount), 'run.lineCount');
   for (const key of ['person', 'v', 'world']) need(isCount(run.seeds && run.seeds[key]) && run.seeds[key] <= 0xffffffff, `run.seeds.${key}`);
   if (run.end !== null) {
     need(isObj(run.end) && END_REASONS.includes(run.end.reason) && run.end.date === run.date, 'run.end');
@@ -204,8 +206,19 @@ export function validateState(state, { tables, paramSet }) {
     need(PERSONA_STATUSES.includes(persona.status), `persona ${persona.id} status`);
     need(LIVE_MODES.includes(persona.liveMode), `persona ${persona.id} liveMode`);
     need(isToken(persona.format), `persona ${persona.id} format`);
-    need(channelIds.has(persona.channelId), `persona ${persona.id} channel`);
+    // 準備中の名義はまだチャンネルを持たない。準備中のまま終わった名義も持たない（ERA D8）。
+    if (persona.channelId === null) need(['preparing', 'ended'].includes(persona.status), `persona ${persona.id} has no channel`);
+    else need(channelIds.has(persona.channelId), `persona ${persona.id} channel`);
+    need(persona.nameId === null || isToken(persona.nameId), `persona ${persona.id} nameId`);
+    need(persona.settings === null || isObj(persona.settings), `persona ${persona.id} settings`);
+    need(PERSONA_ORIGINS.includes(persona.origin), `persona ${persona.id} origin`);
+    need(isInt(persona.createdDay) && persona.createdDay >= run.startDate && persona.createdDay <= run.date, `persona ${persona.id} createdDay`);
+    need(isInt(persona.debutDay) && persona.debutDay >= persona.createdDay, `persona ${persona.id} debutDay`);
     need(Array.isArray(persona.history) && persona.history.every((h) => isInt(h.date) && h.date <= run.date), `persona ${persona.id} history`);
+  }
+  for (const persona of state.personas) {
+    need(persona.predecessorId === null || (personaIds.has(persona.predecessorId) && persona.predecessorId !== persona.id), `persona ${persona.id} predecessor`);
+    need((persona.origin === 'initial') === (persona.predecessorId === null), `persona ${persona.id} origin and predecessor`);
   }
   need(channelIds.size === state.channels.length, 'duplicate channel id');
   for (const channel of state.channels) {
@@ -230,9 +243,15 @@ export function validateState(state, { tables, paramSet }) {
   need(state.events.length <= limits.events, 'too many events');
   const eventIds = new Set();
   let prevEvent = '';
+  let prevLine = 0;
   for (const e of state.events) {
     need(isToken(e.id) && e.id > prevEvent, `event id order ${e.id}`);
     prevEvent = e.id;
+    // 発言の番号（CHARACTER D3）: 1以上で、記録の順に増え、run.lineCount 以下。
+    if (e.lineNo !== null && e.lineNo !== undefined) {
+      need(isInt(e.lineNo) && e.lineNo > prevLine && e.lineNo <= run.lineCount, `event ${e.id} lineNo`);
+      if (isInt(e.lineNo)) prevLine = e.lineNo;
+    }
     eventIds.add(e.id);
     need(isInt(e.date) && e.date >= run.startDate && e.date <= run.date, `event ${e.id} date`);
     need(['daily', 'milestone', 'major'].includes(e.category) && ['v', 'life'].includes(e.track) && ['public', 'private'].includes(e.visibility), `event ${e.id} kind`);
@@ -242,10 +261,12 @@ export function validateState(state, { tables, paramSet }) {
   // 週の記録（チャンネルごとに1からの連番、S = 前の週の S + G − U）。
   need(state.weeks.length <= limits.weeks, 'too many weeks');
   const lastByChannel = new Map();
+  const firstWeek = new Map(state.channels.map((c) => [c.id, isInt(c.openedDate) ? weekIndex(run.startDate, c.openedDate) : 1]));
   for (const w of state.weeks) {
     const prev = lastByChannel.get(w.channelId);
     need(channelIds.has(w.channelId), `week ${w.weekIndex} channel`);
-    need(w.weekIndex === (prev ? prev.weekIndex + 1 : 1), `week ${w.weekIndex} of ${w.channelId} is not contiguous`);
+    // チャンネルごとに、開いた日の週の番号からの連番（後継のチャンネルは途中の週から始まる。ERA D8）。
+    need(w.weekIndex === (prev ? prev.weekIndex + 1 : firstWeek.get(w.channelId)), `week ${w.weekIndex} of ${w.channelId} is not contiguous`);
     need(prev === undefined || w.subscribersStart === prev.subscribersEnd, `week ${w.weekIndex} start differs from the previous end`);
     need(['subscribersStart', 'newSubscribers', 'unsubscribers', 'subscribersEnd', 'videoViews', 'liveChatCount', 'workCommentCount'].every((k) => isCount(w[k])), `week ${w.weekIndex} counts`);
     need(w.subscribersEnd === w.subscribersStart + w.newSubscribers - w.unsubscribers, `week ${w.weekIndex} S != start + G - U`);
@@ -291,6 +312,11 @@ export function validateState(state, { tables, paramSet }) {
   // 予定と選択待ち。
   for (const item of state.schedule) {
     need(isInt(item.date) && item.date >= run.date && item.date < run.endDate, `schedule ${item.id} date`);
+    if (item.kind === 'debut') {
+      const target = isObj(item.payload) ? state.personas.find((x) => x.id === item.payload.personaId) : undefined;
+      need(target !== undefined && target.status === 'preparing', `schedule ${item.id} debut of an unknown or not preparing persona`);
+      continue;
+    }
     const known = item.kind === 'choice' ? tables.choices.has(item.defId) : item.kind === 'event' && tables.eventDefs.has(item.defId);
     need(known, `schedule ${item.id} refers to an unknown definition ${item.defId}`);
   }
@@ -304,7 +330,10 @@ export function validateState(state, { tables, paramSet }) {
     need(run.status !== 'CHOICE', 'CHOICE without a pending decision');
   }
   for (const d of state.decisions) need(['answered', 'canceled'].includes(d.status) && isInt(d.date), 'a decision entry');
-  for (const op of state.opLog) need(['choose', 'endObservation', 'finishEpilogue'].includes(op.op) && isInt(op.date) && isCount(op.step), 'an opLog entry');
+  for (const op of state.opLog) {
+    need(['choose', 'endObservation', 'finishEpilogue', 'act'].includes(op.op) && isInt(op.date) && isCount(op.step), 'an opLog entry');
+    if (op.op === 'act') need(typeof op.id === 'string' && tables.operations.has(op.id), `opLog act ${op.id} is not a registered operation`);
+  }
   for (const [name, month] of Object.entries(ledger.months)) {
     need(typeof month.planned === 'boolean' && typeof month.closed === 'boolean' && Number.isFinite(month.factor), `month ${name} flags`);
     if (month.closed) need(isObj(month.totals) && ['income', 'costs', 'sales', 'shortfall'].every((k) => isCount(month.totals[k])), `month ${name} totals`);

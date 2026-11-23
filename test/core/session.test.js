@@ -27,6 +27,15 @@ function stepUntil(game, cutoff) {
   }
 }
 
+// 比べる前に、決めた日の後の最初の境界まで同じ手順で進める（決めた日にちょうど選択の予定があると、
+// 停止の制御の tick はその日の選択を先に出していることがあるため）。
+function settleAfter(game, cutoff) {
+  while (game.status === 'CHOICE' || (game.status === 'RUNNING' && game.state.run.date <= cutoff)) {
+    if (game.status === 'CHOICE') game.choose(game.state.pending.decisionId, ANSWER(game.state.pending));
+    else game.advance();
+  }
+}
+
 test('AT05: 速度・停止・非表示・読取りの呼出しが結果を変えない', () => {
   const plain = makeGame({ seed: 19 });
   runToEnd(plain, ANSWER, { finish: false });
@@ -60,6 +69,8 @@ test('AT05: 速度・停止・非表示・読取りの呼出しが結果を変�
     }
     s2.tick(7 + (i % 40));
   }
+  settleAfter(ref, cutoff);
+  settleAfter(fussy, cutoff);
   assert.equal(fussy.state.run.date, ref.state.run.date);
   assert.equal(stateHash(fussy.state), stateHash(ref.state), 'small ticks with pauses, speed changes and views');
 });

@@ -32,6 +32,14 @@ export function seedsFromMaster(master) {
   };
 }
 
+// 引き直しの回数で作り直したシード（CHARACTER D5）。roll が0ならそのまま、1以上ならシードと回数のハッシュ。
+// 人物のVの設定と、年代のモデルの方式の引き直しが同じ関数を使う。
+export function rolledSeed(seed, roll) {
+  assertSeed(seed);
+  if (!Number.isSafeInteger(roll) || roll < 0) throw new TypeError(`roll must be a non-negative integer: ${roll}`);
+  return roll === 0 ? seed : hash32(`seed|roll|${roll}`, seed);
+}
+
 // [0, 1) の一様な値。
 export function keyedUniform(seed, ...parts) {
   assertSeed(seed);

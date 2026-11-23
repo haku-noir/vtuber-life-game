@@ -1,8 +1,8 @@
 // 試験の補助（核）: 核の試験で使う仮の領域（ARCHITECTURE D12）。実際の領域の計算ではない。
 // 人物・活動・生活の差込口を一通り使い、境界の進行・台帳・出来事・選択・終わりを確かめられるようにする。
 
-import { toDay } from '../../src/core/calendar.js';
-import { seedsFromMaster, stream } from '../../src/core/rng.js';
+import { fromDay, isLeapYear, toDay } from '../../src/core/calendar.js';
+import { keyedUniform, seedsFromMaster, stream } from '../../src/core/rng.js';
 import { SKILL_AXES } from '../../src/core/state.js';
 
 export function stubSetup({ seed = 1, startDate, format = 'video', liveMode, openingBalanceYen = 300000, livingCostYen = 100000 } = {}) {
@@ -249,3 +249,175 @@ export const stubActivity = {
 };
 
 export const STUB_AREAS = Object.freeze([stubPerson, stubActivity, stubLife]);
+
+// ---------------- v0.2.0 の核の変更の試験用の仮の領域（ERA、DREAM、CHARACTER の差込口） ----------------
+
+// 仮の年代: 世界の部分（開始年、モデルの方式、元の世界の開始年）と世界の値（名義ごとの宣伝の倍率）を返す。
+export const stubEra = {
+  id: 'era',
+  version: 'stub-1',
+  register(reg) {
+    reg.worldSetup({
+      build: ({ seeds, person, base, overrides }) => ({
+        startYear: fromDay(person.startDate).y,
+        avatar: { mode: overrides.avatarMode ?? (keyedUniform(seeds.v, 'stub', 'avatar') < 0.5 ? '2d' : '3d') },
+        baseStartYear: base ? base.startYear : null,
+      }),
+      describe: ({ setup }) => ({ rows: [{ label: 'モデル', value: setup.world.avatar.mode }] }),
+      options: ({ setup }) => [{ key: 'world.avatar.mode', group: 'look', value: setup.world.avatar.mode, candidates: [{ id: '2d' }, { id: '3d' }] }],
+    });
+    reg.world({
+      at: ({ state }, day, personaId) => ({
+        day,
+        year: fromDay(day).y,
+        period: 'stub',
+        future: false,
+        unlocked: { shorts: false },
+        spread: { reach: { video: 1, shorts: 1, music: 1, stream_video: 1, short_video: 1 }, model3dVideo: 1, rediscovery: 1, spill: 1, walkIn: 1, liveStart: 1 },
+        persona: {
+          id: personaId,
+          model: { mode: state.setup.world.avatar.mode, environment: null },
+          agency: null,
+          support: { costShare: 0, promotion: personaId === 'pn1' ? 1 : 2, promotionKinds: [], receiptShare: null },
+        },
+      }),
+    });
+    reg.setupView({ name: 'era.modes', build: ({ params }) => ({ modes: ['2d', '3d'], params: Object.keys(params).length }) });
+  },
+};
+
+// 仮の人物（v0.2.0）: 開始前の操作（choices を由来に残す）、別年代の relocate、後継の名義の personaInit、声。
+function stubChoicesOf(setup) {
+  return setup.provenance && setup.provenance.vChoices ? setup.provenance.vChoices : { entry: 'QS1', roll: 0, fixed: [] };
+}
+
+function shiftYears(day, years) {
+  const d = fromDay(day);
+  const y = d.y + years;
+  return toDay(y, d.m, d.m === 2 && d.d === 29 && !isLeapYear(y) ? 28 : d.d);
+}
+
+export const stubPersonV2 = {
+  id: 'person',
+  version: 'stub-2',
+  register(reg) {
+    reg.setup({
+      quickStart: ({ seeds, choices }) => {
+        const base = stubSetup({ seed: seeds.person });
+        const c = choices ?? { entry: 'QS1', roll: 0, fixed: [] };
+        const name = c.fixed.find((f) => f.key === 'v.persona.label');
+        const label = name ? (name.text ?? name.id) : 'VT-' + String((seeds.v % 12) + 1);
+        return {
+          ...base,
+          person: { ...base.person, startYear: fromDay(base.person.startDate).y },
+          runSetup: { persona: { ...base.runSetup.persona, label, nameId: name && name.how === 'free' ? null : 'NM_T01' } },
+          provenance: { vChoices: c, personChoicesSeen: c.fixed.map((f) => f.key) },
+        };
+      },
+      describe: ({ setup }) => ({ card: 'stub ' + setup.runSetup.persona.label }),
+      relocate: ({ setup, startYear }) => {
+        const years = startYear - setup.person.startYear;
+        const startDate = shiftYears(setup.person.startDate, years);
+        return {
+          person: { ...setup.person, startYear, startDate, birthDay: shiftYears(setup.person.birthDay, years) },
+          runSetup: setup.runSetup,
+          provenance: { ...setup.provenance, relocated: startYear },
+        };
+      },
+      options: ({ setup }) => ({ items: [{ key: 'v.persona.label', group: 'v', value: setup.runSetup.persona.label, candidates: [] }] }),
+      reroll: ({ setup, locks }) => {
+        const c = stubChoicesOf(setup);
+        return { entry: 'QS2', roll: c.roll + 1, fixed: locks.includes('look') ? c.fixed : c.fixed.filter((f) => !f.key.startsWith('world.')) };
+      },
+      pick: ({ setup, key, id, text }) => {
+        const c = stubChoicesOf(setup);
+        const item = text !== undefined ? { key, how: 'free', text } : { key, how: 'pick', id };
+        return { entry: 'QS3', roll: c.roll, fixed: [...c.fixed.filter((f) => f.key !== key), item] };
+      },
+      check: ({ setup }) => ({ errors: [], confirms: [], notes: ['stub ' + setup.runSetup.persona.label] }),
+      encodeSeed: ({ setup, mark }) => ({ code: ['STUB', mark, setup.seeds.person, setup.seeds.v, setup.seeds.world, stubChoicesOf(setup).roll].join('-'), notice: null }),
+      decodeSeed: ({ code, mark }) => {
+        const m = /^STUB-(\d+)-(\d+)-(\d+)-(\d+)-(\d+)$/.exec(code);
+        if (!m) return { ok: false, reason: 'unreadable' };
+        if (Number(m[1]) !== mark) return { ok: false, reason: 'other_version' };
+        return { ok: true, seeds: { person: Number(m[2]), v: Number(m[3]), world: Number(m[4]) }, choices: { entry: 'SEED', roll: Number(m[5]), fixed: [] }, notices: [] };
+      },
+    });
+    reg.slice({ init: () => ({}), validate: () => [] });
+    reg.personaInit({ build: (ctx, { index }) => ({ label: 'VT-S' + String(index), nameId: null, pick: Math.floor(ctx.rng.uniform('successor', index) * 3) }) });
+    reg.voice({ build: ({ persona }) => ({ style: persona.id === 'pn1' ? 'plain' : 'polite', catchphrase: persona.id === 'pn1' ? { kind: 'cp' } : null }) });
+  },
+};
+
+// 仮の生活の選択: 決めた日に「別の名義で始め直す」を出す（後継の名義。ERA D8、D9）。
+export function successorLife({ day, prepDays = 40, origin = 'reincarnation' }) {
+  return {
+    id: 'life',
+    version: 'stub-succ',
+    register(reg) {
+      reg.slice({ init: (ctx) => { ctx.schedule.choice('life.reborn', day); return {}; }, validate: () => [] });
+      reg.choice({
+        id: 'life.reborn', version: 1, track: 'life', textKey: 'life.reborn',
+        eligible: () => true,
+        build: () => ({ options: [{ id: 'reborn' }, { id: 'stay' }] }),
+        apply: (ctx, inst, optionId) => {
+          if (optionId === 'reborn') ctx.persona.successor({ origin, reason: 'reincarnation', debutDay: ctx.date + prepDays });
+          return { args: { optionId } };
+        },
+      });
+      reg.text({ prefix: 'life.', render: (key) => '生活:' + key });
+    },
+  };
+}
+
+// 今の名義のチャンネルに毎日1人の登録を足す仮の活動（後継のチャンネルの週を確かめる）。
+export const channelActivity = {
+  id: 'activity',
+  version: 'stub-ch',
+  register(reg) {
+    reg.slice({ init: () => ({}), validate: () => [] });
+    reg.processor({
+      id: 'grow',
+      phase: 'period',
+      order: 20,
+      run: (ctx) => {
+        const p = ctx.persona.current();
+        if (p.status !== 'active') return;
+        ctx.metrics.add(p.channelId, 'newSubscribers', ctx.to - ctx.from);
+        ctx.period.activityHours = { total: 0 };
+      },
+    });
+  },
+};
+
+// 仮の夢: 利用者の操作 dream.note（RUNNING・CHOICE）と開始前の読取り dream.candidates。
+export const stubDream = {
+  id: 'dream',
+  version: 'stub-1',
+  register(reg) {
+    reg.slice({ init: () => ({ notes: [] }), validate: (state) => (Array.isArray(state.areas.dream.notes) ? [] : ['notes must be a list']) });
+    reg.operation({
+      id: 'dream.note',
+      states: ['RUNNING', 'CHOICE'],
+      check: (ctx, args) => (args && typeof args.text === 'string' && args.text.length <= 10 ? null : 'TOO_LONG'),
+      apply: (ctx, args) => { ctx.state.areas.dream.notes.push({ day: ctx.date, text: args.text }); },
+    });
+    reg.setupView({ name: 'dream.candidates', build: () => ({ ids: ['D01', 'D02'] }) });
+  },
+};
+
+// 発言の印（line: true）を付けて記録し、line の文を声と語尾で作る仮の活動。
+export const lineActivity = {
+  id: 'activity',
+  version: 'stub-line',
+  register(reg) {
+    reg.slice({ init: () => ({}), validate: () => [] });
+    reg.processor({
+      id: 'talk',
+      phase: 'period',
+      order: 20,
+      run: (ctx) => { ctx.events.record({ category: 'daily', track: 'v', visibility: 'public', textKey: 'activity.talk', args: {}, line: true, date: ctx.from }); },
+    });
+    reg.text({ prefix: 'activity.', render: (key) => '活動:' + key, line: (key, args, { voice, ending }) => voice.style + ':' + ending });
+  },
+};

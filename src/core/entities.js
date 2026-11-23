@@ -44,12 +44,28 @@ const STATUS_MOVES = Object.freeze({
   ended: [],
 });
 
+// 今の名義: 終わっていない最後の名義（準備中を含む）。全部終わっていれば最後の名義（ERA D8）。
+export function currentPersona(state) {
+  for (let i = state.personas.length - 1; i >= 0; i -= 1) {
+    if (state.personas[i].status !== 'ended') return state.personas[i];
+  }
+  return state.personas[state.personas.length - 1];
+}
+
+// その日に今の名義だった名義（作られた日がその日以前の最後の名義）。
+export function personaAt(state, day) {
+  let found = state.personas[0];
+  for (const p of state.personas) if (p.createdDay <= day) found = p;
+  return found;
+}
+
 function reasonOf(reason) {
   if (typeof reason !== 'string' || reason.length === 0 || reason.length > 80) throw new TypeError('a change needs a reason (1..80 characters)');
   return reason;
 }
 
-export function personaApi(state, win) {
+// hooks.successor は核（engine）が渡す後継の名義の作り方（ERA D8）。
+export function personaApi(state, win, hooks = {}) {
   const change = (id, field, value, reason, date) => {
     const persona = findPersona(state, id);
     const why = reasonOf(reason);
@@ -62,6 +78,13 @@ export function personaApi(state, win) {
   return Object.freeze({
     get: (id) => findPersona(state, id),
     list: () => state.personas,
+    current: () => currentPersona(state),
+    // 今の名義を終え、後継の名義を準備中で作る（選択と予定の出来事の apply の中だけ）。新しい名義の id を返す。
+    successor(request) {
+      if (!win.allowEnd) throw new RangeError(`ctx.persona.successor is allowed only in a choice apply or a scheduled event apply (${win.phase})`);
+      if (typeof hooks.successor !== 'function') throw new RangeError('successor personas are not available here');
+      return hooks.successor(request, win);
+    },
     setStatus(id, status, reason) {
       if (!PERSONA_STATUSES.includes(status)) throw new TypeError(`persona status must be ${PERSONA_STATUSES.join('/')}`);
       const persona = findPersona(state, id);
@@ -70,7 +93,7 @@ export function personaApi(state, win) {
       }
       const date = win.date;
       const changed = change(id, 'status', status, reason, date);
-      if (changed && status === 'ended') findChannel(state, persona.channelId).closedDate = date;
+      if (changed && status === 'ended' && persona.channelId !== null) findChannel(state, persona.channelId).closedDate = date;
       return changed;
     },
     setLiveMode(id, mode, reason) {
@@ -120,7 +143,7 @@ export function releaseApi(state, win, limits) {
     },
     setStatus(id, status) {
       const release = findRelease(state, id);
-      if (!['planned', 'in_production'].includes(status) || release.status === 'published') {
+      if (!['planned', 'in_production', 'cancelled'].includes(status) || ['published', 'cancelled'].includes(release.status)) {
         throw new RangeError(`release ${id} cannot become ${status}`);
       }
       release.status = status;
@@ -128,6 +151,7 @@ export function releaseApi(state, win, limits) {
     publish(id, date) {
       const release = findRelease(state, id);
       if (release.status === 'published') throw new RangeError(`release ${id} is already published`);
+      if (release.status === 'cancelled') throw new RangeError(`release ${id} was cancelled`);
       const day = pickDate(win, date);
       if (day < release.createdDate) throw new RangeError(`release ${id} cannot be published before it was created`);
       release.status = 'published';

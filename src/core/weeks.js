@@ -36,6 +36,11 @@ export function openWeek(state, index, startDate) {
   state.week = { index, startDate, firstEventIndex: state.events.length, channels };
 }
 
+// 週の途中で開いた後継のチャンネルを、進行中の週の集計に入れる（D4。最初の週は週の始まりの日を startDate に持つ）。
+export function openChannelInWeek(state, channel) {
+  if (state.week && !state.week.channels[channel.id]) state.week.channels[channel.id] = emptyAcc(channel.subscribers);
+}
+
 function accFor(state, channelId) {
   const channel = findChannel(state, channelId);
   if (channel.closedDate !== null) throw new RangeError(`channel ${channelId} is closed`);
