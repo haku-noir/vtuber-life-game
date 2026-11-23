@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { geomSum, largestRemainder } from '../../src/activity/common.js';
 import { kindWeights, sharesFor } from '../../src/activity/formats.js';
+import { KIND_ORDER } from '../../src/activity/common.js';
 import { expectedChat } from '../../src/activity/streams.js';
 import { render, TEXT_KEYS } from '../../src/activity/text.js';
 import { toDay } from '../../src/core/calendar.js';
@@ -42,11 +43,17 @@ test('activity: 形式ごとの時間の配分は合計1で、定期配信なら
   assert.equal(sharesFor(P, 'video', 'one_off').stream, 0);
 });
 
-test('activity: Shortsは2021年より前に作らない（D1、P-18b）', () => {
-  const before = kindWeights(P, 'mixed', toDay(2020, 12, 31));
-  const after = kindWeights(P, 'mixed', toDay(2021, 1, 1));
-  assert.equal(before[1], 0);
-  assert.ok(after[1] > 0);
+test('AT11（一部）: Shorts の解禁の前は Shorts を作らず、短尺の志向は短い動画にする（D1、ERA D3）', () => {
+  const before = kindWeights(P, 'mixed', false);
+  const after = kindWeights(P, 'mixed', true);
+  const shorts = KIND_ORDER.indexOf('shorts');
+  const shortVideo = KIND_ORDER.indexOf('short_video');
+  assert.equal(before[shorts], 0);
+  assert.equal(before[shortVideo], P.formats.mixed.kinds.shorts);
+  assert.ok(after[shorts] > 0);
+  assert.equal(after[shortVideo], 0);
+  const only = kindWeights(P, 'shorts', false);
+  assert.deepEqual(KIND_ORDER.filter((k, i) => only[i] > 0), ['short_video'], 'the short-form intent publishes short videos, not streams');
 });
 
 test('AT30（一部）: 同じ配信の分数と参加率なら、同接が多いほど配信コメントの期待量が多く、同接0なら0', () => {

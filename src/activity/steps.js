@@ -4,11 +4,12 @@ import { monthIndex } from '../core/calendar.js';
 import { SKILL_AXES, SUB_SOURCES, VIEW_SOURCES, slice } from './common.js';
 import { themeLabel } from './formats.js';
 import { ensureCurrent } from './production.js';
-import { planLesson, pushTotals, settleMonth } from './money.js';
+import { planLesson, planModel, pushTotals, settleMonth } from './money.js';
 import { fatigueFactor } from './period.js';
+import { syncPersona } from './persona.js';
 
 function channelOpen(ctx, a) {
-  return ctx.channel.get(a.channelId).closedDate === null;
+  return a.channelId !== null && ctx.channel.get(a.channelId).closedDate === null;
 }
 
 // 段階1、番号30: 月の集計を開き、制作中か次の1件の制作費を確保する。
@@ -17,8 +18,16 @@ export function openMonth(ctx) {
   if (a.month.ym !== ctx.ym) {
     a.month = { ym: ctx.ym, sales: { ad: 0, support: 0 }, lesson: null, hoursUsed: 0, prevHoursUsed: a.month.ym === null ? null : a.month.hoursUsed };
   }
+  syncPersona(ctx, a);
   if (!channelOpen(ctx, a)) return;
   if (ctx.persona.get(a.personaId).status === 'active') ensureCurrent(ctx, a, ctx.date);
+}
+
+// 段階1、番号32: 3Dを持つ費用（ERA D4）。
+export function openModel(ctx) {
+  const a = slice(ctx);
+  if (!channelOpen(ctx, a)) return;
+  planModel(ctx, a);
 }
 
 // 段階1、番号31: ボイトレ。
@@ -44,6 +53,7 @@ export function runResults(ctx) {
   }
   const rv = P.milestones.releaseViews;
   for (const w of a.works) {
+    if (w.ch !== a.channelId) continue;
     while (w.vm < rv.length && Math.floor(w.vx) >= rv[w.vm]) {
       ctx.events.record({
         category: 'milestone', track: 'v', textKey: 'activity.milestone.views', visibility: 'public',

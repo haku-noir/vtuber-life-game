@@ -11,13 +11,14 @@ export function buildSummary(ctx) {
   const persona = state.personas.find((p) => p.id === a.personaId);
   const counts = KIND_ORDER.map((kind) => [kind, a.works.filter((w) => w.kind === kind).length]).filter(([, n]) => n > 0);
   const worksText = counts.length ? counts.map(([kind, n]) => `${kindLabel(kind)} ${n}本`).join('、') : 'なし';
-  const weeks = state.weeks.filter((w) => w.channelId === a.channelId);
-  let peak = 0;
+  // 名義が替わった人生では、チャンネルごとの最も多かった登録者を並べ、登録者を合算しない（ERA D8）。
+  const peaks = new Map();
   let views = 0;
-  for (const w of weeks) {
-    peak = Math.max(peak, w.subscribersEnd);
+  for (const w of state.weeks) {
+    peaks.set(w.channelId, Math.max(peaks.get(w.channelId) ?? 0, w.subscribersEnd));
     views += w.videoViews;
   }
+  const peak = a.channelId === null ? 0 : peaks.get(a.channelId) ?? 0;
   let sales = 0;
   let receipts = 0;
   let costs = 0;
@@ -46,6 +47,10 @@ export function buildSummary(ctx) {
       ],
     },
   ];
+  const debuted = state.personas.filter((p) => p.channelId !== null);
+  if (debuted.length > 1) {
+    blocks.push({ type: 'pairs', items: debuted.map((p) => ({ labelKey: 'activity.summary.personaPeak', args: { label: p.label }, value: peaks.get(p.channelId) ?? 0 })) });
+  }
   if (a.streams.count === 0) blocks.push({ type: 'text', textKey: 'activity.summary.noStream', args: {} });
   const now = state.skills.current;
   const debut = state.skills.atDebut;

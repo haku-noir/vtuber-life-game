@@ -32,7 +32,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 
 | 項目 | 内容 |
 |---|---|
-| 決めたこと | 名義の形式は `video`（編集動画中心）、`shorts`、`music`（楽曲・MV中心）、`stream`（生配信中心）、`mixed`（複合型）。公開物の種類は `video`、`shorts`、`music`、`stream_video`（配信者の企画動画）の4つ。形式ごとに、作る種類と、活動の時間を制作・配信（準備を含む）・練習に分ける割合を下の表で決める。`stream` は常に liveMode=`regular`。`stream` 以外は `off` が基本で、`regular` にしたときは配信の割合を `live.regularStreamShare`（0.3）にし、制作と練習を同じ比で縮める。`one_off` は配信開始の選択（D10）の「一度だけ試す」だけで生じ、その1回の後に `off` に戻す。 |
+| 決めたこと | 名義の形式は `video`（編集動画中心）、`shorts`、`music`（楽曲・MV中心）、`stream`（生配信中心）、`mixed`（複合型）。公開物の種類は `video`、`shorts`、`music`、`stream_video`（配信者の企画動画）、`short_video`（Shorts のない日の短い動画）の5つ。形式ごとに、作る種類と、活動の時間を制作・配信（準備を含む）・練習に分ける割合を下の表で決める。`stream` は常に liveMode=`regular`。`stream` 以外は `off` が基本で、`regular` にしたときは配信の割合を `live.regularStreamShare`（0.3）にし、制作と練習を同じ比で縮める。`one_off` は配信開始の選択（D10）の「一度だけ試す」だけで生じ、その1回の後に `off` に戻す。 |
 | 理由 | 4.1の「公開の形」と4.2の liveMode を別に持てば、動画勢が配信を始めても形式は変わらず、配信をやめても動画勢に戻るだけになる（4.4、AT28）。P-22の形式ごとの配分をそのまま使える。複合型は人物の初期値に出ない（P-18b）が、仕様21.1が形式の1つとして求め、形式の見直し（D10）の行き先になる。 |
 | 検討した他の案 | 配信を始めたら形式を `mixed` に変える案: 単発の後に形式が変わったように見え、AT28の「単発で定期化しない」と紛らわしい。配信のアーカイブを公開物にして再生を数える案: 配信の多い人生で公開物が数千件増え、保存と計算が重くなる。配信の価値は同接と支援で表し、アーカイブは後の版にする（未決事項）。 |
 | 決めた人・日付 | Claude（vtl-activity）、2026-11-18。仕様4.1、4.2、4.4、21.1、P-22、P-18bに基づく。 |
@@ -51,9 +51,10 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | `shorts` | 8時間 | 200円 | 2 | 0, 0.1, 0.1, 0.1, 0.2, 0, 0.2, 0.3 | P-22 formats.shorts |
 | `music` | 160時間 | 5,000円 | 2 | 0.5, 0, 0, 0, 0, 0, 0.2, 0.3 | P-22 formats.music |
 | `stream_video` | 40時間 | 500円 | 0.6 | 0, 0, 0, 0.2, 0.4, 0.2, 0.1, 0.1 | P-22 formats.stream（配信者が作る企画・まとめの動画と解釈） |
+| `short_video` | 8時間 | 200円 | 1 | 0, 0.1, 0.1, 0.1, 0.2, 0, 0.2, 0.3 | ERA D3（時間・費用・能力の重みは shorts、発見は通常の動画） |
 
-- 公開物の種類はこの表の4つで、核の器はこの値を受け付ける（ARCHITECTURE D3）。
-- Shortsは2021-01-01以降だけ作る（P-18b）。`mixed` で日付がそれより前なら shorts の重みを0にして残りで分ける。人物の初期値も同じ条件を守る（人物の設計）。
+- 公開物の種類はこの表の5つで、核の器はこの値を受け付ける（ARCHITECTURE D3）。
+- Shorts は年代の機能の解禁の日（`ctx.world.at(日).unlocked.shorts`。ERA D3）から作る。解禁の前は、形式の shorts の重みを `short_video`（通常の公開先に出す短い動画）に移す。`shorts` 形式の人も解禁の前は短い動画を作り、解禁の日から Shorts を作る。形式（志向）は変えない。
 - 配信1回は、`stream` 形式なら本番2時間＋準備1時間、他の形式なら本番3時間＋準備1時間（P-22の streamSessionHours、streamPreparationHours）。配信の能力の重みは `stream_video` と同じ行（P-22 formats.stream）を使う。
 - 楽曲は自動ではカバー（歌ってみた）だけを作る。オリジナル曲は高額制作の選択（EV08）で、後の版にする。
 - 公開物ごとに題材（`theme`）を種類の候補から活動の乱数で一様に1つ選んで持つ（例: video はゲーム実況・雑談・お絵かき・企画・解説）。題材は作品カードとコメントの文面だけに使い、数値に効かせない。
@@ -62,7 +63,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 
 | 項目 | 内容 |
 |---|---|
-| 決めたこと | 期間 `[from, to)`（n日）ごとに、使う時間 H = A × 距離感の割合 × ペース × 疲労の係数。A は生活が書く `ctx.period.timeBudget.availableHours`（欄が `null` なら0）。距離感の割合は `time.distanceShare`（`hobby` 趣味0.4、`balanced` 本業と両立0.7、`career` 将来は専業志向1.0。値の集合は4.1と人物の設計に合わせる）、ペースは通常1.0・控えめ0.6（`time.calmPace`。D10の選択で変わる）、疲労の係数は `1 − maxFatigueReduction × F ÷ fatigueLimit`（F は期間の始めの疲労）。H から、その月のレッスン（D8）の分を先に取り、残りを D1 の割合で制作・配信・練習に分ける。期間の終わりに `F ← min(fatigueLimit, max(0, F + fatiguePerHour × H − recoveryPerDay × n))`。名義が活動中でない（休止・終了）期間は H = 0。使った時間を `ctx.period.activityHours` に書く。 |
+| 決めたこと | 期間 `[from, to)`（n日）ごとに、使う時間 H = A × 距離感の割合 × ペース × 疲労の係数。A は生活が書く `ctx.period.timeBudget.availableHours`（欄が `null` なら0）。距離感の割合は `time.distanceShare`（`hobby` 趣味0.4、`balanced` 本業と両立0.7、`career` 将来は専業志向1.0。値の集合は4.1と人物の設計に合わせる）、ペースは通常1.0・控えめ0.6（`time.calmPace`。D10の選択で変わる）、疲労の係数は `1 − maxFatigueReduction × F ÷ fatigueLimit`（F は期間の始めの疲労）。H から、その月のレッスン（D8）の分を先に取り、残りを D1 の割合で制作・配信・練習に分ける。期間の終わりに `F ← min(fatigueLimit, max(0, F + fatiguePerHour × H − recoveryPerDay × n))`。名義が活動中でない（休止・終了）期間と、後継の名義のデビュー前（チャンネルがない。D17）は H = 0。使った時間を `ctx.period.activityHours` に書く。 |
 | 理由 | 9.1の「生活から自動的に活動可能量を決め、時間表を埋めさせない」と、4.1の距離感（時間・投資の傾向）を1つの式で表せる。P-22の値では1日5時間を超えて使うと疲労がたまり、疲労が使える時間を減らして釣り合うので、専業化しても疲労と制作負担の限界が残る（9.1）。疲労は技術値を下げない（8.1、P-22 time）。 |
 | 検討した他の案 | 空き時間を全部使う案: 兼業の趣味の人まで毎日5時間活動し、距離感の設定が効かない。疲労を日ごとに計算する案: 期間は最長7日で、期間の始めの値で十分に近く、日ごとの繰返しを避けられる。 |
 | 決めた人・日付 | Claude（vtl-activity）、2026-11-18。仕様4.1、8.1、9.1、9.4、P-22 time、ARCHITECTURE D2・D11に基づく。距離感の割合とペースは設計の仮置き。 |
@@ -84,14 +85,15 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 - 公開物は、制作を始めた時点で核の器に `in_production` で作り、公開日に `published` にする。作品カードに「制作中」と進み具合を出せる（D14）。
 - デビューの公開物の制作費は0円（準備は人物のダイジェストに含まれる。2.1）。品質はデビュー時の能力で決まる。
 - 休止中は制作を進めない。確保した額はそのまま残し、復帰後に続ける。
-- 形式を変えても（D10）、制作中の1件は元の種類のまま仕上げる。
+- 形式を変えても（D10）、制作中の1件は元の種類のまま仕上げる。名義が替わったとき（D17）は、制作中の1件を取りやめる。
+- 1件の制作の時間と本人が払う制作費は、始める日の世界の値（ERA D4、D6）で決める。名義の見た目が3Dで、種類が `model3d.production.kinds`（video、stream_video）なら、時間を `hoursFactor`（1.2）倍にし、制作費に3Dを使う費用 `useCostYen`（3,000円）を足す。所属先の支援の割合 `support.costShare` の分を除いた額（円未満切捨て）だけを確保して払う。
 - 公開の日に、品質・偶然の幅・既存の支持など公開物の固定の値（D4）を決めて `state.areas.activity` に持つ。
 
 ### D4: 再生は公開物ごとに、発見（初動・継続・遅れたバズ・旧作の再発見・波及）と登録者の視聴を分けて日ごとの式で求める
 
 | 項目 | 内容 |
 |---|---|
-| 決めたこと | 公開物 r の発見の基準 `b = dailyReach × 到達の倍率 × 品質 × 偶然の幅 × 支持`。品質 `q = qualityFloor + (1 − qualityFloor) × Σ 重み×能力 ÷ 100`（公開日の能力、0.4〜1.0）。偶然の幅は `variationMin × (variationMax ÷ variationMin)^u`（対数一様、0.1〜2）。支持 `= 1 + supportBoost × ln(1 + 公開日の登録者 ÷ supportScale)`。公開からの日数 a の日の再生を、次の源の和にする: 初動 `b × e^(−a/decayDays)`、継続 `b × tailRatio`、遅れたバズ（下記）、旧作の再発見（下記）、波及（下記）、登録者の視聴 `公開日の登録者 × subscriberViewShare ÷ decayDays × e^(−a/decayDays)`。期間の再生は日ごとの和を等比級数の閉じた式で求め、公開物ごとの実数の累計を持って、整数の再生は累計の切捨ての差にする。 |
+| 決めたこと | 公開物 r の発見の基準 `b = dailyReach × 到達の倍率 × 品質 × 偶然の幅 × 支持 × 年代と所属の倍率`。品質 `q = qualityFloor + (1 − qualityFloor) × Σ 重み×能力 ÷ 100`（公開日の能力、0.4〜1.0）。偶然の幅は `variationMin × (variationMax ÷ variationMin)^u`（対数一様、0.1〜2）。支持 `= 1 + supportBoost × ln(1 + 公開日の登録者 ÷ supportScale)`。公開からの日数 a の日の再生を、次の源の和にする: 初動 `b × e^(−a/decayDays)`、継続 `b × tailRatio`、遅れたバズ（下記）、旧作の再発見（下記）、波及（下記）、登録者の視聴 `公開日の登録者 × subscriberViewShare ÷ decayDays × e^(−a/decayDays)`。期間の再生は日ごとの和を等比級数の閉じた式で求め、公開物ごとの実数の累計を持って、整数の再生は累計の切捨ての差にする。 |
 | 理由 | 8.3の5つの源を別に持てば、AT27の「初動、遅れたバズ、旧作再発見が再生と登録に別々に現れる」を、寄与（D5）に源の名前を付けて確かめられる。品質の幅（2.5倍）より偶然の幅（20倍）とバズ（最大200倍）が大きいので、能力が高くても届かない作品、能力が低くても伸びる作品ができる（8.2）。日ごとの式なので、期間の分け方（週・月・選択の日）が変わっても同じ値になる（P-22「分割境界の数には依存しない」）。 |
 | 検討した他の案 | 能力から再生を直接決める案: 8.2に反する。週ごとに乱数で再生を決める案: 期間の分け方で結果が変わり、D8（ARCHITECTURE）の再現の決まりに合わない。旧作の再発見の倍率を基準 b に掛ける案: 1回の再発見が初動の25倍になり、再生のほとんどが再発見になる。再発見は継続流入の25倍（P-22の rediscoveryMultiplier を継続流入に掛ける）とし、大きく伸びるのはバズに分けた。 |
 | 決めた人・日付 | Claude（vtl-activity）、2026-11-18。仕様6.5、8.2、8.3、12.6、13.2、P-22 discovery・audience、P-07 EV29・EV30に基づく。バズ、支持、登録者の視聴、旧作の区切りは設計の仮置き。 |
@@ -111,8 +113,13 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 
 - バズの再生の `buzz.spillRatio`（0.1）を、同じチャンネルの別の作品のうち累計再生が最も多いもの（同じなら id の小さいもの）に足す。源は `spill`、寄与にはバズの出来事のidと `effect: 'spill'` を付ける。バズ本体の再生から引かない（別の視聴として足す）。
 
+年代と所属の倍率（ERA D2、D4、D6）:
+
+- 公開の日の `ctx.world.at(公開日, 名義id)` から、種類ごとの普及 `spread.reach[種類]` × 3Dの表現（見た目が3Dで、種類が `model3d.production.kinds` のとき `spread.model3dVideo`）× 所属の宣伝（所属していれば、宣伝する種類 `support.promotionKinds` は `support.promotion`、ほかの種類は `support.offKindPromotion`）。公開の日に1度だけ決めて基準 b に入れるので、後の年代の変化は公開済みの作品の b を変えない。
+- 再発見の日ごとの確率に、次の日を引く日の `spread.rediscovery` を掛ける（1を超えない）。波及の量に、期間の始めの日の `spread.spill` を掛ける。
+
 - 公開からの日数が `10 × decayDays` を超えた作品は初動と登録者の視聴を0として計算を省く（e^−10 未満）。
-- 名義が終了した後と観察の終了後は計算しない（週を作らない。ARCHITECTURE D4）。休止中も公開済みの作品の再生は続く（6.4、15.1）。
+- 名義が終了した後と観察の終了後は計算しない（週を作らない。ARCHITECTURE D4）。休止中も公開済みの作品の再生は続く（6.4、15.1）。再生・登録・波及を計算するのは今のチャンネルの作品だけ（D17）。
 
 ### D5: 登録は発見の再生から到達人数を見積もり、チャンネル内の重なりを引いて決め、解除は登録者数から日ごとの率で別に決める
 
@@ -141,6 +148,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | 検討した他の案 | 登録者数×率で同接を決める案: 8.4が禁じる。常連だけで決める案: 動画で育った人が配信を始めても最初の配信に誰も来ず、付録B.2「配信を一度試す: その回に同接…が現れ」が成り立ちにくい。 |
 | 決めた人・日付 | Claude（vtl-activity）、2026-11-18。仕様6.4、8.2、8.4、付録B.2、P-22 audience に基づく。呼び込みの率と直近の日数は設計の仮置き。 |
 
+- 通りすがり W の上限は、配信の日の年代の `spread.walkIn` を掛けて決める（`floor(u × (walkInMax + 1) × spread.walkIn)`。ERA D2）。
 - 通常の配信は `ctx.metrics.add` で `regularStreamMinutes` と `regularViewerMinutes` を足す。核が週末に `C = 視聴者分 ÷ 配信分`、配信分0なら `null` にする（ARCHITECTURE D4）。配信して C が0なら視聴者分0の配信として記録し、週の C は0になる（AT07）。配信しない人は何も足さないので全週 `null`。
 - 特別配信（デビューの初配信、登録者の節目を越えた後の最初の配信＝記念配信）は通常の平均に混ぜず、最高同接 `round(C × stream.special.peakRatio)` だけを週の「特別配信の最高同接」に入れる（6.4）。特別配信では呼び込みと通りすがりを `stream.special.*Multiplier` 倍、参加率を `attendanceMax` にする。
 - 単発の配信（D10の「一度だけ試す」）は、通常の配信として固定した日に1回だけ行い、その週の C に出る（付録B.2）。時間は距離感の割合を超えてもよいが、生活が渡す空き時間 A を超えない。A が1回の時間に足りなければ本番の分数を A に収まるだけ縮め、A から準備の時間を引くと0以下なら配信せずに「時間が取れず見送った」と記録する。どちらの場合も、その後 liveMode を `off` に戻す。
@@ -178,15 +186,15 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 
 | 項目 | 内容 |
 |---|---|
-| 決めたこと | 期間ごとに、広告の売上（作品の再生 × 種類ごとの `money.adYenPerView`）と支援の売上（通常・特別の配信の視聴者時間 × `money.supportYenPerViewerHour`）を実数で月の集計に足す。月末（段階6、番号10）に収入源ごとに切り捨てて「活動売上（現金でない記録）」を記入し、収入源ごとに `floor(売上 × money.receiptShare)` を「本人受取（現金）」として記入する。活動費は、公開の日の制作費（確保分から）、月初のボイトレ、配信開始の準備費（D10）を「活動費」として記入する。会員・案件・作品販売は v0.1.0 では0（P-22「未接続」）で、記入しない。活動利益（受取 − 活動費）は台帳に記入せず、表示用の読取り（D14）が計算して返す。 |
+| 決めたこと | 期間ごとに、広告の売上（作品の再生 × 種類ごとの `money.adYenPerView`）と支援の売上（通常・特別の配信の視聴者時間 × `money.supportYenPerViewerHour`）を実数で月の集計に足す。月末（段階6、番号10）に収入源ごとに切り捨てて「活動売上（現金でない記録）」を記入し、収入源ごとに `floor(売上 × 受取の割合)` を「本人受取（現金）」として記入する。受取の割合は、月末の日の所属の契約の値（`ctx.world.at().persona.support.receiptShare`。ERA D6）があればそれ、なければ `money.receiptShare`（0.8）。活動費は、公開の日の制作費（確保分から）、月初のボイトレ、月初の3Dを持つ費用、配信開始の準備費（D10）を「活動費」として記入する。会員・案件・作品販売は v0.1.0 では0（P-22「未接続」）で、記入しない。活動利益（受取 − 活動費）は台帳に記入せず、表示用の読取り（D14）が計算して返す。 |
 | 理由 | 9.2の「売上・本人受取・活動利益・本業収入を混同しない」と、ARCHITECTURE D4の台帳の種類（活動売上は現金でない記録、本人受取、活動費）に合う。利益を記入しないので、同じお金を二度数えない。P-22の「月末に収入源別売上と分配後受取をそれぞれ切り捨てて精算」をそのまま写せる。 |
 | 検討した他の案 | 受取だけを記入する案: 9.2の売上と受取の区別が台帳から消える。利益を月ごとに記入する案: 受取と費用から決まる値を重ねて持つことになる。 |
 | 決めた人・日付 | Claude（vtl-activity）、2026-11-18。仕様8.4、9.2、9.3、9.5、P-22 money、ARCHITECTURE D4に基づく。Shortsの広告単価は設計の仮置き。 |
 
-- `money.adYenPerView` は種類ごとの表で、video・music・stream_video は0.15（P-22）、shorts は0.015（再生1回の広告が動画より小さいという向きだけを入れた仮置き。現実の単価ではない）。
-- 取引idは核が決める全領域で共通の形式に従い、人生全体で一意にする。活動の取引は次の要素で区別する: 売上（暦月、収入源）、受取（暦月、収入源）、制作費（公開物id）、ボイトレ（暦月）、準備費（選択のid）。
-- 任意の支出（制作費、ボイトレ、準備費）は、払える分がないときは行わない。生活上の不足を作らない。借入の記入、仕事・居住の変更を活動は一切しない（AT09）。
-- 所属による分配の違い（9.2「所属・契約条件による分配後」）は v0.1.0 では入れず、全員 `receiptShare`（0.8）にする（未決事項）。
+- `money.adYenPerView` は種類ごとの表で、video・music・stream_video は0.15（P-22）、shorts は0.015、short_video は0.05（再生1回の広告が動画より小さいという向きだけを入れた仮置き。現実の単価ではない）。
+- 取引idは核が決める全領域で共通の形式に従い、人生全体で一意にする。活動の取引は次の要素で区別する: 売上（暦月、収入源）、受取（暦月、収入源）、制作費（公開物id）、ボイトレ（暦月）、3Dを持つ費用（暦月）、準備費（選択のid）。
+- 任意の支出（制作費、ボイトレ、3Dを持つ費用、準備費）は、払える分がないときは行わない。生活上の不足を作らない。借入の記入、仕事・居住の変更を活動は一切しない（AT09）。
+- 3Dを持つ費用（ERA D4、仕様9.5）: 見た目が3Dの名義が活動中の月は、月初（段階1、番号32）に `model3d.maintenanceYen`（5,000円。初月と最終月は観察した日数で按分）から、所属先の支援の割合を除いた額を任意の支出として払う。払えない月は維持を見送り、出来事を記録する（続けて見送る間は最初の月だけ）。見送っても3Dは外れない。
 
 ### D10: 重大選択は「配信を始めるか」（付録A.1、EV32）と「公開形式を見直すか」（EV33）の2つを持つ
 
@@ -202,7 +210,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | 項目 | 内容 |
 |---|---|
 | 候補になる条件 | 名義が活動中、liveMode=`off`、形式が `stream` でない、公開済みの作品が1件以上、デビューから `minMonthsSinceDebut`（3か月）以上 |
-| 月ごとの確率 | `choices.videoToLive.monthlyChance`（0.02） |
+| 月ごとの確率 | `choices.videoToLive.monthlyChance`（0.02）× その月の年代の `spread.liveStart`（1を超えない。ERA D2） |
 | `build` で固定するもの | 今の登録者数、単発の日（選択の日＋`trialDelayMinDays`〜`trialDelayMaxDays`、7〜20日の一様）、定期の準備費 `prepCostYen`（5,000円）と、今の資金で払えるか |
 | 選択肢 | `trial`「一度だけ配信してみる」: liveMode=`one_off`、固定した日に通常の配信を1回行い（D6）、その後 `off` に戻す。`regular`「定期配信も始める」: liveMode=`regular`。準備費を払えるなら払い、払えないなら「手持ちの機材で始める」として払わない。`keep`「投稿を続ける」: 何も変えない |
 | 取り消し | 単発の日が観察の終わり以降か、その日に名義が活動中でなければ、配信せずに `off` に戻して記録する |
@@ -213,7 +221,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 |---|---|
 | 候補になる条件 | 名義が活動中、デビューから `minMonthsSinceDebut`（12か月）以上、前の形式・ペースの変更から `minMonthsSinceChange`（24か月）以上 |
 | 月ごとの確率 | `choices.formatReview.monthlyChance`（0.01）。月初の疲労が `fatigueHigh`（60）以上なら `fatigueBoost`（20）倍（0.2） |
-| 選択肢（`build` で最大4つ） | 「今の形で続ける」（常にある）。形式の行き先を下の表から活動の乱数で最大2つ（Shortsは2021年以降だけ）。疲労が `fatigueHigh` 以上なら「ペースを落とす」（ペース控えめ）、ペースが控えめで疲労が `calmRecoverFatigue`（30）未満なら「ペースを戻す」 |
+| 選択肢（`build` で最大4つ） | 「今の形で続ける」（常にある）。形式の行き先を下の表から活動の乱数で最大2つ（Shorts は解禁の日から。ERA D3）。疲労が `fatigueHigh` 以上なら「ペースを落とす」（ペース控えめ）、ペースが控えめで疲労が `calmRecoverFatigue`（30）未満なら「ペースを戻す」 |
 | 効果 | 形式と liveMode を表のとおりに変え、理由を名義の履歴に残す。制作中の1件はそのまま仕上げる（D3） |
 
 | 今の形式（liveMode） | 行き先の候補 |
@@ -250,6 +258,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | `activity.fatigue` | daily | private | 疲労の係数が0.6を下回った（`events.fatigueQuietMonths` の6か月は再び記録しない） | 9.1 |
 | `activity.lesson.skipped` | daily | private | ボイトレを見送った（続けて見送る間は最初の月だけ） | 4.3 |
 | `activity.production.waiting` | daily | private | 制作費を確保できず制作を待った（続く間は最初だけ） | 9.3 |
+| `activity.model3d.skipped` | daily | private | 3Dを持つ費用を払えず維持を見送った（続けて見送る間は最初の月だけ） | 9.5 |
 
 - 選択（D10）の記録と文章は核の選択の仕組みが残し、文章は同じ `text` が `activity.video_to_live.*`、`activity.format_review.*` で作る。
 - 活動の出来事は登録者を加算しない。登録の変化は D5 の計算だけで起き、出来事は寄与の印になるだけ（31.4「表示行為だけから登録者を加算しない」）。
@@ -265,16 +274,18 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 
 | 欄 | 中身 |
 |---|---|
+| `personaId`、`channelId` | 今の名義と、そのチャンネル。後継の名義のデビュー前は `channelId` が `null`（D17） |
 | `policy` | `distance`、`voiceTraining`（開始設定から写す）、`pace`（`normal`／`calm`）、`lastChangeDay`（形式・ペースを最後に変えた日） |
 | `production` | `seq`（作った件数）、`current`（`releaseId`、種類、必要時間、済んだ時間、確保の有無）、`waiting`（費用待ちの印） |
 | `fatigue` | 0〜`fatigueLimit` の実数 |
 | `audience` | `subscribers`（活動が数えた今の登録者）、`accG`・`accU`（繰越し）、`regulars`、`recentSubViews`、`streamHoursAcc`、`subMilestones`（越えた節目） |
-| `releases` | 公開物idごと: 種類、題材、公開日、品質、偶然の幅、基準 b、登録者の視聴の基準、累計の実数（再生・コメント）、今週と先週の再生、バズ（始まりの日、倍率、出来事id、未発生なら予定の日）、再発見（次の日、回数、進行中の始まり・出来事id）、公開の出来事id、越えた再生の節目 |
+| `works` | 公開物ごと: id、チャンネルid `ch`、種類、題材、公開日、品質、偶然の幅、基準 b、登録者の視聴の基準、累計の実数（再生・コメント）、今週と先週の再生、バズ（始まりの日、倍率、出来事id、未発生なら予定の日）、再発見（次の日、回数、進行中の始まり・出来事id）、公開の出来事id、越えた再生の節目 |
 | `streams` | `recent`（直近30回の StreamSession）、`count`、`totalMinutes`、`oneOff`（単発の日と選択のid）、`debutPending`、`specialNext` |
 | `month` | `ym`、収入源ごとの売上の実数、レッスンの有無、前の月に使えた時間 |
 | `week` | 進行中の週の寄与の集計（組ごとの和） |
 | `totals` | 人生の合計（制作・配信・練習・レッスンの時間、軸ごとの経験時間） |
-| `notes` | 出来事を続けて出さないための印（疲労、見送り、費用待ちの最後の記録の日） |
+| `notes` | 出来事を続けて出さないための印（疲労、ボイトレと3Dの維持の見送り、費用待ちの最後の記録の日） |
+| `history` | 形式・liveMode・ペース・名義の変更（日、種類、前と後、理由） |
 
 ### D13: 活動の処理は、段階と番号の帯の中で下の順に登録する
 
@@ -288,14 +299,15 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | 段階 | 番号 | id | 中身 |
 |---|---|---|---|
 | `slice.init` | — | — | 活動の状態を作る。デビューの公開物をデビュー日に公開する（`stream` 形式は初配信を予定にする） |
-| 1 月初の計画 | 30 | `activity.budget` | 制作中か次の1件の制作費を確保する |
+| 1 月初の計画 | 30 | `activity.budget` | 名義の交代を反映し（D17）、制作中か次の1件の制作費を確保する |
 | 1 月初の計画 | 31 | `activity.lesson` | ボイトレの実施を決め、費用を払う |
-| 3 期間の進行 | 20 | `activity.period` | 時間と配分 → 制作と公開 → 配信（初配信・単発・記念・通常） → 再生・波・到達・登録・解除・常連 → 作品コメント → 売上の集計 → 能力と疲労 → `activityHours` を書く |
+| 1 月初の計画 | 32 | `activity.model3d` | 3Dを持つ費用を払う（D9） |
+| 3 期間の進行 | 20 | `activity.period` | 名義の交代を反映（D17） → 時間と配分 → 制作と公開 → 配信（初配信・単発・記念・通常） → 再生・波・到達・登録・解除・常連 → 作品コメント → 売上の集計 → 能力と疲労 → `activityHours` を書く |
 | 4 結果の反映 | 10 | `activity.results` | 登録者と再生の節目、能力の刻み、疲労と見送りの出来事 |
 | 5 週末 | 10 | `activity.week` | 週の寄与を渡し、公開物の今週の再生を先週へ送る |
 | 6 月末 | 10 | `activity.settle` | 売上と受取の記入、月の集計を閉じる |
 | 7 境界の出来事 | — | — | 使わない（2つの選択は月ごとの抽選。D10） |
-| `summary` | 10 | `activity.summary` | 結果の振り返りの「活動」の節（代表作3件、形式ごとの公開数、配信の回数、最高の登録者、売上・受取・活動費・利益の合計、能力の変化） |
+| `summary` | 10 | `activity.summary` | 結果の振り返りの「活動」の節（代表作3件、形式ごとの公開数、配信の回数、最高の登録者（名義が2つ以上なら名義ごとにも）、売上・受取・活動費・利益の合計、能力の変化） |
 
 ### D14: 画面には、作品カード・代表コメント・配信・負荷・収支・寄与・方針・能力の説明を読取りで渡す
 
@@ -330,8 +342,9 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | 名前 | 値 | 由来 | 暫定 |
 |---|---|---|---|
 | `formats.<形式>` | D1の表（作る種類の重み、制作・配信・練習の割合） | P-22 formats.*（`mixed` は ACTIVITY D1） | true |
-| `kinds.<種類>` | D1の表（制作時間、制作費、到達の倍率、能力の重み。能力の重みは軸のidをキーにしたオブジェクトで、8軸すべてを書く） | P-22 formats.* | true |
-| `kinds.shorts.availableFrom` | `2021-01-01` | P-18b 主活動 | false |
+| `kinds.<種類>` | D1の表（制作時間、制作費、到達の倍率、能力の重み。能力の重みは軸のidをキーにしたオブジェクトで、8軸すべてを書く） | P-22 formats.*（`short_video` は ERA D3） | true |
+| `model3d.production` | `{ kinds: ['video', 'stream_video'], hoursFactor: 1.2, useCostYen: 3000 }` | ERA D4、仕様9.5 | true |
+| `model3d.maintenanceYen` | 5000 | ERA D4、仕様9.5 | true |
 | `themes.<種類>` | 題材の候補の id と名前（各3〜5） | ACTIVITY D1 | false |
 | `live.regularStreamShare` | 0.3 | ACTIVITY D1 | true |
 | `stream.sessionHours` | `{ stream: 2, other: 3 }` | P-22 formats.*.streamSessionHours | true |
@@ -353,7 +366,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | `stream.viewerPull`、`recentDays`、`walkInSubscribeRate`、`recentLimit` | 0.01、28、0.1、30 | ACTIVITY D5・D6 | true |
 | `stream.special.walkInMultiplier`、`pullMultiplier`、`peakRatio` | 3、3、1.2 | ACTIVITY D6 | true |
 | `chat.participation`、`postsPerMinute` | 0.3、0.15 | ACTIVITY D7（19.5の概念式の率） | true |
-| `money.adYenPerView` | `{ video: 0.15, shorts: 0.015, music: 0.15, stream_video: 0.15 }` | P-22 money.adYenPerView（shorts は ACTIVITY D9） | true |
+| `money.adYenPerView` | `{ video: 0.15, shorts: 0.015, music: 0.15, stream_video: 0.15, short_video: 0.05 }` | P-22 money.adYenPerView（shorts は ACTIVITY D9、short_video は ERA D3） | true |
 | `money.supportYenPerViewerHour`、`receiptShare` | 1.5、0.8 | P-22 money | true |
 | `milestones.subscribers` | [100, 1000, 10000, 100000, 1000000] | ACTIVITY D11（EV31） | false |
 | `milestones.releaseViews` | [10000, 100000, 1000000] | ACTIVITY D11（EV31） | false |
@@ -363,6 +376,18 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | `events.fatigueFactorLow`、`fatigueQuietMonths` | 0.6、6 | ACTIVITY D11 | true |
 | `comments.maxShown`、`concurrencyBuckets` | `{ stream: 5, release: 3 }`、[1, 5, 50, 500] | ACTIVITY D7・D14（18.3） | false |
 | `limits.attributionEntries` | 8 | ACTIVITY D5 | false |
+
+### D17: 名義が替わったら、前の名義の作品を残したまま、新しいチャンネルで0人から始める
+
+| 項目 | 内容 |
+|---|---|
+| 決めたこと | 月初（段階1、番号30）と期間の進行（段階3、番号20）の始めに、核の今の名義 `ctx.persona.current()` が活動の `personaId` と違えば、名義の交代として扱う（ERA D8）。制作中の1件を取りやめ（器の状態 `cancelled`）、確保を戻し、`personaId` を今の名義にし、`channelId` を `null`、視聴者の値（登録者・繰越し・常連・直近の視聴）、直近の配信、週の寄与を0から始め、履歴に名義の変更を残す。疲労・能力・人生の合計・方針・制作の件数はそのまま続ける。今の名義が活動中で、そのチャンネルが開いたら（デビューの日）、そのチャンネルでデビューの公開物を出す（形式が `stream` なら初配信を予定にする。D3）。前の名義の作品は器と活動の状態に残し、再生・登録・波及を計算しない。 |
+| 理由 | 名義ごとに別のチャンネル（ERA D8）なので、登録者と常連は引き継がない。中の人の能力と疲れは人に付くので続ける。前の名義の作品を消さないので、振り返りで名義ごとの数を出せる。 |
+| 検討した他の案 | 前の名義の作品の再生を計算し続ける案: 終わった名義のチャンネルの登録者が増減し、名義の終了（6.4）と合わない。作りかけを新しい名義で仕上げる案: 新しい名義の最初の公開がデビューの公開物でなくなる。 |
+| 決めた人・日付 | Claude（vtl2-era）、2026-11-24。ERA D8、仕様2.1、6.4に基づく。 |
+
+- 後継の名義のデビュー前は、時間を使わず（D2）、疲労だけが抜ける。
+- 結果の振り返りの最高の登録者は、名義が2つ以上なら名義ごとにも出す（D13）。
 
 ### D16: 活動の試験は、割り当てられたATを計算と表示の試験で確かめ、動画だけと配信の人生を画面なしで最後まで通す
 
@@ -388,6 +413,11 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | `activity: 売上・受取・活動費・利益を分ける` | 月末に売上（現金でない）と受取（現金）が収入源ごとに別に記入され、受取＝切捨て(売上×0.8)。利益は読取りで受取−活動費（受入条件3行目） |
 | `activity: 再生は期間の分け方で変わらない` | 同じ公開物の集合について、期間を1日ずつに分けた計算と7日ずつに分けた計算で、公開物ごとの累計再生（実数の誤差の範囲）と再発見・バズの日が一致する（日ごとの式と、再発見の日を幾何分布で引く決まり） |
 | `activity: 状態の検査` | `slice.validate` が負数・非数・器にない公開物id・上限超えを拒む |
+| `activity: 発見の基準に普及・3Dの表現・所属の宣伝の倍率が掛かり、…` | 年代と所属の倍率（D4）と、3Dと支援による制作の時間と費用（D3）を、世界の値の組で確かめる |
+| `AT11（一部）: …` | Shorts の解禁の前から短尺の形式の人は短い動画を公開し、解禁の日から Shorts を作る。形式は変わらない |
+| `activity: 大きな事務所の専属では、…` | 制作費の8割を事務所が持ち（3Dの提供の後は使う費用も）、受取は売上の半分になる |
+| `AT29（一部）: …` | 初めから3Dの動画の人は動画の公開でデビューし、3Dの制作の費用と、月ごとの持つ費用を払う |
+| `activity: 名義が替わると…` | 作りかけを取りやめて確保を戻し、新しいチャンネルで0人から始め、デビューの日に公開し、前の作品は伸びない。振り返りに名義ごとの最高の登録者が出る。保存と読込みが通る |
 | `activity: 一括試行` | 固定seedの人物（動画・Shorts・音楽・配信・複合型）を各数十周し、最後の登録者・同接・再生・受取の分布を出力する（合否には使わない。調整の記録。20.3、20.5） |
 
 ## 他の領域から受け取るもの
@@ -403,7 +433,21 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | `person.aptitude` | 8軸の適性0〜1（能力の伸びの係数。表示しない）。核の軸のid（`singing`、`drawing`、`dance`、`gaming`、`talk`、`collaboration`、`planning`、`editing`。ARCHITECTURE D3）をキーにしたオブジェクトで読む | 係数1 |
 
 - 開始の日（`run.startDate`）と初期能力（器の `skills`）は核が開始設定から写したものを読む。初期能力（`person.skillsInitial`）も器の能力も、上と同じ軸のidをキーにしたオブジェクトで、並びの位置では読まない。
-- 活動は v0.1.0 で、所属（`person.affiliation`）、題材（`runSetup.topics`）、見た目の方式（`appearance.model`）、基本気質、キャラ設定（CharacterProfile）を計算に使わない。キャラ設定と基本気質で能力・人気・収支が変わらない（21.8の2つ目、R36）。
+- 活動は、題材（`runSetup.topics`）、見た目の外見（`appearance`）、基本気質、キャラ設定（CharacterProfile）を計算に使わない。キャラ設定と基本気質で能力・人気・収支が変わらない（21.8の2つ目、R36）。所属と3Dの有無は、下の年代の世界の値から読む。
+
+年代（世界の値 `ctx.world.at(日, 名義id)`。ERA D2〜D6）:
+
+| 欄 | 使い方 |
+|---|---|
+| `unlocked.shorts` | Shorts を作れるか（D1） |
+| `spread.reach`、`spread.model3dVideo` | 公開の日の発見の基準の倍率（D4） |
+| `spread.rediscovery`、`spread.spill` | 再発見の確率と波及の量の倍率（D4） |
+| `spread.walkIn` | 配信の通りすがりの倍率（D6） |
+| `spread.liveStart` | 配信を始めるかの選択の確率の倍率（D10） |
+| `persona.model.mode` | 3Dの制作の時間と費用（D3）、3Dの表現（D4）、3Dを持つ費用（D9） |
+| `persona.agency`、`persona.support` | 所属の宣伝（D4）、制作費と3Dの費用の支援（D3、D9）、受取の割合（D9） |
+
+名義（核）: `ctx.persona.current()`（今の名義。D17）、名義の `status` と `channelId`。
 
 生活（期間の受け渡し欄、period 10〜19 で書く）:
 
@@ -446,10 +490,8 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 
 | 論点 | 選択肢と推奨 | 決める人 | 決めるために必要なこと |
 |---|---|---|---|
-| 所属（個人・小規模・大手）を活動の計算に効かせるか | v0.1.0 は効かせない（所属と事務所は段階C）。推奨: 段階Cで受取の分配と発見に効かせる | 段階Cの設計 | 事務所の年表と契約の設計 |
 | 配信のアーカイブを公開物として再生を数えるか | 推奨: 後の版で、アーカイブの再生を配信ごとの集計で持つ形を検討する | 後の版の設計 | 配信の多い人生の保存の大きさと計算時間 |
 | 調整値の水準（典型的な人生の登録者・同接・収支の規模） | P-22 の値と設計の仮置きで始め、一括試行の分布を記録する。推奨: 体験試験で利用者が見てから変える | 利用者（体験試験） | 一括試行の分布、体験試験 |
-| 3Dの維持費と制作費（9.5） | 段階Cの3Dと一緒に入れる | 段階Cの設計 | 3Dの制作方式の設計 |
 | 方針の画面からの配信開始の検討と日常の方針の変更（4.4、queuePolicyChange） | 後の版。核の操作の表（ARCHITECTURE D9）に足す | 後の版の設計 | 画面の設計 |
 | 公開した私生活への視聴者の反応 | 公開表現と印象（21.7）の版で足す | 後の版の設計 | 公開範囲と印象の設計 |
 | 生活が疲労を使うか（健康の出来事など） | 使うなら、核に受け渡し欄か器を足す（活動は `activityHours` だけを渡す）。生活の設計で決める | 生活の設計のセッションと統括 | 生活の設計 |
@@ -471,6 +513,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 - 変更するファイルと関数（このrepo。すべて新規、`src/activity/index.js` と `params/activity.json` は核が作った空の入口を書き換える）:
   - work 1: `src/activity/index.js`（`register`: slice、planner 30・31、processor period 20・afterPeriod 10・weekClose 10・monthClose 10、eventDef 2件、choice 2件、text）、`src/activity/state.js`（`initSlice`、`validateSlice`）、`src/activity/formats.js`（形式と種類の表、`nextKind`、`sharesFor`、Shortsの年の条件）、`src/activity/time.js`（`allocateHours`、`updateFatigue`）、`src/activity/production.js`（`reserveBudget`、`advanceProduction`、`publish`、`debut`）、`src/activity/audience.js`（`releaseFactors`、`viewsInPeriod`（等比級数の閉じた式）、`drawRediscovery`、`reachAndSubscribers`、`allocateLargestRemainder`、`churn`）、`src/activity/streams.js`（`runStreams`、`expectedChat`、`regularsDecay`）、`src/activity/growth.js`（`applyExperience`、`lessonPlan`、`lessonGain`）、`src/activity/money.js`（`accumulateSales`、`settleMonth`）、`src/activity/choices.js`（`videoToLive`、`formatReview` の eligible・build・apply）、`src/activity/events.js`（派生の出来事と節目）、`src/activity/text.js`（出来事と選択の文章）、`params/activity.json`、`test/activity/*.test.js`、`test/activity/batch.js`（一括試行。`node --test` は `test/` の下の全部の js を読むので、環境変数 `VTL_BATCH=1` のときだけ試験を登録し、ふだんの実行では何もしない）。
   - work 2: `src/activity/views.js`（D14 の読取り）、`src/activity/comments.js`（文面の候補、段階の分け方、表示用の乱数での選び方）、`src/activity/summary.js`、`test/activity/views.test.js`、`test/activity/comments.test.js`。
+  - 年代と名義の交代: `src/activity/era.js`（`eraReach`、`productionSpec`、`ownCost`）、`src/activity/persona.js`（`syncPersona`）、`src/activity/money.js`（`planModel`）、`test/activity/era.test.js`。
   - 指数・対数・べき乗は核の `src/core/detmath.js`、乱数は `ctx.rng`（`uniform`、`chance`、`weighted`、`stream`）、日付は `src/core/calendar.js` を使う。`Math.exp` などは使わない（核の規則の試験が検査する）。
 - 確認のコマンド: WCの作業場所の直下で `node --test`。全件が通り、失敗0件で通ったと判断する。work 1 はあわせて `VTL_BATCH=1 node --test test/activity/batch.js` を実行し、出力した分布を報告に写す。
 - 受入条件の確認方法:

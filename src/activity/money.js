@@ -1,6 +1,7 @@
 // 売上・受取・活動費（ACTIVITY D9）とボイトレ（ACTIVITY D8）。
 
 import { SALES_SOURCES } from './common.js';
+import { ownCost } from './era.js';
 
 // 月初の計画（段階1、番号31）: ボイトレを行うか決め、費用を払う。払えない・時間がない月は見送り、方針は残す。
 export function planLesson(ctx, a) {
@@ -32,8 +33,10 @@ export function planLesson(ctx, a) {
 }
 
 // 月末（段階6、番号10）: 収入源ごとに売上を切り捨てて記録し、受取を切り捨てて現金で受け取る。
+// 本人の受取の割合は、所属先の契約があればその割合、なければ活動の既定（ERA D6）。
 export function settleMonth(ctx, a) {
-  const share = ctx.params.money.receiptShare;
+  const contract = ctx.world.at(ctx.date, a.personaId).persona.support.receiptShare;
+  const share = contract === null ? ctx.params.money.receiptShare : contract;
   for (const src of SALES_SOURCES) {
     const amountYen = Math.floor(a.month.sales[src]);
     a.month.sales[src] = 0;
@@ -42,6 +45,24 @@ export function settleMonth(ctx, a) {
     const receipt = Math.floor(amountYen * share);
     if (receipt > 0) ctx.ledger.receive({ txId: ctx.ledger.txId('receipt', ctx.ym, src), kind: 'receipt', category: src, amountYen: receipt });
   }
+}
+
+// 月初の計画（段階1、番号32）: 3Dを持つ費用（ERA D4、仕様9.5）。所属先の支援の分を除いた額を任意の支出にし、
+// 払えない月は維持を見送ったと記録する（続けて見送る間は最初の月だけ）。
+export function planModel(ctx, a) {
+  const persona = ctx.persona.get(a.personaId);
+  if (persona.status !== 'active') return;
+  const w = ctx.world.at(ctx.date, a.personaId);
+  if (w.persona.model.mode !== '3d') return;
+  const info = ctx.ledger.month();
+  const costYen = ownCost(Math.floor(ctx.params.model3d.maintenanceYen * info.factor), w.persona.support.costShare);
+  if (costYen <= 0) return;
+  if (ctx.ledger.spendOptional({ txId: ctx.ledger.txId('model3d', info.ym), kind: 'activityCost', category: 'model3d', amountYen: costYen })) {
+    a.notes.model3dSkipping = false;
+    return;
+  }
+  if (!a.notes.model3dSkipping) ctx.events.record({ category: 'daily', track: 'v', textKey: 'activity.model3d.skipped', visibility: 'private', args: { costYen } });
+  a.notes.model3dSkipping = true;
 }
 
 // 公開物の器の累計（再生・作品コメント・登録の寄与）へ、器の今の値との差を足す（月末ごと。ACTIVITY D5、D7）。

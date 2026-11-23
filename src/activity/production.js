@@ -2,11 +2,13 @@
 
 import { log, pow } from '../core/detmath.js';
 import { SKILL_AXES, round6 } from './common.js';
+import { eraReach, productionSpec } from './era.js';
 import { nextKind, pickTheme, themeLabel } from './formats.js';
 
 // 次の再発見の日（幾何分布。キーは公開物idと回数）。起こらないなら null。
 export function nextRediscovery(ctx, id, k, origin) {
-  const p = ctx.params.discovery.rediscoveryDailyChance;
+  // 旧作の再発見の日ごとの確率に、その日の年代の倍率を掛ける（ERA D2）。
+  const p = Math.min(1, ctx.params.discovery.rediscoveryDailyChance * ctx.world.at().spread.rediscovery);
   if (!(p > 0)) return null;
   if (p >= 1) return origin;
   const u = 1 - ctx.rng.uniform('rediscover', id, k);
@@ -29,7 +31,9 @@ export function publishWork(ctx, a, { id, kind, theme, no, day, debut = false })
   const vr = round6(logUniform(D.variationMin, D.variationMax, ctx.rng.uniform('variation', id)));
   const S = a.audience.subscribers;
   const support = 1 + P.audience.supportBoost * log(1 + S / P.audience.supportScale);
-  const b = round6(D.dailyReach * P.kinds[kind].reachMultiplier * q * vr * support);
+  // 年代の普及・3Dの表現・所属の宣伝の倍率（公開の日の値で固定する。ERA D2、D4、D6）。
+  const era = eraReach(ctx.world.at(day, a.personaId), kind, P);
+  const b = round6(D.dailyReach * P.kinds[kind].reachMultiplier * q * vr * support * era);
   const sb = round6((S * P.audience.subscriberViewShare) / D.decayDays);
   let buzz = null;
   if (ctx.rng.chance(P.buzz.chance, 'buzz', id)) {
@@ -52,6 +56,7 @@ export function publishWork(ctx, a, { id, kind, theme, no, day, debut = false })
   });
   a.works.push({
     id,
+    ch: a.channelId,
     kind,
     theme,
     no,
@@ -78,20 +83,21 @@ export function ensureCurrent(ctx, a, day) {
   const persona = ctx.persona.get(a.personaId);
   const seq = a.production.seq + 1;
   const kind = nextKind(ctx, persona.format, seq, day);
-  const spec = ctx.params.kinds[kind];
+  // 3Dの制作時間と使う費用、所属先の制作費の支援（ERA D4、D6）。本人が払う額だけを確保する。
+  const spec = productionSpec(ctx.params, ctx.world.at(day, a.personaId), kind);
   const key = `production.${seq}`;
-  if (!ctx.ledger.reserve({ key, amountYen: spec.productionCostYen })) {
+  if (!ctx.ledger.reserve({ key, amountYen: spec.costYen })) {
     if (!a.production.waiting) {
-      ctx.events.record({ category: 'daily', track: 'v', textKey: 'activity.production.waiting', visibility: 'private', args: { kind, costYen: spec.productionCostYen }, date: day });
+      ctx.events.record({ category: 'daily', track: 'v', textKey: 'activity.production.waiting', visibility: 'private', args: { kind, costYen: spec.costYen }, date: day });
     }
     a.production.waiting = true;
     return false;
   }
   const theme = pickTheme(ctx, kind, seq);
-  const releaseId = ctx.release.create({ channelId: a.channelId, kind, status: 'in_production', costYen: spec.productionCostYen, data: { theme, no: seq } });
+  const releaseId = ctx.release.create({ channelId: a.channelId, kind, status: 'in_production', costYen: spec.costYen, data: { theme, no: seq } });
   a.production.seq = seq;
   a.production.waiting = false;
-  a.production.current = { releaseId, kind, theme, no: seq, hoursNeeded: spec.productionHours, hoursDone: 0, reserveKey: key, costYen: spec.productionCostYen };
+  a.production.current = { releaseId, kind, theme, no: seq, hoursNeeded: spec.hours, hoursDone: 0, reserveKey: key, costYen: spec.costYen };
   return true;
 }
 
@@ -130,16 +136,18 @@ export function advanceProduction(ctx, a, hours, from, to) {
 }
 
 // デビュー（ACTIVITY D3）。形式が配信なら初配信を最初の期間の処理に任せる。
+// 後継の名義のデビューでも同じ（その名義のチャンネルで、制作の番号は続ける。ERA D8）。
 export function debut(ctx, a, format) {
   if (format === 'stream') {
     a.streams.debutPending = true;
     return;
   }
   const day = ctx.date;
-  const kind = nextKind(ctx, format, 1, day);
-  const theme = pickTheme(ctx, kind, 1);
-  const id = ctx.release.create({ channelId: a.channelId, kind, status: 'in_production', costYen: 0, data: { theme, no: 1 } });
+  const seq = a.production.seq + 1;
+  const kind = nextKind(ctx, format, seq, day);
+  const theme = pickTheme(ctx, kind, seq);
+  const id = ctx.release.create({ channelId: a.channelId, kind, status: 'in_production', costYen: 0, data: { theme, no: seq } });
   ctx.release.publish(id, day);
-  a.production.seq = 1;
-  publishWork(ctx, a, { id, kind, theme, no: 1, day, debut: true });
+  a.production.seq = seq;
+  publishWork(ctx, a, { id, kind, theme, no: seq, day, debut: true });
 }

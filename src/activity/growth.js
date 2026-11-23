@@ -10,7 +10,7 @@ function aptitudeFactor(params, setup, axis) {
 }
 
 // hours: { kindHours: {種類: 時間}, streamHours, practiceHours, lessonHours }
-export function applyGrowth(ctx, a, hours, format, day) {
+export function applyGrowth(ctx, a, hours, format, shortsOk) {
   const P = ctx.params;
   const max = P.ability.max;
   const axisHours = zeroAxes();
@@ -28,7 +28,7 @@ export function applyGrowth(ctx, a, hours, format, day) {
   }
   if (hours.practiceHours > 0) {
     // 練習はその期間にしたことの重み（時間加重平均）に配る。何もしていなければ形式の主な種類の重み。
-    const basis = workTotal > 0 ? SKILL_AXES.map((axis) => axisHours[axis] / workTotal) : SKILL_AXES.map((axis) => P.kinds[mainKind(P, format, day)].abilityWeights[axis] ?? 0);
+    const basis = workTotal > 0 ? SKILL_AXES.map((axis) => axisHours[axis] / workTotal) : SKILL_AXES.map((axis) => P.kinds[mainKind(P, format, shortsOk)].abilityWeights[axis] ?? 0);
     SKILL_AXES.forEach((axis, i) => { axisHours[axis] += hours.practiceHours * basis[i]; });
   }
   const setup = ctx.state.setup;

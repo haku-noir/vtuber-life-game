@@ -77,6 +77,7 @@ function rediscoveryViews(ctx, w, from, to) {
 function topOther(a, id) {
   let best = null;
   for (const w of a.works) {
+    if (w.ch !== a.channelId) continue;
     if (w.id === id) continue;
     if (!best || w.vx > best.vx || (w.vx === best.vx && w.id < best.id)) best = w;
   }
@@ -84,7 +85,7 @@ function topOther(a, id) {
 }
 
 // 1作品の期間の再生を源ごとの実数で求める（波の始まりの出来事もここで記録する）。
-function workViews(ctx, a, w, from, to, spillIn) {
+function workViews(ctx, a, w, from, to, spillIn, spillFactor) {
   const P = ctx.params;
   const D = P.discovery;
   const s = Math.max(from, w.pub);
@@ -115,7 +116,7 @@ function workViews(ctx, a, w, from, to, spillIn) {
       ev.buzz = bz.eventId;
       if (bz.spillTo && real[BUZZ] > 0) {
         const list = spillIn.get(bz.spillTo) ?? [];
-        list.push({ eventId: bz.eventId, amount: real[BUZZ] * P.buzz.spillRatio });
+        list.push({ eventId: bz.eventId, amount: real[BUZZ] * P.buzz.spillRatio * spillFactor });
         spillIn.set(bz.spillTo, list);
       }
     }
@@ -145,11 +146,13 @@ export function runAudience(ctx, a, from, to, streamWalkIns) {
   const n = to - from;
   const spillIn = new Map();
   const per = [];
+  // バズの波及の割合に年代の倍率を掛ける（作品の拡散。ERA D2）。
+  const spillFactor = ctx.world.at().spread.spill;
   for (const w of a.works) {
-    if (w.pub >= to) continue;
+    if (w.pub >= to || w.ch !== a.channelId) continue;
     if (tailOnly(P, w, from, to)) per.push({ w, real: null, ev: null, tail: w.b * D.tailRatio * (to - Math.max(from, w.pub)) });
     else {
-      const r = workViews(ctx, a, w, from, to, spillIn);
+      const r = workViews(ctx, a, w, from, to, spillIn, spillFactor);
       per.push({ w, real: r.real, ev: r.ev, tail: 0 });
     }
   }
