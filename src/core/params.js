@@ -93,7 +93,17 @@ export function loadParamSet(files) {
   if (problems.length > 0) throw new Error(`invalid params:\n${problems.join('\n')}`);
   const values = {};
   for (const area of PARAM_FILES) values[area] = unwrap(files[area]);
+  const coreProblems = checkCoreValues(values.core);
+  if (coreProblems.length > 0) throw new Error(`invalid params:\n${coreProblems.map((e) => `core: ${e}`).join('\n')}`);
   return deepFreeze({ values, hash: hashJson(values) });
+}
+
+// 核が計算に使う値の検査（形の検査の後）。誤りの一覧を返す。
+export function checkCoreValues(core) {
+  const problems = [];
+  const every = core && core.lines ? core.lines.catchphraseEvery : undefined;
+  if (!Number.isSafeInteger(every) || every < 1) problems.push('lines.catchphraseEvery must be an integer >= 1');
+  return problems;
 }
 
 // 名前の値を取り出す（試験や検査用）。なければ例外。

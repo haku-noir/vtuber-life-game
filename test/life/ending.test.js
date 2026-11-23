@@ -75,6 +75,7 @@ test('AT144（一部）: 年表と後日談は実際の婚姻・子供・別れ�
   // 別れた後の後日談は、その人を今のパートナーとして書かない。
   const game = lifeGame({ params: paramsWith({ 'family.crisis': { monthly: 1 }, ...END, 'choices.endConsider': { monthly: 0 } }), setup: lifeSetup({ household: familyHousehold([]) }) });
   const p = advanceWithTension(game, 'np1', 95);
+  assert.equal(game.state.areas.life.people.find((x) => x.id === 'np1').tension, 95, 'the crisis comes at the pinned tension');
   game.choose(p.decisionId, 'accept');
   assert.ok(game.view('life.timeline').some((r) => r.text === '別々の道を選び、別居・離婚の手続きをした。'));
   game.endObservation();

@@ -189,6 +189,7 @@ test('AT143: EV95の結果に「話し合いで続く」「疎遠」「別れる
   // 既婚で子のいる人が関係の終わりを受け入れる経路。
   const game = lifeGame({ params: paramsWith({ 'family.crisis': { monthly: 1 } }), setup: lifeSetup({ household: familyHousehold([48]) }) });
   const p = advanceWithTension(game, 'np1', 90);
+  assert.equal(game.state.areas.life.people.find((x) => x.id === 'np1').tension, 90, 'the crisis comes at the pinned tension');
   const view = game.view('pending');
   assert.equal(view.supportCard, true);
   assert.deepEqual(optionIds(p), ['talk', 'time_apart', 'accept', 'consult']);

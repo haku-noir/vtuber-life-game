@@ -22,6 +22,11 @@ export const END_REASONS = Object.freeze(['final_end', 'period_limit', 'observer
 
 const TOKEN = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
 
+// 次に付く id（取らずに見る。後継の名義の設定を、状態を変える前に作るため）。
+export function peekId(state, kind) {
+  return ID_PREFIXES[kind] + String(state.nextIds[kind]).padStart(ID_WIDTH[kind], '0');
+}
+
 export function nextId(state, kind) {
   const n = state.nextIds[kind];
   state.nextIds[kind] = n + 1;

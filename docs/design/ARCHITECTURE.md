@@ -20,7 +20,7 @@ v0.1.0（利用者が2026-11-18に決めた範囲: 仕様21.2の段階A、21.3�
 - 保存は版を確かめ、壊れた保存で原本を上書きしない（17.2〜17.4）。古い版は移行せず読み込まない（利用者、2026-11-15）。
 - 仕様の調整値（params.json）はそのまま読み込まず、設計で選んで `params/` に由来と一緒に置く（AGENTS.md）。params.json の候補一覧には調査用の実在名の列（例: BGの「公開例」）がある。
 
-v0.2.0（利用者が2026-11-24に決めた範囲: 年代比較と所属の変化、夢と関連企画、キャラ設定の拡張と人生の位置）の3つの設計（[ERA.md](ERA.md)、[DREAM.md](DREAM.md)、[CHARACTER.md](CHARACTER.md)）が求めた核の変更を、1つの作業でこの文書と核に入れた（統括の照合の決定、2026-11-24）。入れたものは、年代と夢の領域と人生の位置の持ち主（D1）、差込口（D2: 開始設定の世界の部分、世界の読取り口、後継の名義の設定、声、利用者の操作、開始前の読取り、人物の開始前の操作）、3つの設計を合わせた番号の帯（D2）、後継の名義と新しいチャンネル（D3、D5）、月ごとの抽選の鍵（D6、D8）、発言の番号（D6）、別年代の開始設定と開始前の操作と利用者の操作の窓口（D9）、保存の形の版（D10）、ATの割り当て（D12）。各決定の表の中に書き、決めた人・日付の欄に v0.2.0 の分を足した。
+この文書は、v0.2.0 の年代（[ERA.md](ERA.md)）、夢（[DREAM.md](DREAM.md)）、キャラ設定（[CHARACTER.md](CHARACTER.md)）の設計が核に求める部分（年代と夢の領域、世界の読取り口、後継の名義、利用者の操作、開始前の操作、発言の番号）も含む。
 
 ## 決定
 
@@ -74,10 +74,10 @@ v0.2.0（利用者が2026-11-24に決めた範囲: 年代比較と所属の変�
 | `slice({ init, validate })` | 領域の状態 `state.areas.<id>`。`init(ctx)` が初期の値を返す（`ctx` で名義・チャンネル・公開物・能力・乱数・調整値・予定・台帳・記録が使える）。`validate(state, params)` は状態全体と自分の調整値を受け取り、問題の文の一覧（空なら正しい）を返す。核は月末・終了・保存・読込みのときに呼ぶ（試験用の `strict` では毎境界）（D3、D10） |
 | `setup({ quickStart, describe, relocate?, options?, reroll?, pick?, check?, encodeSeed?, decodeSeed? })` | 人物だけが登録する。開始設定の生成（`quickStart({ params, seeds, choices })`。`choices = { entry, roll, fixed }` は CHARACTER D5。世界の項目 `world.*` は核が除いて渡す）と確認カード用の表示（D9）。任意の操作: `relocate({ params, setup, startYear })` は別年代の人物とVの設定（ERA D10。`{ person, runSetup, provenance }`）、`options({ params, setup })` は開始前の設定の項目 `{ items }`、`reroll({ params, setup, locks })` と `pick({ params, setup, key, id, text, blank })` は新しい `choices`、`check({ params, setup })` は `{ errors, confirms, notes }`、`encodeSeed({ params, setup, mark })` は `{ code, notice }`、`decodeSeed({ params, code, nameStatus, mark })` は `{ ok, seeds, choices, notices }` か `{ ok: false, reason }`（CHARACTER D5〜D7。`mark` は核が作るたねコードの生成器の印） |
 | `worldSetup({ build, describe, options? })` | 年代だけが登録する。`build({ params, seeds, person, runSetup, base, overrides })` が開始設定の世界の部分 `setup.world` を作る（`seeds.v` は引き直しの回数で作り直したVシード、`base` は別年代の元の世界、`overrides.avatarMode` は固定したモデルの方式）。`describe({ params, setup })` は確認カードに足す行、`options({ params, setup })` は開始前の設定に足す項目の並び（ERA D1、D4、D10） |
-| `world({ at })` | 年代だけが登録する。`at({ state, setup, params }, day, personaId)` が世界の値（ERA D1 の表の形）を返し、核が `ctx.world.at` で写して渡す |
+| `world({ at })` | 年代だけが登録する。`at(view, day, personaId)` が世界の値（ERA D1 の表の形）を返し、核が `ctx.world.at` で写して渡す。`view` は読取り専用: `{ setup（凍結した開始設定）, run（startDate、endDate、date）, personas（名義の凍結した写し）, slice（年代の領域の状態の凍結した写し）, params }`。状態そのものは渡さない |
 | `personaInit({ build })` | 人物だけが登録する。`build(ctx, { personaId, index, origin, fromPersona })` が後継の名義のVの設定（`{ label, nameId, … }`）を返す（ERA D8） |
-| `voice({ build })` | 人物だけが登録する。`build({ params, setup, persona })` が名義の表示用の声（`style`、`catchphrase` など）を返す。核は名義ごとに必要になったときに1度作って持つ（保存しない。CHARACTER D2） |
-| `operation({ id, states, check, apply })` | 利用者の操作（RUNNING・CHOICE の間）。`id` は `<領域>.` で始め、`states` は `RUNNING`・`CHOICE` から選ぶ。`check(ctx, args)` は拒否の符号（英大文字の文字列）か null、`apply(ctx, args)` が状態を変える（D9 の `game.act`。DREAM D5） |
+| `voice({ build })` | 人物だけが登録する。`build({ params, setup, persona })` が名義の表示用の声（`style`、`catchphrase` など）を返す。入力は凍結した開始設定と、名義を作ったときに決まって以後変わらない欄だけ（`persona` は `{ id, label, nameId, settings, origin, predecessorId }` の凍結した写し）なので、読込みの後も同じ声になる。核は名義ごとに必要になったときに1度作って持つ（保存しない。CHARACTER D2） |
+| `operation({ id, states, check, apply })` | 利用者の操作（RUNNING・CHOICE の間）。`id` は `<領域>.` で始め、`states` は `RUNNING`・`CHOICE` から選ぶ。`check(view, args)` は読むだけで、拒否の符号（英大文字の文字列）か null を返す（`view` は `{ area, date, state（状態の凍結した写し）, params, coreParams }`）。`apply(ctx, args)` が状態を変える（D9 の `game.act`。DREAM D5） |
 | `setupView({ name, build })` | ゲームを作る前の読取り。名前は `<領域>.` で始める。`build({ params })` はその領域の調整値だけから作り、状態を読まない（DREAM の全体構成の変更8） |
 | `planner({ id, order, run })` | 月初の計画（段階1） |
 | `processor({ id, phase, order, run })` | 期間・結果・週末・月末の処理（段階3〜6） |
@@ -164,7 +164,7 @@ v0.2.0（利用者が2026-11-24に決めた範囲: 年代比較と所属の変�
 | `events` | EventRecord（D6） |
 | `schedule`、`pending`、`decisions` | 予定の出来事・選択、選択待ち、回答済みの記録（D6） |
 | `epilogue`、`summary` | 後日談・観察終了時の描写、結果（D7） |
-| `opLog` | 利用者の操作の列（回答、観察の終了、後日談の終わり）。日と stepCount 付き（D8の再現の試験に使う） |
+| `opLog` | 利用者の操作の列（回答、観察の終了、後日談の終わり、利用者の操作 `act`）。日と stepCount 付き（D8の再現の試験に使う） |
 
 - 開始（`startRun`）の順: 状態を作る → 人物の `setup.person.life.openingBalanceYen` を初期の資金として台帳に入れる（取引id `core|opening`）→ 第1週を開く → 領域の `slice.init` を person、activity、life の順に呼ぶ。核が読む人物の欄は `startDate`、`birthDay`、`skillsInitial`（下の8軸のidをキーにしたオブジェクト）、`life.openingBalanceYen` と、`runSetup.persona` の `label`・`format`・`liveMode`。
 - 最初の名義とチャンネルは核の `startRun` が `setup.runSetup.persona` から作り、デビュー日から `active` にする。最初の公開物（デビュー作品または初配信）をデビュー日に公開するのは活動の `slice.init` の役目にする（2.1）。
@@ -257,7 +257,7 @@ idの接頭辞（重ならない。数字は1からの連番）:
 - 境界の出来事（`trigger: 'boundary'`）は条件だけで起こし、抽選しない（`weight` は書かないか1。それ以外は登録で拒む）。確率で起こすものは `monthly` にする。判定は暦の境界（週の始まり・月の始まり）だけで、開始の日には判定しない（開始の日の事実は `slice.init` で記録する）。
 - `ctx.end('final_end')` は選択の `apply` と予定の出来事の `apply` の中だけで使える。`eligible`・`build` の中で呼ぶと例外になり、ゲームが止まる。
 - 回答 `choose(decisionId, optionId)`: 今の選択待ちのidと選択肢が一致するときだけ、一度だけ適用する。2回目や古いidは拒否する（AT04）。回答は出来事の記録（選んだ選択肢付き）と `opLog` に残る。
-- 出来事の記録（EventRecord。17.1）: id、定義のidと版（定義のない記録は `null`）、area、日、weekIndex、ym、category、track、対象id、textKey と文章の引数、選択と回答、効果の要約、公開範囲、優先度。文章は表示のときに `text` の関数で作る（保存には引数だけを入れる）。選択の記録の「選択と回答」には、選んだ選択肢の textKey と引数も入れる（読取りで「選んだ選択肢の文」を出すため）。処理の中で事実が決まった出来事は `ctx.events.record({ category: 'daily'|'milestone', track, visibility, textKey, args, targetIds, effects, priority, date, line })` で定義なしに記録でき、記録のidが返る。`line: true` の記録には、核が `run.lineCount` を1増やした発言の番号 `lineNo` を付ける（CHARACTER D3）。核の読取り `events` は `track`・`visibility` で絞れる。
+- 出来事の記録（EventRecord。17.1）: id、定義のidと版（定義のない記録は `null`）、area、日、weekIndex、ym、category、track、対象id、textKey と文章の引数、選択と回答、効果の要約、公開範囲、優先度。文章は表示のときに `text` の関数で作る（保存には引数だけを入れる）。選択の記録の「選択と回答」には、選んだ選択肢の textKey と引数も入れる（読取りで「選んだ選択肢の文」を出すため）。処理の中で事実が決まった出来事は `ctx.events.record({ category: 'daily'|'milestone', track, visibility, textKey, args, targetIds, effects, priority, date, line })` で定義なしに記録でき、記録のidが返る。`line: true` の記録には、核が `run.lineCount` を1増やした発言の番号 `lineNo` と、記録を書いた時点の今の名義 `lineBy` を付ける（CHARACTER D3。名義を替える日の発言も、書いた時点の名義の声になる）。核の読取り `events` は `track`・`visibility` で絞れる。
 - 利用者の操作（`game.act`。D9）は、出来事の記録を作らず、操作の列 `opLog` に `{ op: 'act', id, args, date, step }` を残す。
 - 活動終了・観察終了で無効になった予定と選択待ち、予定の日に条件が成り立たなかった出来事と選択は、取り消しとして `state.decisions` に記録する（`kind: 'choice'|'event'`、理由 `ineligible`・`no_month_left`・`run_end`。7.3）。
 
@@ -277,6 +277,7 @@ idの接頭辞（重ならない。数字は1からの連番）:
 - `setSpeed(x)`: 0.5、1、2、4倍。次の境界までの残りの有効時間を保つ。停止・再開・速度の変更のたびに `generation` を増やし、古い呼出しを画面が見分けられるようにする（2.3）。
 - `monthProgress()`: 今の暦月の有効時間の割合（0〜1、読取り専用。6.3）。範囲は暦月の初日から翌月の初日で、月の途中で始めた人生は開始日の位置から始まり、月の境で0に戻る。
 - 読取り: `speeds`（選べる速度の一覧）、`speed`（今の速度）、`reasons()`（5つの理由の真偽）、`activeReasons()`（今立っている理由の名前の一覧、`manual`・`hidden`・`choice`・`end`・`error` の順）、`isRunning()`、`displayState()`（`RUNNING`・`PAUSED`・`CHOICE`・`EPILOGUE`・`RESULT`、エラーなら `ERROR`）、`errorText`（エラーの開発用の文）、`generation`。`generation` は、停止・再開・速度の変更のほか、選択の出現と回答、終わり、エラーのように停止の制御の外で理由の組が変わったときも、次に読んだ時点で増える。`tick` は正の数だけを数え、`Infinity` は上限（`session.maxTickMs`）、`NaN`・0・負の数は0として数える。
+- 利用者の操作（`game.act`。D9）は tick と tick の間（画面の1つのフレームの処理の外）で呼ぶ。計算は1本の流れで、tick の途中に割り込まない。`act` の後の tick は、次の境界をその時点の予定から求め直し、貯めた有効時間はそのまま使う。`act` は停止の理由を変えないので generation を増やさない。
 - 停止の理由（手動・非表示）と速度は保存しない。読込みの後は停止の理由なしで始まり、選択待ちがあれば選択待ちの理由が戻る。
 
 終了の条件（2.4、15.3、15.4）:
@@ -328,7 +329,7 @@ idの接頭辞（重ならない。数字は1からの連番）:
 | `game.advance()` | 次の境界まで進む。advanceToBoundary |
 | `game.choose(decisionId, optionId)` | 回答。resolveDecision |
 | `game.endObservation()`、`game.finishEpilogue()` | 観察の終了、後日談から結果へ。buildEpilogue、buildSummary は核が内部で呼ぶ |
-| `game.act(id, args)` | 利用者の操作（RUNNING・CHOICE の間。差込口 `operation`）。定義がなければ `NO_SUCH_OPERATION`、今の状態が `states` にないか `args` が JSON でない・大きすぎる（`limits.textLength` の10倍）なら `NOT_ALLOWED`、`check` が返した符号ならその符号の `RefusedError` を、状態を変える前に投げる。通れば `run.date` の日の窓（`ctx.end` と後継の名義は使えない）で `apply` を呼び、操作の列に残し、全部の検査をして `{ status, saveHint: true }` を返す |
+| `game.act(id, args)` | 利用者の操作（RUNNING・CHOICE の間。差込口 `operation`）。定義がなければ `NO_SUCH_OPERATION`、今の状態が `states` にないか `args` が JSON でない・大きすぎる（`limits.textLength` の10倍）なら `NOT_ALLOWED`、`check` が返した符号ならその符号の `RefusedError` を、状態を変える前に投げる（ゲームは止めない）。`check` は状態の凍結した写しを読むだけで、`check` か `apply` の中の例外は、ほかの処理と同じくゲームを止める（D5）。通れば `run.date` の日の窓（`ctx.end` と後継の名義は使えない）で `apply` を呼び、操作の列に残し、全部の検査をして `{ status, saveHint: true }` を返す |
 | `game.alternateEraSetup({ startYear })` | 結果の状態のときだけ。同じ人を別の年で始める開始設定（人物の `relocate` と年代の `worldSetup.build`（`base` は元の世界）、`link`）を返す。画面はこれを `startRun` に渡す。結果でなければ `NOT_RESULT`、同じ年なら `BAD_YEAR`、人物が `relocate` を登録していなければ `NOT_AVAILABLE`。createAlternateEraRun |
 | `game.status`、`game.error`、`game.view(name, args)`、`game.views()` | 状態、エラーの開発用の文（なければ `null`）、読取り（核の読取りは下の表）。領域の読取り: `person.*`、`activity.*`（作品カード、代表コメント等）、`life.*`（二つの生活等） |
 | `game.save()` | 保存の文字列。エラーの状態のゲームは `RefusedError`（`BROKEN`）。読込みと同じ検査（D10）を通らない状態は保存せず、`RefusedError`（`INVALID_STATE`）を投げてゲームを止める。saveRun |
@@ -369,7 +370,7 @@ idの接頭辞（重ならない。数字は1からの連番）:
 - 保存と読込みは同じ検査（`checkState` = 下の形の検査 + 各領域の `slice.validate`）を使う。どの境界・回答の後に書いた保存も読み込める（試験で毎境界の保存を読み込んで確かめる）。`loadGame` は例外を投げず、形の壊れた保存（配列でない欄、入れ子の壊れ、領域の検査の例外）は `invalid_state`、中の版の欄が読めないものは `corrupt` にする。
 - 拒否の理由: `not_a_save`（JSONでない・種類が違う。保存の印を含むのに解釈できない文字列は `corrupt`）、`corrupt`（途中で切れた・checksumの不一致・中の版の食い違い）、`other_version`（`saveFormat`・ゲームの版・核と領域の版・調整値のハッシュのどれかの違い）、`invalid_state`（検査の失敗、領域の `slice.validate` の失敗を含む）。画面は日本語の文に直して示す。拒否したときは何も作らず、渡された文字列も変えない。保存→読込み→保存は同じ文字列になる。
 - 今の版は `saveFormat` 2、ゲームの版 `0.2.0`。
-- 検査（17.4）: idの重複と参照先、数が有限で非負（人数・再生・金額）、整数であるべき値（円、人数）、日付が `[startDate, endDate]` にある、文字列の長さ、配列の数の上限（D11の `limits.*`）、週の番号がチャンネルごとに開いた日の週から連続し `S = 前週のS + G − U`、名義の欄（由来と前の名義の対応、準備中か準備中のまま終わった名義だけがチャンネルを持たない、作った日とデビューの日）、核の予定 `debut` が準備中の名義を指す、発言の番号（1以上で記録の順に増え、`run.lineCount` 以下）、操作の列の `act` が登録済みの操作、台帳の `txId` が一意で、記入から計算した資金が `cash` と一致し、確保の合計が資金以下、文字列に制御文字がない、選択待ち・予定の定義が登録済み、計算の状態と終わり・選択待ち・進行中の週の有無が合う、後日談が終わりの理由と日に合う（走っている人生は持たない）、結果の節が D2 の形（結果の前は持たない）、閉じた月だけが合計を持つ、操作の列と選択の記録の形。最上位と入れ子の欄が配列・オブジェクトであることを先に確かめ、違えば中を読まない。領域は自分の `areas.<id>` を `slice.validate` で検査する（読込みでも呼ぶ）。
+- 検査（17.4）: idの重複と参照先、数が有限で非負（人数・再生・金額）、整数であるべき値（円、人数）、日付が `[startDate, endDate]` にある、文字列の長さ、配列の数の上限（D11の `limits.*`）、週の番号がチャンネルごとに開いた日の週から連続し `S = 前週のS + G − U`、名義の欄（由来と前の名義の対応、前の名義は終わっている、終わっていない名義は1つまで、チャンネルを持つ名義は準備中でなく、準備中か準備中のまま終わった名義だけがチャンネルを持たない、作った日とデビューの日、観察の途中で準備中の名義のデビューの日が観察の中ならその核の予定 `debut` があり、予定 `debut` は準備中の名義を指す）、発言の番号（1以上で記録の順に増え、最後の番号が `run.lineCount`、発言を書いた名義 `lineBy` がある）、操作の列の `act` が登録済みの操作で、`args` が大きさの上限の中の JSON、台帳の `txId` が一意で、記入から計算した資金が `cash` と一致し、確保の合計が資金以下、文字列に制御文字がない、選択待ち・予定の定義が登録済み、計算の状態と終わり・選択待ち・進行中の週の有無が合う、後日談が終わりの理由と日に合う（走っている人生は持たない）、結果の節が D2 の形（結果の前は持たない）、閉じた月だけが合計を持つ、操作の列と選択の記録の形。最上位と入れ子の欄が配列・オブジェクトであることを先に確かめ、違えば中を読まない。領域は自分の `areas.<id>` を `slice.validate` で検査する（読込みでも呼ぶ）。
 - 版の上げ方: 状態の形（器・記録）を変えたら核の `saveFormat`、領域の状態の形や計算を変えたらその領域の `version` を上げる。調整値の違いは `paramsHash` が自動で拾う。
 - 保存先（ブラウザの保存、ファイルの書出し・読込み）、壊れた保存で原本を上書きしないこと、保存の頻度は画面が持つ（17.2。画面の設計 UI D11）。保存の大きさを通しの試験で測って記録する（18.4）。仮の領域の180暦月の人生は約54万文字（work 3 の試験）、実際の3領域では0.65〜2.4MB（統括の試しの統合、5人生）。正規化JSONは場所の文字列を誤りのときだけ作り、JSONかどうかの検査（`checkJson`）は並べ替えずに行う。公開物は id の番号の位置で引く（数千件でも一定の手間）。
 
@@ -394,7 +395,7 @@ idの接頭辞（重ならない。数字は1からの連番）:
 | `session.maxTickMs` | 250 | 設計（D7）・ゲーム設定。離席分を追いつかない上限 |
 | `choices.maxMajorPerMonth` | 1 | 仕様7.3「1件程度」・仮置き（暫定） |
 | `limits.weeks`、`limits.events`、`limits.releases`、`limits.textLength` | 800、20000、5000、400 | 設計（D10の検査）・ゲーム設定。180暦月の週は最大783 |
-| `lines.catchphraseEvery` | 3 | P-17b 口癖の出現（連続3枚で最大1回）、CHARACTER D3・仮置き（暫定） |
+| `lines.catchphraseEvery` | 3 | P-17b 口癖の出現（連続3枚で最大1回）、CHARACTER D3・仮置き（暫定）。1以上の整数でなければ調整値の読込みで拒む |
 
 ### D12: 試験は `node --test` で、ATを領域ごとに受け持ち、画面なしの人生の通し試験に時間の上限を置く
 
@@ -420,7 +421,7 @@ v0.1.0のATの割り当て:
 
 - AT24の本文が参照する `docs/DECISIONS.md` のAT24-a〜fは、この repo にない（v3の試作の文書）。v0.1.0では、AT24を22.2の本文と2.3・6.3の規則で確かめる。停止の理由の独立、非表示からの自動再開、月内進捗が有効時間だけ進むことは核の停止の制御の試験（`AT24（一部）`）、追従・「最新へ」・閲覧中の位置の保持は画面の試験で確かめる。
 - AT72 だけは、統括の判断（2026-11-18、領域の設計の照合の後）で2つに分けて受け持つ: 基本気質の生成・凍結・ハッシュは人物、休止と仕事の変更の前後で変わらないことは核（統合）。どちらの試験も `AT72（一部）` と名乗る。
-v0.2.0 で足したATの割り当て（正は各設計の表。ここは持ち主ごとの一覧）:
+v0.2.0 のATの割り当て（正は各設計の表。ここは持ち主ごとの一覧）:
 
 | 持ち主 | AT |
 |---|---|
@@ -442,7 +443,6 @@ v0.2.0 で足したATの割り当て（正は各設計の表。ここは持ち�
 
 - このrepoに新しく作るファイルの持ち主と構成をD1で決める。既存のファイルでは README の「文書」の行に、この文書への参照を足すだけ。仕様の写し `docs/spec/` は変えない。
 - 4つの領域の設計（人物と簡単スタート、活動・人気・収支、生活・イベント・活動の終わり、観察の画面）は、この文書の差込口（D2）、器（D3）、段階と番号の帯（D2）、乱数の決まり（D8）、調整値の形（D11）、ATの割り当て（D12）を前提にする。
-- v0.2.0 の核の変更は、年代・夢・キャラ設定の設計が求めたものだけで、各領域の中身はそれぞれの設計の作業が入れる。月ごとの抽選の鍵が変わったので、同じシードでも v0.1.0 と違う人生になる（同じ版の中の再現は変わらない）。
 - 運用のEXE、設定、platformの保存先、他のプロジェクトには触れない。
 - モデルへの影響: なし（ゲームのrepoの設計で、GR・WC・agent-invokerの状態と遷移を変えない）。
 
@@ -472,8 +472,6 @@ v0.2.0 で足したATの割り当て（正は各設計の表。ここは持ち�
 | 生活・イベント・活動の終わり | 2 | 段階と番号、出来事と選択の仕組み、台帳、終了の処理と `epilogue` |
 | 観察の画面 | 3 | `src/api.js`、読取り、停止の制御、保存の文字列 |
 
-v0.2.0 の核の変更は、年代・夢・キャラ設定の3つの設計の要件を1つの作業「v0.2.0の核の変更」で入れた（D1〜D12 の v0.2.0 の分。試験は `test/core/v020.test.js` と、核の試験の補助 `test/helpers/stubAreas.js` の仮の年代・人物・夢・発言の領域）。各領域の中身は、それぞれの設計の作業が入れる。
-
 - 確認の方法: 各workの作業場所の直下で `node --test` がすべて通る。skipがあれば数と理由を報告に書く。
 - 設計の文書の確認（このwork）: 文書を通して読み、goalの受入条件の各行が「実装と確認」のどのworkで満たされるかを確かめた（1行目はこの文書と採用、2行目はwork 3と4、3行目はwork 2と3）。
 
@@ -484,7 +482,6 @@ v0.2.0 の核の変更は、年代・夢・キャラ設定の3つの設計の要
   - work 2: `src/core/state.js`、`src/core/entities.js`（名義・チャンネル・公開物・能力の関数）、`src/core/weeks.js`、`src/core/ledger.js`、`src/core/events.js`、`src/core/engine.js`（`startRun`、`resumeGame`、`advance`、`choose`、`endObservation`、`finishEpilogue`。選択待ちの出し方と回答もここ）、`src/core/views.js`、`test/helpers/stubAreas.js`、`test/helpers/game.js`。
   - work 3: `src/core/save.js`（`serializeState`、`parseSave`、`checkState`、`validateState`、`currentVersions`）、`src/core/setup.js`（`quickStartWith`、`describeSetupWith`）、`src/core/facade.js`（`toFacade`、`createSessionFor`）、`src/core/engine.js`（`loadGame`、`game.save`、核の節）、`src/core/views.js`（読取りの形）、`src/core/session.js`（`createSession`）、`src/api.js`、`test/helpers/game.js`（`replayOps`）。
   - work 4: `test/integration/support.js`（`runLife`、`findSeed`、`POLICIES`、`answerFor`、`statusPeriods`、`majorChoices`）、`test/integration/lives.test.js`、`test/integration/batch.js`。
-  - v0.2.0 の核の変更: `src/core/registry.js`（差込口、番号の帯）、`src/core/world.js`（新規: 世界の読取り口と中立の値）、`src/core/state.js`、`src/core/entities.js`（`current`、`successor`、`personaAt`）、`src/core/engine.js`（後継の名義とデビュー、`act`、`alternateEraSetup`、声、名義の区間）、`src/core/events.js`（発言の番号、月ごとの抽選の鍵）、`src/core/weeks.js`（`openChannelInWeek`）、`src/core/setup.js`（開始設定の組立てと開始前の操作、`relocateWith`、`generatorMark`、`setupViewWith`）、`src/core/views.js`、`src/core/save.js`、`src/core/rng.js`（`rolledSeed`）、`src/core/params.js`、`src/core/version.js`、`src/core/facade.js`、`src/api.js`、`src/areas.js`、`src/era/index.js` と `src/dream/index.js`（空の入口）、`params/era.json` と `params/dream.json`（空の entries）、`params/core.json`、`test/helpers/stubAreas.js`、`test/helpers/game.js`（`replayOps` の `act`）、`test/core/v020.test.js`。
 - 確認のコマンド: WCの作業場所の直下で `node --test`。全件が通り、失敗0件で通ったと判断する。work 4 は通し試験の所要時間と保存の大きさを出力する。
 - 受入条件の確認方法:
   - 設計が docs/design にあり採用されている: この文書のcommitと、統括による採用。

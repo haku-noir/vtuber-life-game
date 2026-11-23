@@ -6,7 +6,7 @@ import { canonicalJson, checkJson, deepFreeze } from './hash.js';
 import { loadParamSet } from './params.js';
 import { buildRegistry } from './registry.js';
 import { bindRng } from './rng.js';
-import { END_REASONS, PERSONA_ORIGINS, assertDay, assertJson, assertToken, createState, nextId } from './state.js';
+import { END_REASONS, PERSONA_ORIGINS, assertDay, assertJson, assertToken, createState, nextId, peekId } from './state.js';
 import { channelApi, currentPersona, findPersona, personaApi, releaseApi, skillsApi } from './entities.js';
 import { metricsApi, finalizeWeek, openChannelInWeek, openWeek } from './weeks.js';
 import { worldApi } from './world.js';
@@ -138,13 +138,15 @@ function makeGame({ paramSet, areas, options, createFrom }) {
   state = createFrom(tables);
 
   // 名義ごとの表示用の声（CHARACTER D2）。必要になったときに1度作ってゲームの中に持つ（保存しない）。
+  // 声の入力は、名義を作ったときに決まって以後変わらない欄と、凍結した開始設定だけ（読込みの後も同じ声になる）。
   const voices = new Map();
   function voiceOf(personaId) {
     if (!tables.voice) return null;
     const pid = personaId ?? currentPersona(state).id;
     if (voices.has(pid)) return voices.get(pid);
-    const persona = findPersona(state, pid);
-    const built = tables.voice.build({ params: paramSet.values[tables.voice.area] ?? {}, setup: state.setup, persona: cloneJson(persona) });
+    const p = findPersona(state, pid);
+    const fixed = deepFreeze(cloneJson({ id: p.id, label: p.label, nameId: p.nameId, settings: p.settings, origin: p.origin, predecessorId: p.predecessorId }));
+    const built = tables.voice.build({ params: paramSet.values[tables.voice.area] ?? {}, setup: state.setup, persona: fixed });
     const value = built === null || built === undefined ? null : deepFreeze(cloneJson(built));
     voices.set(pid, value);
     return value;
@@ -180,6 +182,7 @@ function makeGame({ paramSet, areas, options, createFrom }) {
   }
 
   // 後継の名義（ERA D8）。今の名義を終え、新しい名義を準備中で作り、デビューの日に核の予定を置く。
+  // 要求と、人物の personaInit が作る設定を先に検査し、全部が通ってから状態を変える。
   function createSuccessor(request, w) {
     if (!request || typeof request !== 'object') throw new TypeError('successor needs a request');
     const { origin, debutDay } = request;
@@ -187,23 +190,16 @@ function makeGame({ paramSet, areas, options, createFrom }) {
     const reason = request.reason ?? origin;
     if (typeof reason !== 'string' || reason.length === 0 || reason.length > 80) throw new TypeError('a successor needs a reason (1..80 characters)');
     assertDay(debutDay, 'debutDay');
-    if (debutDay <= w.date) throw new RangeError('the debut of a successor must be after the day of the change');
+    if (debutDay <= w.date || debutDay < w.minSchedule) throw new RangeError('the debut of a successor must be after the day of the change');
     const prev = currentPersona(state);
-    if (prev.status !== 'ended') personaApi(state, w).setStatus(prev.id, 'ended', reason);
-    // 前の名義のデビューの予定（準備中のまま交代したとき）を取り消す。
-    state.schedule = state.schedule.filter((item) => {
-      if (item.kind !== 'debut' || item.payload.personaId !== prev.id) return true;
-      cancelLog({ kind: 'debut', personaId: prev.id, date: item.date, status: 'canceled', reason: 'replaced' });
-      return false;
-    });
-    const id = nextId(state, 'persona');
+    const id = peekId(state, 'persona');
     const index = state.personas.length + 1;
     let settings = null;
     let label = id;
     let nameId = null;
     if (tables.personaInit) {
       const area = tables.personaInit.area;
-      const built = tables.personaInit.build(makeCtx(area, dayWin(area, 'personaInit', w.date)), { personaId: id, index, origin, fromPersona: cloneJson(prev) });
+      const built = tables.personaInit.build(makeCtx(area, dayWin(area, 'personaInit', w.date)), { personaId: id, index, origin, fromPersona: deepFreeze(cloneJson(prev)) });
       assertJson(built, 'personaInit result');
       if (!built || typeof built !== 'object' || typeof built.label !== 'string' || built.label.length === 0 || built.label.length > 24) {
         throw new TypeError('personaInit must return settings with a label of 1..24 characters');
@@ -213,6 +209,15 @@ function makeGame({ paramSet, areas, options, createFrom }) {
       label = built.label;
       nameId = built.nameId ?? null;
     }
+    // ここから状態を変える。
+    if (prev.status !== 'ended') personaApi(state, w).setStatus(prev.id, 'ended', reason);
+    // 前の名義のデビューの予定（準備中のまま交代したとき）を取り消す。
+    state.schedule = state.schedule.filter((item) => {
+      if (item.kind !== 'debut' || item.payload.personaId !== prev.id) return true;
+      cancelLog({ kind: 'debut', personaId: prev.id, date: item.date, status: 'canceled', reason: 'replaced' });
+      return false;
+    });
+    if (nextId(state, 'persona') !== id) throw new Error('persona id changed while making a successor');
     state.personas.push({
       id,
       label,
@@ -534,7 +539,15 @@ function makeGame({ paramSet, areas, options, createFrom }) {
       const day = state.run.date;
       let code;
       try {
-        code = op.check(makeCtx(op.area, dayWin(op.area, 'operation', day)), frozenArgs);
+        // check は読むだけ: 状態の凍結した写しと、その領域の調整値だけを渡す。例外はほかの処理と同じくゲームを止める。
+        code = op.check(Object.freeze({
+          area: op.area,
+          phase: 'operationCheck',
+          date: day,
+          state: deepFreeze(cloneJson(state)),
+          params: paramSet.values[op.area] ?? {},
+          coreParams,
+        }), frozenArgs);
       } catch (error) {
         broken = error;
         throw error;

@@ -30,6 +30,18 @@ export function neutralWorld(day, personaId) {
   };
 }
 
+// 年代の at に渡す読取り専用の見え方: 凍結した開始設定、run の日付、名義の写し、年代の領域の状態の写し。
+function readView(state, provider, paramSet) {
+  const copy = (v) => deepFreeze(JSON.parse(JSON.stringify(v ?? null)));
+  return Object.freeze({
+    setup: state.setup,
+    run: Object.freeze({ startDate: state.run.startDate, endDate: state.run.endDate, date: state.run.date }),
+    personas: copy(state.personas),
+    slice: copy(state.areas[provider.area]),
+    params: paramSet.values[provider.area] ?? {},
+  });
+}
+
 // at(day, personaId): day を省けば処理の日、personaId を省けば今の名義。観察の範囲 [startDate, endDate] の日だけ。
 export function worldApi({ state, tables, paramSet, date, current }) {
   return Object.freeze({
@@ -38,9 +50,7 @@ export function worldApi({ state, tables, paramSet, date, current }) {
       if (day < state.run.startDate || day > state.run.endDate) throw new RangeError(`world day ${day} is outside the run`);
       const pid = personaId === undefined ? current().id : findPersona(state, personaId).id;
       const provider = tables.world;
-      const value = provider
-        ? provider.at({ state, setup: state.setup, params: paramSet.values[provider.area] ?? {} }, day, pid)
-        : neutralWorld(day, pid);
+      const value = provider ? provider.at(readView(state, provider, paramSet), day, pid) : neutralWorld(day, pid);
       try {
         checkJson(value);
       } catch (error) {

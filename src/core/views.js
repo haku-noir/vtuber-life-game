@@ -6,7 +6,7 @@ import { canonicalJson, checkJson, deepFreeze, hash32 } from './hash.js';
 import { bindRng } from './rng.js';
 import { SKILL_AXES } from './state.js';
 import { currentWeekView } from './weeks.js';
-import { currentPersona, findRelease, personaAt } from './entities.js';
+import { currentPersona, findRelease } from './entities.js';
 
 // 核が自分で持つ文（核の節と、核の値の名前）。
 const STATUS_NAMES = Object.freeze({ preparing: '準備中', active: '活動中', hiatus: '休止中', ended: '活動終了' });
@@ -43,13 +43,13 @@ function lineEntryFor(tables) {
   return (textKey) => (typeof textKey === 'string' ? texts.find((t) => textKey.startsWith(t.prefix)) ?? null : null);
 }
 
-// 記録の発言: lineNo があり、文の領域が line を持ち、記録の日に今の名義だった名義に声があるときだけ作る。
+// 記録の発言: lineNo があり、文の領域が line を持ち、記録を書いた時点の今の名義（lineBy）に声があるときだけ作る。
 // 語尾は、lineNo を lines.catchphraseEvery で割った余りが1で声に口癖があれば口癖の kind、それ以外は声の style。
 function lineOf(state, e, { lineEntry, voiceOf, every }) {
   if (!Number.isSafeInteger(e.lineNo)) return null;
   const entry = lineEntry(e.textKey);
-  if (!entry || !entry.line || !voiceOf) return null;
-  const voice = voiceOf(personaAt(state, e.date).id);
+  if (!entry || !entry.line || !voiceOf || typeof e.lineBy !== 'string') return null;
+  const voice = voiceOf(e.lineBy);
   if (!voice) return null;
   const catchphrase = voice.catchphrase && typeof voice.catchphrase === 'object' ? voice.catchphrase : null;
   const ending = e.lineNo % every === 1 % every && catchphrase && catchphrase.kind ? catchphrase.kind : (voice.style ?? null);

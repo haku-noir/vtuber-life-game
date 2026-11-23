@@ -3,21 +3,23 @@
 import { monthIndex, nextMonthStart, weekIndex, ym } from './calendar.js';
 import { bindRng } from './rng.js';
 import { assertDay, assertJson, assertToken, nextId } from './state.js';
-import { pickDate } from './entities.js';
+import { currentPersona, pickDate } from './entities.js';
 
 const RECORD_CATEGORIES = ['daily', 'milestone'];
 const TRACKS = ['v', 'life'];
 const VISIBILITY = ['public', 'private'];
 
 // 出来事の記録を1件足して id を返す。
-// line が true の記録には発言の番号（run.lineCount を1増やした値）を付ける（CHARACTER D3）。
+// line が true の記録には発言の番号（run.lineCount を1増やした値）と、書いた時点の今の名義 lineBy を付ける（CHARACTER D3）。
 export function addRecord(state, limits, record) {
   if (state.events.length >= limits.events) throw new RangeError('too many events');
   const id = nextId(state, 'event');
   let lineNo = null;
+  let lineBy = null;
   if (record.line === true) {
     state.run.lineCount += 1;
     lineNo = state.run.lineCount;
+    lineBy = currentPersona(state).id;
   }
   const full = Object.freeze({
     id,
@@ -37,6 +39,7 @@ export function addRecord(state, limits, record) {
     visibility: record.visibility,
     priority: record.priority ?? 0,
     lineNo,
+    lineBy,
   });
   state.events.push(full);
   return id;

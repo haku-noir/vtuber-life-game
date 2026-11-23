@@ -52,13 +52,6 @@ export function currentPersona(state) {
   return state.personas[state.personas.length - 1];
 }
 
-// その日に今の名義だった名義（作られた日がその日以前の最後の名義）。
-export function personaAt(state, day) {
-  let found = state.personas[0];
-  for (const p of state.personas) if (p.createdDay <= day) found = p;
-  return found;
-}
-
 function reasonOf(reason) {
   if (typeof reason !== 'string' || reason.length === 0 || reason.length > 80) throw new TypeError('a change needs a reason (1..80 characters)');
   return reason;

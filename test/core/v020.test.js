@@ -4,9 +4,12 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { monthIndex, toDay, weekIndex } from '../../src/core/calendar.js';
+import { ageOn, monthIndex, toDay, weekIndex } from '../../src/core/calendar.js';
 import { loadGame, startRun } from '../../src/core/engine.js';
+import { loadParamSet } from '../../src/core/params.js';
 import { PHASES, buildRegistry } from '../../src/core/registry.js';
+import { serializeState } from '../../src/core/save.js';
+import { createSession } from '../../src/core/session.js';
 import { keyedUniform, rolledSeed, seedsFromMaster } from '../../src/core/rng.js';
 import {
   checkSetupWith, decodeSetupSeedWith, describeSetupWith, encodeSetupSeedWith, pickSetupItemWith,
@@ -162,7 +165,7 @@ test('AT12（一部）・AT13（一部）: 結果の状態のゲームから、�
   assert.deepEqual(alt.seeds, setup.seeds);
   assert.equal(alt.person.startYear, year);
   assert.deepEqual(alt.person.skillsInitial, setup.person.skillsInitial, 'the same initial skills (not the progressed ones)');
-  assert.equal(alt.person.startDate - alt.person.birthDay, setup.person.startDate - setup.person.birthDay);
+  assert.equal(ageOn(alt.person.birthDay, alt.person.startDate), ageOn(setup.person.birthDay, setup.person.startDate), 'the same age at the start');
   assert.deepEqual([alt.world.startYear, alt.world.baseStartYear], [year, setup.world.startYear]);
   const next = startRun({ params, setup: alt, areas, options: { strict: true } });
   assert.deepEqual(next.view('meta').link, alt.link);
@@ -278,4 +281,221 @@ test('core: 公開物は取りやめ（cancelled）にでき、取りやめた�
   assert.deepEqual(seen, [null]);
   assert.equal(game.state.releases[0].status, 'cancelled');
   assert.ok(loadGame({ params: loadParamFiles(), text: game.save(), areas: [stubPerson, area] }).ok);
+});
+
+// ---------------- 統括の点検で足した試験 ----------------
+
+// 保存の文字列の状態を変えて、正しい checksum で包み直す（読込みの検査の試験用）。
+function tampered(game, change) {
+  const state = JSON.parse(JSON.stringify(game.state));
+  change(state);
+  return serializeState(state);
+}
+
+function expectInvalid(text, areas, pattern) {
+  const r = loadGame({ params: loadParamFiles(), text, areas });
+  assert.equal(r.ok, false);
+  assert.equal(r.reason, 'invalid_state', r.detail);
+  if (pattern) assert.match(r.detail, pattern);
+}
+
+// 名義を替える選択の apply で、替える前に発言の記録を1つ書く仮の生活。
+const byeLife = (day) => areaOf('life', (reg) => {
+  reg.slice({ init: (ctx) => { ctx.schedule.choice('life.reborn', day); return {}; }, validate: () => [] });
+  reg.choice({
+    id: 'life.reborn', version: 1, track: 'life', textKey: 'life.reborn',
+    eligible: () => true,
+    build: () => ({ options: [{ id: 'reborn' }, { id: 'stay' }] }),
+    apply: (ctx, inst, optionId) => {
+      ctx.events.record({ category: 'daily', track: 'v', visibility: 'public', textKey: 'life.bye', args: {}, line: true });
+      if (optionId === 'reborn') ctx.persona.successor({ origin: 'reincarnation', reason: 'reincarnation', debutDay: ctx.date + 30 });
+      return {};
+    },
+  });
+  reg.text({ prefix: 'life.', render: (key) => key, line: (key, args, { voice, ending }) => `${voice.style}:${ending}` });
+});
+
+test('AT108（一部）: 名義を替える日の発言は、記録を書いた時点の名義の声で、読込みの後も同じ（CHARACTER D2、D3）', () => {
+  const setup = stubSetup({ seed: 12 });
+  const day = setup.person.startDate + 60;
+  const areas = [stubPersonV2, lineActivity, byeLife(day)];
+  const game = makeGame({ setup, areas });
+  runToEnd(game, answerWith({ 'life.reborn': 'reborn' }), { finish: false });
+  const rows = game.view('events', { track: 'v' });
+  const bye = rows.find((r) => r.text === 'life.bye');
+  assert.equal(bye.day, day);
+  assert.ok(bye.line.startsWith('plain:'), `the line written before the change uses the old voice: ${bye.line}`);
+  const sameDayAfter = rows.find((r) => r.text === '活動:activity.talk' && r.day === day);
+  assert.ok(sameDayAfter && sameDayAfter.line.startsWith('polite:'), 'a line written after the change uses the new voice');
+  assert.ok(rows.filter((r) => r.day < day).every((r) => r.line.startsWith('plain:')));
+  const loaded = loadGame({ params: loadParamFiles(), text: game.save(), areas });
+  assert.ok(loaded.ok, loaded.detail);
+  assert.deepEqual(loaded.game.view('events', { track: 'v' }).map((r) => r.line), rows.map((r) => r.line));
+});
+
+test('core: 声の入力は名義を作ったときに決まる欄（凍結）と開始設定だけ（CHARACTER D2）', () => {
+  const seen = [];
+  const person = areaOf('person', (reg) => {
+    stubPerson.register(reg);
+    reg.voice({ build: ({ persona, setup }) => { seen.push({ persona, frozen: Object.isFrozen(persona) && Object.isFrozen(setup) }); return { style: 's', catchphrase: null }; } });
+  });
+  const game = makeGame({ areas: [person, lineActivity] });
+  game.advance();
+  game.view('events');
+  game.view('events');
+  assert.equal(seen.length, 1, 'built once per persona');
+  assert.deepEqual(Object.keys(seen[0].persona).sort(), ['id', 'label', 'nameId', 'origin', 'predecessorId', 'settings']);
+  assert.equal(seen[0].frozen, true);
+});
+
+test('core: act の check は凍結した写しを読み、変えようとすればゲームを止め、apply の例外もゲームを止める（D9）', () => {
+  const mutating = areaOf('dream', (reg) => {
+    reg.slice({ init: () => ({ notes: [] }), validate: () => [] });
+    reg.operation({ id: 'dream.bad', states: ['RUNNING'], check: (ctx) => { ctx.state.areas.dream.notes.push('x'); return null; }, apply: noop });
+    reg.operation({ id: 'dream.boom', states: ['RUNNING'], check: () => null, apply: () => { throw new Error('boom'); } });
+  });
+  const areas = [stubPerson, stubActivity, stubLife, mutating];
+  const a = makeGame({ areas });
+  a.advance();
+  const before = stateHash(a.state);
+  assert.throws(() => a.act('dream.bad', {}), TypeError);
+  assert.equal(stateHash(a.state), before, 'the check could not change the state');
+  assert.ok(a.error);
+  assert.throws(() => a.advance(), (e) => e.code === 'BROKEN');
+  const b = makeGame({ areas });
+  b.advance();
+  assert.throws(() => b.act('dream.boom', {}), /boom/);
+  assert.ok(b.error);
+  assert.equal(b.state.opLog.filter((op) => op.op === 'act').length, 0);
+});
+
+test('core: personaInit が誤った設定を返したら、後継の名義を作る前に止まり、状態を変えない（ERA D8）', () => {
+  const badPerson = areaOf('person', (reg) => {
+    stubPerson.register(reg);
+    reg.personaInit({ build: () => ({ label: '' }) });
+  });
+  const setup = stubSetup({ seed: 3 });
+  const game = makeGame({ setup, areas: [badPerson, channelActivity, successorLife({ day: setup.person.startDate + 50 })] });
+  while (game.status === 'RUNNING') game.advance();
+  assert.equal(game.status, 'CHOICE');
+  const before = stateHash(game.state);
+  assert.throws(() => game.choose(game.state.pending.decisionId, 'reborn'), /personaInit must return/);
+  assert.equal(stateHash(game.state), before);
+  assert.equal(game.state.personas.length, 1);
+  assert.equal(game.state.personas[0].status, 'active');
+});
+
+test('core: 読込みの検査は名義・発言・操作の列の新しい欄の矛盾を拒む（D10）', () => {
+  const setup = stubSetup({ seed: 4 });
+  const day = setup.person.startDate + 100;
+  const succAreas = [stubPersonV2, channelActivity, successorLife({ day, prepDays: 40 })];
+  const g = makeGame({ setup, areas: succAreas });
+  runToEnd(g, answerWith({ 'life.reborn': 'reborn' }), { finish: false });
+  assert.ok(loadGame({ params: loadParamFiles(), text: g.save(), areas: succAreas }).ok);
+  expectInvalid(tampered(g, (s) => { s.personas[1].status = 'preparing'; }), succAreas, /channel/);
+  expectInvalid(tampered(g, (s) => { s.personas[0].status = 'hiatus'; }), succAreas, /not ended|predecessor/);
+  // 準備中でデビューの予定がない
+  const mid = makeGame({ setup, areas: succAreas });
+  while (mid.state.personas.length < 2 || mid.status === 'CHOICE') {
+    if (mid.status === 'CHOICE') mid.choose(mid.state.pending.decisionId, 'reborn');
+    else mid.advance();
+  }
+  assert.equal(mid.state.personas[1].status, 'preparing');
+  assert.ok(loadGame({ params: loadParamFiles(), text: mid.save(), areas: succAreas }).ok);
+  expectInvalid(tampered(mid, (s) => { s.schedule = s.schedule.filter((x) => x.kind !== 'debut'); }), succAreas, /without its debut/);
+  // 発言の番号と名義
+  const lineAreas = [stubPersonV2, lineActivity];
+  const l = makeGame({ areas: lineAreas });
+  for (let i = 0; i < 5; i += 1) l.advance();
+  expectInvalid(tampered(l, (s) => { s.run.lineCount += 1; }), lineAreas, /lineCount/);
+  expectInvalid(tampered(l, (s) => { s.events[0].lineBy = 'pn9'; }), lineAreas, /lineBy/);
+  expectInvalid(tampered(l, (s) => { s.events[1].lineNo = s.events[0].lineNo; }), lineAreas, /lineNo/);
+  // 操作の列の act の args
+  const actAreas = [stubPerson, stubActivity, stubLife, stubDream];
+  const a = makeGame({ areas: actAreas });
+  a.advance();
+  a.act('dream.note', { text: 'メモ' });
+  const big = Object.fromEntries(Array.from({ length: 500 }, (_, i) => [`k${i}`, 'xxxxxxxx']));
+  expectInvalid(tampered(a, (s) => { s.opLog[0].args = big; }), actAreas, /size limit/);
+});
+
+test('core: lines.catchphraseEvery は1以上の整数で、1なら毎回口癖の語尾（D11、CHARACTER D3）', () => {
+  const files = loadParamFiles();
+  const withEvery = (v) => ({ ...files, core: { ...files.core, entries: { ...files.core.entries, 'lines.catchphraseEvery': { ...files.core.entries['lines.catchphraseEvery'], value: v } } } });
+  assert.throws(() => loadParamSet(withEvery(0)), /catchphraseEvery/);
+  assert.throws(() => loadParamSet(withEvery(1.5)), /catchphraseEvery/);
+  const game = makeGame({ areas: [stubPersonV2, lineActivity], params: withEvery(1) });
+  for (let i = 0; i < 4; i += 1) game.advance();
+  const lines = game.view('events').map((r) => r.line);
+  assert.ok(lines.length >= 3 && lines.every((x) => x === 'plain:cp'));
+});
+
+test('AT14（一部）: tick の間に呼んだ act は、次の tick が今の予定から境界を求め直して続き、操作の列からのやり直しと同じになる（D7）', () => {
+  const areas = [stubPerson, stubActivity, stubLife, stubDream];
+  const setup = stubSetup({ seed: 8 });
+  const game = makeGame({ setup, areas });
+  const session = createSession(game, { speed: 4 });
+  let acted = 0;
+  for (let i = 0; i < 2000000 && game.status !== 'EPILOGUE' && game.status !== 'RESULT'; i += 1) {
+    if (game.status === 'CHOICE') game.choose(game.state.pending.decisionId, game.state.pending.instance.options[0].id);
+    if (acted < 3 && game.status === 'RUNNING' && game.state.run.stepCount >= 40 * (acted + 1)) {
+      const g = session.generation;
+      game.act('dream.note', { text: `n${acted}` });
+      assert.equal(session.generation, g, 'act does not change the pause reasons');
+      acted += 1;
+    }
+    session.tick(50);
+  }
+  game.finishEpilogue();
+  assert.equal(acted, 3);
+  const again = replayOps({ setup, opLog: game.state.opLog, areas });
+  assert.equal(stateHash(again.state), stateHash(game.state));
+});
+
+test('AT12（一部）: 別年代の人生からもう一度別年代を作ると、つながりはその人生を元にし、人物の初期の値は最初と同じ（ERA D10）', () => {
+  const params = loadParamFiles();
+  const areas = [stubPersonV2, stubEra, stubActivity, stubLife];
+  const setup = quickStartWith({ params, seeds: seedsFromMaster(13), areas });
+  const first = startRun({ params, setup, areas, options: { strict: true } });
+  runToEnd(first);
+  const y2 = setup.person.startYear === 2018 ? 2023 : 2018;
+  const second = startRun({ params, setup: first.alternateEraSetup({ startYear: y2 }), areas, options: { strict: true } });
+  runToEnd(second);
+  const y3 = [2016, 2017, 2019].find((y) => y !== setup.person.startYear);
+  const third = second.alternateEraSetup({ startYear: y3 });
+  assert.deepEqual(third.link, { kind: 'alternate_era', baseRunId: second.state.run.runId, baseStartYear: y2 });
+  assert.equal(third.world.baseStartYear, y2);
+  assert.deepEqual(third.person.skillsInitial, setup.person.skillsInitial);
+  assert.equal(ageOn(third.person.birthDay, third.person.startDate), ageOn(setup.person.birthDay, setup.person.startDate), 'the same age at the start');
+});
+
+test('AT08（一部）: 1つの人生で名義を2度替え、最後の日のデビューでも週を作り、終わっていない名義は1つだけ（ERA D8）', () => {
+  const setup = stubSetup({ seed: 5 });
+  const start = setup.person.startDate;
+  const twice = [stubPersonV2, channelActivity, successorLife({ days: [start + 100, start + 400], prepDays: 30 })];
+  const g = makeGame({ setup, areas: twice });
+  runToEnd(g, answerWith({ 'life.reborn': 'reborn' }));
+  assert.deepEqual(g.state.personas.map((p) => [p.id, p.status, p.predecessorId]), [['pn1', 'ended', null], ['pn2', 'ended', 'pn1'], ['pn3', 'active', 'pn2']]);
+  assert.deepEqual(g.state.channels.map((c) => c.id), ['ch1', 'ch2', 'ch3']);
+  assert.ok(loadGame({ params: loadParamFiles(), text: g.save(), areas: twice }).ok);
+  const end = g.state.run.endDate;
+  const lastDay = [stubPersonV2, channelActivity, successorLife({ day: end - 41, prepDays: 40 })];
+  const h = makeGame({ setup, areas: lastDay });
+  runToEnd(h, answerWith({ 'life.reborn': 'reborn' }));
+  const ch2 = h.state.channels.find((c) => c.id === 'ch2');
+  assert.equal(ch2.openedDate, end - 1);
+  const w = h.state.weeks.filter((x) => x.channelId === 'ch2');
+  assert.equal(w.length, 1);
+  assert.equal(w[0].endDate, end);
+  assert.equal(w[0].newSubscribers, 1);
+  assert.ok(loadGame({ params: loadParamFiles(), text: h.save(), areas: lastDay }).ok);
+});
+
+test('core: 開始前の読取り setupView は同じ名前を2度登録できず、JSON でない結果を拒む', () => {
+  assert.throws(() => build('dream', (reg) => {
+    reg.setupView({ name: 'dream.c', build: () => ({}) });
+    reg.setupView({ name: 'dream.c', build: () => ({}) });
+  }), /already registered/);
+  const nan = areaOf('dream', (reg) => reg.setupView({ name: 'dream.bad', build: () => ({ x: Number.NaN }) }));
+  assert.throws(() => setupViewWith({ params: loadParamFiles(), name: 'dream.bad', areas: [stubPerson, nan] }), TypeError);
 });

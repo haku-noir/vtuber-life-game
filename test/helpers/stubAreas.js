@@ -267,7 +267,7 @@ export const stubEra = {
       options: ({ setup }) => [{ key: 'world.avatar.mode', group: 'look', value: setup.world.avatar.mode, candidates: [{ id: '2d' }, { id: '3d' }] }],
     });
     reg.world({
-      at: ({ state }, day, personaId) => ({
+      at: ({ setup }, day, personaId) => ({
         day,
         year: fromDay(day).y,
         period: 'stub',
@@ -276,7 +276,7 @@ export const stubEra = {
         spread: { reach: { video: 1, shorts: 1, music: 1, stream_video: 1, short_video: 1 }, model3dVideo: 1, rediscovery: 1, spill: 1, walkIn: 1, liveStart: 1 },
         persona: {
           id: personaId,
-          model: { mode: state.setup.world.avatar.mode, environment: null },
+          model: { mode: setup.world.avatar.mode, environment: null },
           agency: null,
           support: { costShare: 0, promotion: personaId === 'pn1' ? 1 : 2, promotionKinds: [], receiptShare: null },
         },
@@ -350,12 +350,13 @@ export const stubPersonV2 = {
 };
 
 // 仮の生活の選択: 決めた日に「別の名義で始め直す」を出す（後継の名義。ERA D8、D9）。
-export function successorLife({ day, prepDays = 40, origin = 'reincarnation' }) {
+// days を渡すと、その日ごとに出す（同じ人生で何度も名義を替える）。
+export function successorLife({ day, days, prepDays = 40, origin = 'reincarnation' }) {
   return {
     id: 'life',
     version: 'stub-succ',
     register(reg) {
-      reg.slice({ init: (ctx) => { ctx.schedule.choice('life.reborn', day); return {}; }, validate: () => [] });
+      reg.slice({ init: (ctx) => { for (const d of days ?? [day]) ctx.schedule.choice('life.reborn', d); return {}; }, validate: () => [] });
       reg.choice({
         id: 'life.reborn', version: 1, track: 'life', textKey: 'life.reborn',
         eligible: () => true,
