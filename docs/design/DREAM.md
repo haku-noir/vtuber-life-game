@@ -37,7 +37,7 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 
 | 項目 | 内容 |
 |---|---|
-| 決めたこと | 新しい領域 `dream`（夢と企画）を作り、`src/dream/`、`params/dream.json`、`test/dream/`、この文書を持たせる。組み込む順は person、activity、life、dream。夢（DreamInstance）、到達の記録（AchievementRecord）、演出の列、企画（ProjectRecord）、公演の記録（PerformanceRecord）、クレジット（MediaCreditRecord）、ゲームの記録、企画のお金の記入はこの領域が持つ。録音ASMR・音声作品は活動の新しい形式として活動が持つ（D13）。夢の領域は他の領域の `areas.<id>` を読まず、核の器（チャンネルの登録者、公開物の種類・状態・累計、名義の状態、能力）、記録（週の記録、出来事、台帳、選択待ち・回答の記録）、開始設定（`setup`）だけを読む。 |
+| 決めたこと | 新しい領域 `dream`（夢と企画）を作り、`src/dream/`、`params/dream.json`、`test/dream/`、この文書を持たせる。組み込む順は person、era（範囲A）、activity、life、dream（統括の照合の決定）。夢（DreamInstance）、到達の記録（AchievementRecord）、演出の列、企画（ProjectRecord）、公演の記録（PerformanceRecord）、クレジット（MediaCreditRecord）、ゲームの記録、企画のお金の記入はこの領域が持つ。録音ASMR・音声作品は活動の新しい形式として活動が持つ（D13）。夢の領域は他の領域の `areas.<id>` を読まず、核の器（チャンネルの登録者、公開物の種類・状態・累計、名義の状態、能力）、記録（週の記録、出来事、台帳、選択待ち・回答の記録）、開始設定（`setup`）だけを読む。 |
 | 理由 | 夢と企画は、活動（作品と人気）と生活（暮らし）の両方にまたがるが、どちらの計算も変えない（1.3、26.4、12.7）。別の領域にすれば、活動と生活の計算を夢のために書き換えずに済み、範囲A・Cと並行しても触るファイルが少ない。判定に要る値（登録者、公開物の再生）は核の器にあるので、活動の状態を読まずに判定できる。 |
 | 検討した他の案 | 夢を生活に、企画を活動に分けて入れる案: 到達の記録と夢の照合が二つの領域にまたがり、7.6の「同じ確定で保存」を領域の間で守ることになる。範囲A・Cの変更とも重なる。録音ASMRも夢の領域に入れる案: 再生・登録・コメント・売上の計算は活動にあり、二重に作ることになる。 |
 | 決めた人・日付 | Claude（vtl2-dream）、2026-11-24。仕様1.3、12.7、18.5、21.6、ARCHITECTURE D1〜D3に基づく。 |
@@ -116,7 +116,7 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 | ゲーム（D13） | `{ game: 'official_central' }` | `{ kind: 'game' }` |
 
 - 名義とチャンネルが替わる（範囲Aの転生）とき: チャンネルの夢は、対象のチャンネルが終わった（器のチャンネルの終了日が入った）境界で ON_HOLD にし、理由 `target_ended` を履歴に残す。夢の見直しの欄（D5）で「新しいチャンネルで目指す」を選んでいた夢（`followNext: true`）は、次に開いた同じ人のチャンネルへ付け替え、理由 `retargeted` を残す。前のチャンネルの登録者を足さない（15.6、AT60）。曲・公演・クレジット・ゲームの夢は人に付くので、名義が替わっても続ける。
-- `runSetup.dream` の形の検査は夢の領域の `slice.validate`（`state.setup` を読む）が行い、人物の検査は `null` 以外を拒まない形に直す（影響範囲の人物の変更、実装の work 5）。
+- `runSetup.dream` の形の検査は夢の領域の `slice.validate`（`state.setup` を読む）が行い、人物の検査は `null` 以外を拒まない形に直す（影響範囲の人物の変更、実装の work 4）。
 
 ### D5: 夢の入口は、開始の設定・転換期の選択の任意の欄・夢の画面・達成の後の「次の夢を考える」で、核に足す利用者の操作 `game.act` を通す
 
@@ -127,7 +127,7 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 | 検討した他の案 | 夢の見直しを選択の選択肢に混ぜる案: 選択肢の数が倍になり、選択の定義の持ち主（生活・範囲A）のファイルを変える。転換期の選択の後に夢の選択を別に出す案: 2.5が禁じる。夢の画面を開くたびに止める案: 2.5が止めるのを「次の夢を考える」だけにしている。開始時の欄を確認カードに置く案: 確認カードは約3秒で自動で閉じ（2.6）、止めた後は QS2 の画面へ移る。夢の欄は仕様の UI03（QS3）にある。開始時の候補を人物の調整値に写す案: 夢の定義が二つのファイルに分かれ、片方だけ直す誤りが起きる。 |
 | 決めた人・日付 | Claude（vtl2-dream）、2026-11-24。仕様2.5、2.6、5.1（UI03、UI10）、14.4、26.2、AT42に基づく。 |
 
-- `review.choiceIds` の初期値: 生活の `life.job.fulltime`（専業化）、`life.home.move`（上京）、`life.rest.return`（長期休止からの復帰）、`life.family.return`（育児休業からの復帰）、`life.end.consider`（活動の区切り。範囲Aの設計が転生の選択肢をここに足す見込み）。範囲Aが作る所属（加入・移籍・独立）の選択の id は、範囲Aの設計が決まったら統括を通して足す。
+- `review.choiceIds` の初期値: 生活の `life.job.fulltime`（専業化）、`life.home.move`（上京）、`life.rest.return`（長期休止からの復帰）、`life.family.return`（育児休業からの復帰）、`life.end.consider`（活動の区切り。範囲Aの設計が転生の選択肢をここに足す）、範囲Aの所属の選択 `era.agency.offer`（事務所からの誘い）、`era.audition`（オーディション）、`era.independence`（独立）、`era.agency.dissolve`（事務所の解散）。範囲Aの id は範囲Aの設計（ERA.md）が最終の名前を決め、違っていれば実装で合わせる。
 - 見直しで選べるもの: 変えない（既定）／保留する／未設定に戻す／新しい夢を決める（候補の一覧から）／（チャンネルの夢で、`life.end.consider` のとき）新しいチャンネルで目指す（`dream.follow`。転生を選ばなければ何も起きない）。
 - 夢の操作はどれも、選択待ちの間（CHOICE）にも、走っている間（RUNNING）にもできる。後日談と結果の後はできない。
 
@@ -240,7 +240,7 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 
 | 項目 | 内容 |
 |---|---|
-| 決めたこと | 公演の提案の `build` で、需要 `demand = 登録者 × live.demand.subsRate + 直近13週の平均同接（null は0）の平均 × liveRate + 公開した楽曲の累計再生の和 × musicRate` を求め、収容の最小が `demand × live.fit` 以下の会場の種類のうち最も大きいもの（確率0.6）か、その一つ下（0.4）を選ぶ。主催の形（自主 `self`・共同 `shared`・主催者 `organizer`）を会場の種類ごとの重みで、役割を `solo_headliner`（その時点で事務所に所属していれば `unit_lead` を重み0.3で。所属の情報は、範囲Aの設計が核に置く形から読み、読めない間は `unit_lead` を出さない）にする。日は提案から会場の種類ごとの準備の月数の後。開催の日に、名義が活動中で準備の進み具合が `live.minReadiness`（0.6）以上なら開き、来場者 = `min(収容, floor(その日の需要 × 一様[0.6, 1.1]))`。進み具合が足りなければ一度だけ延期し（2〜4か月後）、二度目は中止。休止中なら一度だけ延期、二度目は中止。承認のときに外の事情の延期（0.05）と中止（0.02）を引いて固定する。ホール以上の主催者の公演は、確率0.5で主催者の有料の外部配信があり、その視聴者数（来場者 × 一様[0.5, 2]）を公演の記録にだけ持つ。開催の7日後に、記録の動画（種類 `video`）を夢の領域が公開し、活動が取り込む。 |
+| 決めたこと | 公演の提案の `build` で、需要 `demand = 登録者 × live.demand.subsRate + 直近13週の平均同接（null は0）の平均 × liveRate + 公開した楽曲の累計再生の和 × musicRate` を求め、収容の最小が `demand × live.fit` 以下の会場の種類のうち最も大きいもの（確率0.6）か、その一つ下（0.4）を選ぶ。主催の形（自主 `self`・共同 `shared`・主催者 `organizer`）を会場の種類ごとの重みで、役割を `solo_headliner`（その時点で事務所に所属していれば `unit_lead` を重み0.3で。所属は範囲Aの世界の読取り `ctx.world.at(日, 名義id).persona.agency` から読む）にする。日は提案から会場の種類ごとの準備の月数の後。開催の日に、名義が活動中で準備の進み具合が `live.minReadiness`（0.6）以上なら開き、来場者 = `min(収容, floor(その日の需要 × 一様[0.6, 1.1]))`。進み具合が足りなければ一度だけ延期し（2〜4か月後）、二度目は中止。休止中なら一度だけ延期、二度目は中止。承認のときに外の事情の延期（0.05）と中止（0.02）を引いて固定する。ホール以上の主催者の公演は、確率0.5で主催者の有料の外部配信があり、その視聴者数（来場者 × 一様[0.5, 2]）を公演の記録にだけ持つ。開催の7日後に、記録の動画（種類 `video`）を夢の領域が公開し、活動が取り込む。 |
 | 理由 | 28.3の「需要は常連、音楽作品の支持、知名度から推定し、登録者数だけで客席が埋まる計算にしない」、27.2、6.7、11.5、AT44〜AT47。需要を核の器と週の記録だけで求めれば、活動の常連の状態を読まない。主催者の配信を名義の配信にしないので、liveMode と週の同接は変わらない（AT47）。反応を記録の動画の再生と登録で起こせば、「夢達成」の表示から人気を二重に足さない（6.7）。 |
 | 検討した他の案 | 公演の開催で登録者を直接足す案: 6.7、26.5の二重加算になる。登録者だけで来場者を決める案: 28.3が禁じる。会場の種類を登録者の段階で順に解放する案: 11.5、AT46に反する。 |
 | 決めた人・日付 | Claude（vtl2-dream）、2026-11-24。仕様6.7、9.6、11.5、27.2、28.3、AT44〜AT47に基づく。値はD17の仮置き。 |
@@ -411,11 +411,11 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 
 ## 全体構成（ARCHITECTURE）の変更
 
-範囲Bの最初の実装のworkで、[ARCHITECTURE.md](ARCHITECTURE.md) と核のファイルを次のとおりに変える。範囲A・Cの設計が同じ節に触れるときは、統括が順を決める。
+範囲A・B・Cの核と全体構成の変更は、3つの設計の採用の後に、共有の核の作業「v0.2.0の核の変更」（範囲Aのセッションが行う。ARCHITECTURE.md の編集と `saveFormat` の上げは1回）でまとめて実装する（統括の照合の決定）。この節は、その作業に範囲Bが求めることの一覧で、[ARCHITECTURE.md](ARCHITECTURE.md) と核のファイルを次のとおりに変える。
 
-1. 領域の一覧（D1）: `src/dream/`（持ち主: 夢と企画）、`params/dream.json`、`test/dream/`、`docs/design/DREAM.md` を表に足す。組み込む順は person、activity、life、dream（`src/areas.js`、`AREA_IDS`）。調整値のファイルの一覧 `PARAM_FILES` に `dream` を足す。
-2. 利用者の操作（D2、D9、D10）: 差込口 `operation({ id, states, check, apply })` を足す。`id` は `<領域>.` で始める。`states` は `RUNNING`、`CHOICE` から選ぶ。窓口に `game.act(id, args)` を足す。`args` は JSON の値（大きさの上限 `limits.textLength` の10倍）。今の計算の状態が `states` にない・定義がない・`check(ctx, args)` が拒否の符号を返すときは、状態を変える前に `RefusedError`（`NOT_ALLOWED`、`NO_SUCH_OPERATION`、または `check` の符号）を投げる。通れば `apply(ctx, args)` を `run.date` の窓（その日だけ。`ctx.end` は使えない）で呼び、操作の列に `{ op: 'act', id, args, date, step }` を残し、全部の検査をして `{ status, saveHint: true }` を返す。`apply` の中の例外は、ほかの処理と同じくゲームを止める（D5）。保存の検査は `act` の操作の形を受け付ける。試験の補助 `replayOps` は、同じ `step` の `act` を、その step の進行・回答の前に呼ぶ。保存の形が変わるので `SAVE_FORMAT` を2にする。
-3. 番号の帯（D2）: 期間の進行 `period` を 生活 10〜14・30〜39、夢 15〜19、活動 20〜29 にする（生活は今 10 だけを使う）。結果の反映 `afterPeriod` に 夢 30〜39、月初の計画 `monthOpen` に 夢 50〜59、月末 `monthClose` に 夢 30〜39、結果の振り返り `summary` に 夢 60〜69 を足す。使っていない段階の名前 `achievements`（段階8）を外し、到達の判定は結果の反映の夢の帯で行う（D5の手順の7から段階8を消す）。
+1. 領域の一覧（D1）: `src/dream/`（持ち主: 夢と企画）、`params/dream.json`、`test/dream/`、`docs/design/DREAM.md` を表に足す。組み込む順は person、era、activity、life、dream（`src/areas.js`、`AREA_IDS`。eraは範囲A）。調整値のファイルの一覧 `PARAM_FILES` に `dream` を足す。
+2. 利用者の操作（D2、D9、D10）: 差込口 `operation({ id, states, check, apply })` を足す。`id` は `<領域>.` で始める。`states` は `RUNNING`、`CHOICE` から選ぶ。窓口に `game.act(id, args)` を足す。`args` は JSON の値（大きさの上限 `limits.textLength` の10倍）。今の計算の状態が `states` にない・定義がない・`check(ctx, args)` が拒否の符号を返すときは、状態を変える前に `RefusedError`（`NOT_ALLOWED`、`NO_SUCH_OPERATION`、または `check` の符号）を投げる。通れば `apply(ctx, args)` を `run.date` の窓（その日だけ。`ctx.end` は使えない）で呼び、操作の列に `{ op: 'act', id, args, date, step }` を残し、全部の検査をして `{ status, saveHint: true }` を返す。`apply` の中の例外は、ほかの処理と同じくゲームを止める（D5）。保存の検査は `act` の操作の形を受け付ける。試験の補助 `replayOps` は、同じ `step` の `act` を、その step の進行・回答の前に呼ぶ。保存の形が変わるので `SAVE_FORMAT` を上げる（共有の核の作業で1回だけ）。
+3. 番号の帯（D2）: 期間の進行 `period` を 範囲Aの era 1〜9、生活 10〜14・30〜39、夢 15〜19、活動 20〜29 にする（生活は今 10 だけを使う）。結果の反映 `afterPeriod` に 夢 30〜39、月初の計画 `monthOpen` に 夢 50〜59、月末 `monthClose` に 夢 30〜39、結果の振り返り `summary` に 夢 60〜69 を足す。使っていない段階の名前 `achievements`（段階8）を外し、到達の判定は結果の反映の夢の帯で行う（D5の手順の7から段階8を消す）。
 4. 期間の受け渡し欄（D2）: `projectDemand`（夢が period 15〜19 で書く。`{ hours, items: [{ projectId, hours, weights }] }`。活動が読む）を足し、`activityHours` に `project`（活動が企画に回した時間）を足す。核は期間ごとに `projectDemand: null` で欄を用意する。
 5. 他の領域が作った公開物（D3）: 公開物は、作った領域にかかわらず、そのチャンネルの活動が再生と登録を計算する（活動の取り込み）。作った領域は `data.source` に自分の id を入れる。
 6. ATの割り当て（D12）: D18の表を足し、範囲外の一覧から AT41〜AT60、AT62〜AT70 を外す（AT61、AT71 は範囲外のまま）。
@@ -426,7 +426,7 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 
 新しく作るもの（夢の領域の持ち物）: `src/dream/`、`params/dream.json`、`test/dream/`、この文書。
 
-変える既存のファイル（範囲A・Cも触れるもの。統括が作業の順を決める）:
+変える既存のファイル（範囲A・Cも触れるもの）。核の行は共有の核の作業「v0.2.0の核の変更」が変え、ほかの行は範囲Bの作業が、統括の決めた順（範囲Aの作業の後、人物と画面は範囲Cの作業の後）で変える:
 
 | 持ち主 | ファイル | 変えること |
 |---|---|---|
@@ -436,7 +436,7 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 | 核 | `src/core/setup.js`、`src/api.js` | `setupView` |
 | 核 | `src/core/save.js` | 操作の列の `act` の形の検査 |
 | 核 | `src/core/params.js` | `PARAM_FILES` に dream |
-| 核 | `src/core/version.js` | `SAVE_FORMAT` を2に |
+| 核 | `src/core/version.js` | 保存の形の版を上げる（共有の核の作業で1回） |
 | 核 | `src/areas.js` | dream を組み込む |
 | 核 | `test/helpers/game.js`、`test/helpers/stubAreas.js` | `replayOps` の `act`、仮の領域の `projectDemand` |
 | 核 | `test/core/registry.test.js`、`test/core/views.test.js`、`test/core/save.test.js`、`test/core/engine.test.js` | 領域と調整値の一覧、帯、`act` の試験 |
@@ -448,7 +448,7 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 | 生活 | なし | 生活の選択の定義は変えない（見直しの対象は夢の調整値で挙げる） |
 
 - 保存: 領域が増え、操作の列の形が変わるので、v0.1.0 の保存は読み込まない（ARCHITECTURE D10、`other_version`）。移行は作らない。
-- 範囲A（年代比較と所属）は、開始設定の `runSetup.dream` を写すだけで初期の夢を引き継げる（D4）。所属の選択の id を `review.choiceIds` に足す。公演の `unit_lead` は、範囲Aが核に置く所属の情報を読む（D11）。
+- 範囲A（年代比較と所属）は、開始設定の `runSetup.dream` を写すだけで初期の夢を引き継げる（D4）。所属の選択の id（`era.agency.offer`、`era.audition`、`era.independence`、`era.agency.dissolve`）を `review.choiceIds` に入れ、範囲Aが最終の名前を決める。公演の `unit_lead` は範囲Aの世界の読取りで所属を読む（D11）。夢の領域の提供名（会場・作品・主催の仮の名前）は、範囲Aが作る名称の台帳（`names/ledger.json`）に、範囲Aの era の作業の後に足す。
 - 範囲C（キャラ設定）の開始前の設定の画面（QS2・QS3）と `choices.fixed` に、夢の欄と `v.dream` を足す。範囲Cの設計は、夢の項目の候補と検査を夢の実装が人物のファイルに足すとしているので、人物と画面の夢の欄の変更は範囲Cの該当の作業（人物の設定の項目、開始前の画面）の後にする。
 - 運用のEXE、設定、platformの保存先、他のプロジェクトには触れない。`docs/spec/` は変えない。
 - モデルへの影響: なし（ゲームのrepoの設計で、GR・WC・agent-invokerの状態と遷移を変えない）。
@@ -465,35 +465,37 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 
 ## 実装と確認
 
-設計の採用後に起票する実装work（このセッションで順に行う。1つのworkは1つのまとまった変更。範囲A・Cの作業と同じファイルに触れるものは、統括が順を決める）:
+核と全体構成の変更（「全体構成（ARCHITECTURE）の変更」の1〜8）は、範囲Bの作業ではなく、共有の核の作業「v0.2.0の核の変更」（範囲Aのセッションが、3つの設計の採用の後に行う）で実装する。範囲Bの作業は、すべてその作業の後に始める。
+
+設計の採用後に起票する範囲Bの実装work（このセッションで順に行う。1つのworkは1つの持ち主のファイルのまとまった変更）:
 
 | 順 | work（題名の案） | 中身 | 先に要るもの | 試験（AT） |
 |---|---|---|---|---|
-| 1 | 核に夢の領域と利用者の操作の差込口を足す | 全体構成の変更の1〜5、7、8（空の `src/dream/index.js` と `params/dream.json`）、`replayOps`、ARCHITECTURE.md | この設計の採用 | 核の試験（`act` の拒否・記録・やり直し・保存と読込み、`setupView`、帯、受け渡し欄）、AT14（`act` を含む操作の列） |
-| 2 | 夢と到達の記録を作る | D2〜D7、D14、D15の読取り（`dream.card`、`catalog`、`overview`、`presentations`、`review`、`marks`、開始前の `dream.candidates`）、D16の「夢と到達」、D17の夢と到達の調整値 | 1 | AT41、AT42（計算）、AT43、AT49〜AT53、AT55〜AT58、AT59（一部。試験用の仮の人物で `runSetup.dream` を入れる）、AT60（一部） |
-| 3 | 活動に録音の音声作品と公開物の取り込みを足す | D13、`projectDemand` の時間の受け取り、節目の値、ACTIVITY.md | 1 | AT62〜AT65、取り込みの試験、AT47（一部） |
-| 4 | 企画と公演・メディアの記録を作る | D8〜D12、D15の `dream.projects`、D16の「企画と公演」、D17の企画の調整値 | 2、3 | AT44〜AT48、AT54、AT67、AT68、AT69（一部）、受入条件2行目の試験（5種類の承認・公開・中止） |
-| 5 | 人物の開始設定に夢を足す | `runSetup.dream` の受付けと `v.dream` の固定した項目（範囲Cの `choices.fixed`）、確認カードの夢の行、PERSON.md | 2、範囲Cの人物の設定の項目の作業 | AT59（一部: 実際の人物で初期の夢から始める）、人物の試験 |
-| 6 | 画面に夢と企画を出す | D15の画面の変更、開始前の設定の画面の夢の欄、UI.md | 2、4、5（3の作品カードの値）、範囲Cの開始前の画面の作業 | AT42（一部）、AT51（一部）、画面の試験とブラウザでの確認 |
-| 7 | 夢と新しい活動を含めて人生を通す | 通しの試験と一括の測定、README | 1〜6 | AT66、AT70、受入条件3行目（形式の見直しで `audio` に移った人生が配信なしで結果まで） |
+| 1 | 夢と到達の記録を作る | D2〜D7、D14、D15の読取り（`dream.card`、`catalog`、`overview`、`presentations`、`review`、`marks`、開始前の `dream.candidates`）、D16の「夢と到達」、D17の夢と到達の調整値。新しいファイルだけ（`src/dream/`、`params/dream.json`、`test/dream/`） | 共有の核の作業 | AT41、AT42（計算）、AT43、AT49〜AT53、AT55〜AT58、AT59（一部。試験用の仮の人物で `runSetup.dream` を入れる）、AT60（一部） |
+| 2 | 活動に録音の音声作品と公開物の取り込みを足す | D13、`projectDemand` の時間の受け取り、節目の値、ACTIVITY.md | 共有の核の作業、範囲Aの活動の作業 | AT62〜AT65、取り込みの試験、AT47（一部） |
+| 3 | 企画と公演・メディアの記録を作る | D8〜D12、D15の `dream.projects`、D16の「企画と公演」、D17の企画の調整値。夢の領域のファイルだけ | 1、2、範囲Aの era の作業（所属の読取りと名称の台帳） | AT44〜AT48、AT54、AT67、AT68、AT69（一部）、受入条件2行目の試験（5種類の承認・公開・中止） |
+| 4 | 人物の開始設定に夢を足す | `runSetup.dream` の受付けと `v.dream` の固定した項目（範囲Cの `choices.fixed`）、確認カードの夢の行、PERSON.md | 1、範囲Aの人物の作業、範囲Cの人物の作業 | AT59（一部: 実際の人物で初期の夢から始める）、人物の試験 |
+| 5 | 画面に夢と企画を出す | D15の画面の変更、範囲Cの開始前の設定の画面の夢の欄、UI.md | 1〜4、範囲Aの画面の作業、範囲Cの画面の作業 | AT42（一部）、AT51（一部）、画面の試験とブラウザでの確認 |
+| 6 | 夢と新しい活動を含めて人生を通す | 通しの試験と一括の測定、README の「まだ無いもの」 | 1〜5（各設計の通しの作業は最後） | AT66、AT70、受入条件3行目（形式の見直しで `audio` に移った人生が配信なしで結果まで） |
 
-- 確認の方法: 各workの作業場所の直下で `node --test` がすべて通る。skipがあれば数と理由を報告に書く。work 4 と 7 は一括の測定（`VTL_BATCH=1`）の重大選択の数と企画の起きた数を報告に書く。
-- 設計の文書の確認（このwork）: 文書を通して読み、goalの受入条件の各行が満たされる場所を確かめた。1行目（夢の5つの扱いと12候補の判定）は D3〜D7 と work 2・4、2行目（企画の承認・公開・中止）は D8〜D12 と work 4、3行目（ASMR・音声作品が無配信で一周）は D13 と work 3・7。
+- 同じ既存のファイルに触れる作業の順（統括の照合の決定）: 活動は範囲A → 範囲Bの work 2。人物は範囲A → 範囲C → 範囲Bの work 4。画面は範囲A → 範囲C → 範囲Bの work 5。新しいファイルだけの work 1 は、ほかの範囲の作業と並んで進めてよい。
+- 確認の方法: 各workの作業場所の直下で `node --test` がすべて通る。skipがあれば数と理由を報告に書く。work 3 と 6 は一括の測定（`VTL_BATCH=1`）の重大選択の数と企画の起きた数を報告に書く。
+- 設計の文書の確認（このwork）: 文書を通して読み、goalの受入条件の各行が満たされる場所を確かめた。1行目（夢の5つの扱いと12候補の判定）は D3〜D7 と work 1・3、2行目（企画の承認・公開・中止）は D8〜D12 と work 3、3行目（ASMR・音声作品が無配信で一周）は D13 と work 2・6。
 
 ## 実装への引き継ぎ
 
-- 変更するファイルと関数（このrepo）:
-  - work 1: `src/core/registry.js`（`AREA_IDS`、`ORDER_BANDS`、`forArea().operation`、`forArea().setupView`、`PHASES` から `achievements` を外す）、`src/core/engine.js`（`game.act`、`period` の欄 `projectDemand`）、`src/core/facade.js`（`act`）、`src/core/save.js`（操作の列の検査）、`src/core/setup.js` と `src/api.js`（`setupView`）、`src/core/params.js`（`PARAM_FILES`）、`src/core/version.js`（`SAVE_FORMAT = 2`）、`src/areas.js`、新規 `src/dream/index.js`（`{ id: 'dream', version: '1', register }` の空の領域）、新規 `params/dream.json`（空の entries）、`test/helpers/game.js`（`replayOps`）、`test/helpers/stubAreas.js`、`test/core/*.test.js`、`docs/design/ARCHITECTURE.md`。
-  - work 2: `src/dream/index.js`（slice、operation 6件、processor afterPeriod 30、view、setupView、summary 60、text）、新規 `src/dream/state.js`（`initSlice`、`validateSlice`、`runSetup.dream` の検査）、`src/dream/defs.js`（定義と役割、条件の照合）、`src/dream/dreams.js`（操作の check・apply、対象の解決、チャンネルの終わり）、`src/dream/achievements.js`（`checkAchievements`、一意の鍵、照合、演出、回想）、`src/dream/views.js`、`src/dream/summary.js`、`src/dream/text.js`、`params/dream.json`、`test/dream/*.test.js`。
-  - work 3: `src/activity/formats.js`（`audio` と3つの種類、`music_original`、Shortsと同じ年の条件は付けない）、`src/activity/production.js`（`voice_product` の公開で `voice_trial`、`adoptReleases`）、`src/activity/audience.js`（`voice_product` を再生の計算から外す）、新規 `src/activity/sales.js`（販売本数の閉じた式、月末の記入）、`src/activity/period.js`（`projectDemand` の時間、`activityHours.project`）、`src/activity/growth.js`（企画の時間の経験）、`src/activity/streams.js`（形式ごとの参加率）、`src/activity/money.js`、`src/activity/state.js`、`src/activity/steps.js`、`src/activity/choices.js`（形式の見直しの行き先）、`src/activity/comments.js`、`src/activity/views.js`（販売本数・試聴の再生）、`src/activity/summary.js`、`src/activity/text.js`、`src/activity/index.js`、`params/activity.json`、`test/activity/*`、`docs/design/ACTIVITY.md`。
-  - work 4: `src/dream/offers.js`（月初の抽選、待ちの列、夢による順）、`src/dream/projects.js`（状態の表、時間の求めと配り、延期・中止、お金）、`src/dream/live.js`、`src/dream/media.js`（主題歌、声の仕事、ゲーム、オリジナル曲）、`src/dream/choices.js`（`dream.live.offer` ほか4件の eligible・build・apply）、`src/dream/index.js`（planner 50、processor period 15・afterPeriod 30・monthClose 30、choice 5件、summary 61）、`src/dream/views.js`（`dream.projects`）、`src/dream/achievements.js`（公演・クレジット・ゲームの検査）、`params/dream.json`、`test/dream/*`。
-  - work 5: `src/person/validate.js`（`runSetup.dream` の null 以外を受け付ける）、`src/person/items.js` と範囲Cの設定の項目の関数（`v.dream` の固定）、`src/person/text.js`、`src/person/describe.js`、`test/person/*`、`docs/design/PERSON.md`。
-  - work 6: `ui/app/controller.js`、`ui/app/labels.js`、`ui/app/graph-model.js`、`ui/dom/dream.js`（新規）、`ui/dom/observe.js`、`ui/dom/works.js`、`ui/dom/graph.js`、`ui/dom/ending.js`、範囲Cの開始前の設定の画面のファイル、`ui/style.css`、`params/ui.json`、`test/ui/*`、`docs/design/UI.md`。
-  - work 7: `test/integration/support.js`（夢を決める方針、形式の見直しで `audio` を選ぶ方針と、その選択が早く来る seed の探し方）、`test/integration/lives.test.js`、`test/integration/batch.js`、`README.md`。
+- 共有の核の作業「v0.2.0の核の変更」に求めること: 「全体構成（ARCHITECTURE）の変更」の1〜8。ファイルは影響範囲の表の核の行（`src/core/registry.js`、`engine.js`、`facade.js`、`save.js`、`setup.js`、`params.js`、`version.js`、`src/api.js`、`src/areas.js`、`test/helpers/game.js`、`test/helpers/stubAreas.js`、`test/core/*`、`docs/design/ARCHITECTURE.md`）と、空の夢の領域（`src/dream/index.js` の `{ id: 'dream', version: '1', register }`、空の entries の `params/dream.json`）。試験: `act` の拒否・記録・`replayOps` でのやり直し・保存と読込み、`setupView`、帯、受け渡し欄 `projectDemand`、AT14（`act` を含む操作の列）。
+- 変更するファイルと関数（このrepo。範囲Bの作業）:
+  - work 1: `src/dream/index.js`（slice、operation 6件、processor afterPeriod 30、view、setupView、summary 60、text）、新規 `src/dream/state.js`（`initSlice`、`validateSlice`、`runSetup.dream` の検査）、`src/dream/defs.js`（定義と役割、条件の照合）、`src/dream/dreams.js`（操作の check・apply、対象の解決、チャンネルの終わり）、`src/dream/achievements.js`（`checkAchievements`、一意の鍵、照合、演出、回想）、`src/dream/views.js`、`src/dream/summary.js`、`src/dream/text.js`、`params/dream.json`、`test/dream/*.test.js`。
+  - work 2: `src/activity/formats.js`（`audio` と3つの種類、`music_original`）、`src/activity/production.js`（`voice_product` の公開で `voice_trial`、`adoptReleases`）、`src/activity/audience.js`（`voice_product` を再生の計算から外す）、新規 `src/activity/sales.js`（販売本数の閉じた式、月末の記入）、`src/activity/period.js`（`projectDemand` の時間、`activityHours.project`）、`src/activity/growth.js`（企画の時間の経験）、`src/activity/streams.js`（形式ごとの参加率）、`src/activity/money.js`、`src/activity/state.js`、`src/activity/steps.js`、`src/activity/choices.js`（形式の見直しの行き先）、`src/activity/comments.js`、`src/activity/views.js`（販売本数・試聴の再生）、`src/activity/summary.js`、`src/activity/text.js`、`src/activity/index.js`、`params/activity.json`、`test/activity/*`、`docs/design/ACTIVITY.md`。
+  - work 3: `src/dream/offers.js`（月初の抽選、待ちの列、夢による順）、`src/dream/projects.js`（状態の表、時間の求めと配り、日の決まった節目、延期・中止、お金）、`src/dream/live.js`、`src/dream/media.js`（主題歌、声の仕事、ゲーム、オリジナル曲）、`src/dream/choices.js`（`dream.live.offer` ほか4件の eligible・build・apply）、`src/dream/index.js`（planner 50、processor period 15・afterPeriod 30・monthClose 30、choice 5件、summary 61）、`src/dream/views.js`（`dream.projects`）、`src/dream/achievements.js`（公演・クレジット・ゲームの検査）、`params/dream.json`、`test/dream/*`、名称の台帳への仮の名前の追加（範囲Aの決めた形）。
+  - work 4: `src/person/validate.js`（`runSetup.dream` の null 以外を受け付ける）、`src/person/items.js` と範囲Cの設定の項目の関数（`v.dream` の固定）、`src/person/text.js`、`src/person/describe.js`、`test/person/*`、`docs/design/PERSON.md`。
+  - work 5: `ui/app/controller.js`、`ui/app/labels.js`、`ui/app/graph-model.js`、`ui/dom/dream.js`（新規）、`ui/dom/observe.js`、`ui/dom/works.js`、`ui/dom/graph.js`、`ui/dom/ending.js`、範囲Cの開始前の設定の画面のファイル（夢の欄）、`ui/style.css`、`params/ui.json`、`test/ui/*`、`docs/design/UI.md`。
+  - work 6: `test/integration/support.js`（夢を決める方針、形式の見直しで `audio` を選ぶ方針と、その選択が早く来る seed の探し方）、`test/integration/lives.test.js`、`test/integration/batch.js`、`README.md`。
   - 指数・対数は核の `src/core/detmath.js`、乱数は `ctx.rng`、日付は `src/core/calendar.js` を使う（ARCHITECTURE D8）。
-- 確認のコマンド: WCの作業場所の直下で `node --test`。全件が通り、失敗0件で通ったと判断する。work 4 と 7 はあわせて `VTL_BATCH=1 node --test --test-reporter=spec test/integration/batch.js` を実行し、重大選択の数・企画の数・時間の分布を報告に写す。
+- 確認のコマンド: WCの作業場所の直下で `node --test`。全件が通り、失敗0件で通ったと判断する。work 3 と 6 はあわせて `VTL_BATCH=1 node --test --test-reporter=spec test/integration/batch.js` を実行し、重大選択の数・企画の数・時間の分布を報告に写す。
 - 受入条件の確認方法:
-  - 夢を決めない・決める・変える・保留する・達成するを扱い、12候補の達成を判定する: work 2 の AT41、AT43、AT49〜AT53、AT55〜AT57 と操作の試験、work 4 の AT44〜AT46、AT48、AT54。
-  - 企画が承認・公開・中止まで1系列以上つながる: work 4 の受入条件の試験（5種類それぞれで、承認→準備→告知→開催・公開、延期→再開、中止を固定の値で確かめる）と AT68。
-  - ASMR・音声作品の活動が生配信なしで一周動く: work 3 の AT62（形式 `audio`、liveMode off の開始設定で結果まで）、work 7 の通しの試験（形式の見直しで `audio` に移った人生）。
-- 実装で触らないもの: `docs/spec/`、生活のファイル、範囲A・Cの持つ新しいファイル（範囲Cの開始前の設定の画面に夢の欄を足すことだけを除く）、mainの置き場所とリリースの専用worktree、運用のEXE・設定・platformの保存先。
+  - 夢を決めない・決める・変える・保留する・達成するを扱い、12候補の達成を判定する: work 1 の AT41、AT43、AT49〜AT53、AT55〜AT57 と操作の試験、work 3 の AT44〜AT46、AT48、AT54。
+  - 企画が承認・公開・中止まで1系列以上つながる: work 3 の受入条件の試験（5種類それぞれで、承認→準備→告知→開催・公開、延期→再開、中止を固定の値で確かめる）と AT68。
+  - ASMR・音声作品の活動が生配信なしで一周動く: work 2 の AT62（試験用の仮の人物で、形式 `audio`、liveMode off の開始設定から結果まで）、work 6 の通しの試験（形式の見直しで `audio` に移った人生）。
+- 実装で触らないもの: `docs/spec/`、生活のファイル、核のファイル（共有の核の作業が変える）、範囲A・Cの持つ新しいファイル（範囲Cの開始前の設定の画面に夢の欄を足すことと、範囲Aの名称の台帳に仮の名前を足すことだけを除く）、mainの置き場所とリリースの専用worktree、運用のEXE・設定・platformの保存先。
