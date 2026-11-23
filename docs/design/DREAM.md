@@ -128,7 +128,7 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 | 決めた人・日付 | Claude（vtl2-dream）、2026-11-24。仕様2.5、2.6、5.1（UI03、UI10）、14.4、26.2、AT42に基づく。 |
 
 - `review.choiceIds` の初期値: 生活の `life.job.fulltime`（専業化）、`life.home.move`（上京）、`life.rest.return`（長期休止からの復帰）、`life.family.return`（育児休業からの復帰）、`life.end.consider`（活動の区切り。範囲Aの設計が転生の選択肢をここに足す）、範囲Aの所属の選択 `era.agency.offer`（事務所からの誘い）、`era.audition`（オーディション）、`era.independence`（独立）、`era.agency.dissolve`（事務所の解散）。範囲Aの id は範囲Aの設計（ERA.md）が最終の名前を決め、違っていれば実装で合わせる。
-- 見直しで選べるもの: 変えない（既定）／保留する／未設定に戻す／新しい夢を決める（候補の一覧から）／（チャンネルの夢で、`life.end.consider` のとき）新しいチャンネルで目指す（`dream.follow`。転生を選ばなければ何も起きない）。
+- 見直しで選べるもの: 変えない（既定）／保留する／未設定に戻す／新しい夢を決める（候補の一覧から）／（チャンネルの夢で、名義が替わり得る選択 `review.followChoiceIds` = `life.end.consider`、`era.audition`、`era.independence`、`era.agency.dissolve` のとき）新しいチャンネルで目指す（`dream.follow`。名義が替わらなければ何も起きない）。
 - 夢の操作はどれも、選択待ちの間（CHOICE）にも、走っている間（RUNNING）にもできる。後日談と結果の後はできない。
 
 ### D6: 到達の記録は夢と別に、確定した器の値と夢の領域の記録だけから、結果の反映の段階の最後で一度だけ作る
@@ -306,13 +306,13 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 | 欄 | 中身 |
 |---|---|
 | `currentId` | 今の夢の id か null |
-| `dreams` | 夢（DreamInstance）: id、定義の id と版、`origin`（initial・set）、決めた日、状態、役割、対象、`followNext`、公開の範囲と宣言の日、届いた日、到達の id、`alreadyReached`、履歴（日、前、後、理由） |
+| `dreams` | 夢（DreamInstance）: id、定義の id と版、`origin`（initial・set）、決めた日、状態、役割、対象、`followNext`、公開の範囲と宣言の日、届いた日、保留・区切った後に条件に届いた日（`laterReachedDay`）、到達の id、`alreadyReached`、履歴（日、前、後、理由） |
 | `achievements` | 到達の記録（D6） |
-| `presentations` | 演出の項目: id、日、夢の id、到達の id、回想の出来事の id |
-| `projects` | 企画（D8）: id、種類、状態、前の状態、履歴、提案の日と選択の id、固定した条件、承認の内容（予算、週の時間、役割、会場、日）、確保のキー、払った額、必要な時間と済んだ時間、予定の日、延期の回数、固定した外の事情、結果の参照、提案の時の夢の id |
+| `presentations` | 演出の項目: id、日、夢の id、夢に届いた到達の id、同じ検査で届いたほかの到達の id（`alsoIds`）、回想の出来事の id |
+| `projects` | 企画（D8。企画の作業で足す）: id、種類、状態、前の状態、履歴、提案の日と選択の id、固定した条件、承認の内容（予算、週の時間、役割、会場、日）、確保のキー、払った額、必要な時間と済んだ時間、予定の日、延期の回数、固定した外の事情、結果の参照、提案の時の夢の id |
 | `performances`、`credits`、`games` | D11、D12 の記録 |
-| `offers` | 待ちの列（種類、当たった月）、種類ごとの最後の提案の日、ファンゲームの印 |
-| `checked` | 到達の検査を済ませた記録の位置（公演・クレジット・ゲーム） |
+| `offers` | 待ちの列（種類、当たった月）、種類ごとの最後の提案の日、ファンゲームの印（企画の作業で足す） |
+| `songIds`、`scan` | 種類が `music_original` の公開物の id の一覧と、到達の検査を済ませた位置（公開物・公演・クレジット・ゲーム。新しいものだけを見る） |
 | `nextIds` | 領域の中の id の連番 |
 
 上限（`limits.*`）: 夢200、到達200、演出200、企画300、公演300、クレジット100、ゲーム20。夢の上限に達したら、夢の操作は拒否（`LIMIT`）を返す。
@@ -385,9 +385,10 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 | `voice` | `kindWeights` { anime 0.5, drama 0.3, game 0.2 }、`hours` 20、`months` 3、`feeYen` [20000, 80000]、`weights` トーク0.7・掛け合い0.3 | DREAM D12（EV45、EV46） | true |
 | `game` | `devMonths` [12, 24]、`announceMonths` 4、`weeklyHours` 2、`recordHours` 10、`licenseFeeYen` [200000, 1000000]、`royaltyShare` 0.05、`priceYen` 2000、`salesPerSubscriber` 0.01、`salesDecayMonths` 4、`salesVariation` [0.3, 2]、`royaltyMonths` 12、`risk` { delay 0.25, delayMonths [3, 9], cancel 0.1 }、`weights` 企画0.5・トーク0.3・掛け合い0.2 | DREAM D12（EV47、EV48） | true |
 | `card.reachedShowWeeks` | 26 | DREAM D7 | true |
-| `review.choiceIds` | D5 | DREAM D5（14.4） | false |
+| `review.choiceIds`、`review.followChoiceIds` | D5 | DREAM D5（14.4、15.6） | false |
+| `presentation.recallMax` | 3 | 26.5、DREAM D7 | false |
 | `names` | 会場 `VN`、アニメ `AN`、ゲーム `GM`、声の仕事 `VW`、主催 `OR`（2桁の番号） | 24章、DREAM D2 | false |
-| `limits.*` | D14 | DREAM D14 | false |
+| `limits` | D14（1つの表の値） | DREAM D14 | false |
 
 - 一周の重大選択への影響: 利用者の決定（「まれに」）のとおり、企画の提案の重大選択は一周で平均1回未満を目標にする。上の確率の見込みは平均0.9回前後（条件を満たす月の数で変わる）。核の通しの一括の測定（AT70）で、夢の有無・配信の有無・主な形式ごとに測って報告し、平均1回以上なら確率を下げる。
 
