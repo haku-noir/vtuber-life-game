@@ -44,7 +44,7 @@ v0.1.0 の決定のうち、この設計で変えるもの（理由は各決定�
 
 | 項目 | 内容 |
 |---|---|
-| 決めたこと | 新しい領域 `era`（`src/era/`、`params/era.json`、`test/era/`、この文書）を足す。年代の領域は、(1) 開始設定の「世界」の部分 `setup.world`（年代の区分、事務所の年表、初期の所属、モデルの方式、別年代の置換）を、人物の開始設定の後に作る（差込口 `worldSetup`）、(2) 進行中の世界の値（その日の年代の値、機能の解禁、今の名義の所属と契約とモデル）を、核の読取り口 `ctx.world.at(日, 名義id)` を通して全領域に渡す（差込口 `world`）、(3) 所属の出来事と重大選択、3Dの出来事、結果の振り返りの節、読取りを登録する。領域の一覧は person、era、activity、life の順にする（開始の `slice.init` で活動のデビューの前に所属とモデルが決まっているため）。 |
+| 決めたこと | 新しい領域 `era`（`src/era/`、`params/era.json`、`test/era/`、この文書）を足す。年代の領域は、(1) 開始設定の「世界」の部分 `setup.world`（年代の区分、事務所の年表、初期の所属、モデルの方式、別年代の置換）を、人物の開始設定の後に作る（差込口 `worldSetup`）、(2) 進行中の世界の値（その日の年代の値、機能の解禁、今の名義の所属と契約とモデル）を、核の読取り口 `ctx.world.at(日, 名義id)` を通して全領域に渡す（差込口 `world`）、(3) 所属の出来事と重大選択、3Dの出来事、結果の振り返りの節、読取りを登録する。領域の一覧は person、era、activity、life、dream（夢の領域）の順にする（開始の `slice.init` で活動のデビューの前に所属とモデルが決まっているため。順は3つの設計を合わせた統括の裁定）。 |
 | 理由 | 年代と所属は、人物の生成（初期所属・モデル）、活動の計算（解禁・普及・支援・分配）、生活（所属先からの相談）、画面（見出し・比較）の全部に効く。どれか既存の領域に入れると、他の領域がその領域の状態を読めない（ARCHITECTURE D1）。世界の値を1つの領域が計算し、核が読取り口として渡せば、値の持ち主は1つのまま、他の領域は年代の中身を知らずに倍率だけを使える。仕様18.2も年代・事務所・名前台帳を「コンテンツ」の層として分けている。 |
 | 検討した他の案 | 年代の値を各領域の調整値に分けて持つ案: 時代の区切りと値が4つのファイルに散り、比較で「何が年代の違いか」を1か所で示せない。世界の値を核の器 `state.world` に毎月書き写す案: 同じ値が保存に二重に入り、年代の領域の調整値を変えたときに写しと食い違う。年代を人物の領域に入れる案: 人物は開始設定だけを作る決まり（PERSON D11）で、進行中の所属の変化を持てない。 |
 | 決めた人・日付 | Claude（vtl2-era）、2026-11-24。仕様11章、16.2、18.2、ARCHITECTURE D1・D2に基づく。 |
@@ -330,23 +330,23 @@ v0.1.0 の決定のうち、この設計で変えるもの（理由は各決定�
 
 ## 全体構成（ARCHITECTURE.md）の変更
 
-実装の作業1（核）で ARCHITECTURE.md に入れる。夢とキャラ設定の設計も核を変えるので、統括が順を決める。
+年代・夢・キャラ設定の3つの設計の核の変更は、1つの実装の作業「v0.2.0の核の変更」（作業1）でまとめて入れ、ARCHITECTURE.md の編集と保存の形の版の上げは1回にする（統括の裁定）。下の表は、その作業に対する年代の分の要件の一覧。夢とキャラ設定の分は、それぞれの設計の「全体構成の変更」にある。
 
 | 決定 | 変えること |
 |---|---|
-| D1 | 持ち主の表に、年代（`src/era/`、`params/era.json`、`test/era/`、`docs/design/ERA.md`、`names/`、`tools/check-names.js`）を足す。`src/areas.js` の順を person、era、activity、life にする |
-| D2 | 差込口を3つ足す: `worldSetup({ build, describe })`（年代だけ。開始設定の世界の部分）、`world({ at })`（年代だけ。`ctx.world.at(day, personaId)` の中身。D1 の表の形）、`personaInit({ build })`（人物だけ。後継の名義のVの設定 `{ nameId, label, appearance, personaStyle, characterProfile }`）。人物の `setup` に `relocate({ params, setup, startYear })` を足す。番号の帯に年代を足す: 期間の進行 1〜9、境界の出来事 40〜49、結果の節 70〜79 |
+| D1 | 持ち主の表に、年代（`src/era/`、`params/era.json`、`test/era/`、`docs/design/ERA.md`、`names/`、`tools/check-names.js`）を足す。`src/areas.js` の順を person、era、activity、life、dream にする（dream は夢の設計の領域） |
+| D2 | 差込口を3つ足す: `worldSetup({ build, describe })`（年代だけ。開始設定の世界の部分）、`world({ at })`（年代だけ。`ctx.world.at(day, personaId)` の中身。D1 の表の形）、`personaInit({ build })`（人物だけ。後継の名義のVの設定 `{ nameId, label, appearance, personaStyle, characterProfile }`）。人物の `setup` に `relocate({ params, setup, startYear })` を足す。番号の帯に年代を足す: 期間の進行 1〜9、境界の出来事 40〜49、結果の節 70〜79（3つの設計を合わせた帯は統括の裁定のとおり。期間の進行は 年代1〜9・生活10〜14・夢15〜19・活動20〜29・生活30〜39、境界の出来事は 活動10〜19・生活20〜29・年代40〜49・核90、結果の節は 核0〜9・活動10〜19・人物30〜39・生活50〜59・夢60〜69・年代70〜79・核90〜99） |
 | D3 | 開始設定に `world`（年代が作る。凍結）と `link`（別年代のとき）を足す。名義の器に `nameId`、`settings`、`predecessorId`、`origin`、`debutDay` を足し、準備中の名義は `channelId: null`。公開物の状態に `cancelled` を足す。核の関数に `ctx.persona.current()`、`ctx.persona.successor({ reason, debutDay })`（選択と予定の出来事の `apply` の中だけ）、`ctx.world.at(day, personaId)` を足す。核は `startRun` で `setup.world.avatar` を読まない（モデルは年代の状態）。最初の名義の `nameId` は `setup.runSetup.persona.nameId` から写す |
 | D4 | 週の途中で開いた後継のチャンネルの最初の週は、その週の始まりの日を `startDate` に持つ（既に書いてある規則を後継のチャンネルに当てる） |
 | D6 | 月ごとの抽選の鍵を `m<デビューの月からの番号>` にする（D11） |
 | D7 | 後継の名義の準備中に観察が終わっても、名義の状態は変えない（準備中のまま） |
-| D9 | 操作に `game.alternateEraSetup({ startYear })`（結果の状態のときだけ。開始設定を返す。createAlternateEraRun）を足す。`quickStart` と `describeSetup` が世界の部分を含む。核の読取り: `header` は今の名義（準備中を含む）、新しい読取り `personas`（全部の名義: id、テストID、状態、チャンネル、由来、前の名義、デビューの日、終わりの日、形式、liveMode）、`meta` に `link`。結果の節「名義の区間」は名義ごとに行を出す。`PARAM_FILES` に `era` を足す |
+| D9 | 操作に `game.alternateEraSetup({ startYear })`（結果の状態のときだけ。開始設定を返す。createAlternateEraRun。進行中の利用者の操作の仕組み `game.act` とは別の、結果の状態の操作）を足す。`quickStart` と `describeSetup` が世界の部分を含む。核の読取り: `header` は今の名義（準備中を含む）、新しい読取り `personas`（全部の名義: id、テストID、状態、チャンネル、由来、前の名義、デビューの日、終わりの日、形式、liveMode）、`meta` に `link`。結果の節「名義の区間」は名義ごとに行を出す。`PARAM_FILES` に `era` を足す |
 | D10 | 保存の形の版（`saveFormat`）を上げる（状態の形が変わるため） |
 | D12 | AT の割り当て表に D16 の表を足し、範囲外の一覧から AT12、AT13、AT29、AT37、AT38、AT40（一部）を外す |
 
 ## 他の領域の設計の変更と、変える既存のファイル
 
-各領域の設計文書（PERSON.md、ACTIVITY.md、LIFE.md、UI.md）は、その実装の作業で直す。ここに書くのは中身と、変える既存のファイルの全部。
+各領域の設計文書（PERSON.md、ACTIVITY.md、LIFE.md、UI.md）は、その実装の作業で直す。ここに書くのは中身と、変える既存のファイルの全部。共有のファイルの作業の順は統括の裁定のとおりで、人物・活動・生活・画面のどれでも、年代の作業が最初、その後にキャラ設定と夢の作業が続く（人物は年代→キャラ設定→夢、活動は年代→夢、生活は年代→キャラ設定の文、画面は年代→キャラ設定→夢）。
 
 人物（作業3。PERSON.md の D2、D6、D7、D9、D11 と「他の領域に渡すもの」を直す）:
 
@@ -373,9 +373,9 @@ v0.1.0 の決定のうち、この設計で変えるもの（理由は各決定�
 - 結果に「同じ人を別の年で」（開始年を選ぶ対話。元の年は選べない）と「前の人生と比べる」（D12、D13）。確認カードに世界の行と、別年代なら「同じ人を○年に置きます」と置換の行。見出しの所属とモデルは `era.now` から。グラフと結果は名義ごとのチャンネルを切替で選ぶ。2026年10月より後の範囲に「架空の将来」の印。比較の元の置き場（IndexedDB）。
 - 変える既存のファイル: `ui/app/controller.js`、`ui/app/saves.js`、`ui/app/idb.js`、`ui/app/graph-model.js`、`ui/app/labels.js`、`ui/dom/app.js`、`ui/dom/start.js`、`ui/dom/observe.js`、`ui/dom/ending.js`、`ui/dom/graph.js`、`ui/style.css`、`params/ui.json`、`test/ui/*.test.js`、`docs/design/UI.md`、README の「遊び方」の節。新規: `ui/app/compare-model.js`、`ui/dom/compare.js`、`test/ui/compare.test.js`。
 
-核（作業1と7）:
+核（作業1「v0.2.0の核の変更」と作業7。作業1は夢とキャラ設定の核の変更も含み、下のほかにそれらの設計が挙げるファイルも変える）:
 
-- 変える既存のファイル: `src/core/registry.js`、`src/core/state.js`、`src/core/entities.js`、`src/core/engine.js`、`src/core/events.js`、`src/core/weeks.js`、`src/core/setup.js`、`src/core/facade.js`、`src/core/views.js`、`src/core/save.js`、`src/core/version.js`、`src/core/params.js`（`PARAM_FILES`）、`src/api.js`、`src/areas.js`、`test/core/*.test.js`、`test/helpers/*.js`、`test/integration/*.js`、`docs/design/ARCHITECTURE.md`、`docs/versioning.md`（公開前の検査の手順）。新規: `src/core/world.js`（中立の世界と読取り口）、`src/era/index.js`（作業1は空の入口）、`params/era.json`（作業1は空の入口）。
+- 年代の分で変える既存のファイル: `src/core/registry.js`、`src/core/state.js`、`src/core/entities.js`、`src/core/engine.js`、`src/core/events.js`、`src/core/weeks.js`、`src/core/setup.js`、`src/core/facade.js`、`src/core/views.js`、`src/core/save.js`、`src/core/version.js`、`src/core/params.js`（`PARAM_FILES`）、`src/api.js`、`src/areas.js`、`test/core/*.test.js`、`test/helpers/*.js`、`test/integration/*.js`、`docs/design/ARCHITECTURE.md`、`docs/versioning.md`（公開前の検査の手順）。新規: `src/core/world.js`（中立の世界と読取り口）、`src/era/index.js`（作業1は空の入口）、`params/era.json`（作業1は空の入口）。
 
 年代（作業2。すべて新規）: `src/era/*.js`、`params/era.json`、`test/era/*.test.js`、`names/ledger.json`、`tools/check-names.js`。
 
@@ -384,12 +384,14 @@ v0.1.0 の決定のうち、この設計で変えるもの（理由は各決定�
 夢（DREAM）とキャラ設定（CHARACTER）の設計は並行している。統括の整合の確認のために、ここで前提にすることを書く。
 
 - 世界の読取り口 `ctx.world.at()` はどの領域も使える。夢と関連企画が所属の支援（11.5の「所属の支援」）を使うときは `persona.agency` と `persona.support` を読む。
-- 転換期（14.4）: 所属の選択（加入、独立、オーディションの応募、解散の後）と転生の選択肢は転換期。夢の設計が選択に「夢を見直す」を添える印を決めたら、年代と生活の選択にその印を付ける。
+- 核の変更: 3つの設計の核の変更は、1つの作業「v0.2.0の核の変更」（この設計の作業1）でまとめて入れる。年代は、その作業に対する要件を「全体構成（ARCHITECTURE.md）の変更」に挙げた。結果の状態の操作 `game.alternateEraSetup` は、進行中の利用者の操作の仕組み（夢の設計の `operation` と `game.act`）とは別に置く。
+- 転換期（14.4）: 所属の重大選択のidは `era.agency.offer`（加入）、`era.audition`（オーディションの応募）、`era.independence`（独立・移籍）、`era.agency.dissolve`（解散の後）で、これで確定とする。転生の選択肢は生活の `life.end.consider` にある。夢の設計の「夢を見直す」を添える選択の一覧（`review.choiceIds`）は、この4つと `life.end.consider` を含む。
 - 転生と名義の交代（15.6、AT60）: 名義の交代は核の名義の器（`predecessorId`、`origin`、`debutDay`）と出来事の記録で分かる。チャンネルに紐付く夢の付け替え・保留は夢の設計が決める。
 - 別年代（16.6、AT59）: 別年代の開始設定は Vの設定（`runSetup`）を写すので、初期の夢は `runSetup.dream` にある最初の値のまま写る。進行後の夢の状態を `runSetup` に書き戻さないこと（開始設定は凍結）。開始年以外の変更（夢、RP）を比較の開始で許すときは、その設計が `replacements` に「利用者が変えた」行を足す。
 - キャラ設定（AT73、33.4〜33.6）: モデルの方式は年代の開始設定（`setup.world.avatar`）に移る。QS2・QS3 でモデルの方式を利用者が選べるようにするなら、`worldSetup.build` に上書き（`overrides.avatarMode`）を渡し、由来を「利用者の上書き」にする。Vの設定をランダムに変えたときは、核の開始設定の組立てで世界の部分も作り直す（モデルの方式と初期所属がVの設定とVシードに依存するため）。後継の名義のキャラ設定は人物の `personaInit` が作るので、キャラ設定の設計が生成の規則を変えるときは `personaInit` も合わせる。
 - 名前の台帳（24.6、AT69、AT100、AT132）: 夢（公演・作品・制作会社などの名前）とキャラ設定（ファンネーム、タグ、推しマーク、職業・地位の文）の提供名は、`names/ledger.json` の記録と `sources` の行を足して検査の対象にする。実行中に台帳を読む（たねコードの名前の再確認、自由入力名の照合）ときの受け渡しは、それを要する設計が決める。正規化と照合は `src/era/names.js` の純粋な関数を使える。
-- 番号の帯: 年代は期間の進行 1〜9、境界の出来事 40〜49、結果の節 70〜79 を使う。
+- 番号の帯と領域の順: 年代は期間の進行 1〜9、境界の出来事 40〜49、結果の節 70〜79 を使う。領域の順は person、era、activity、life、dream（統括の裁定）。
+- 作業の順: 新しいファイルだけの作業（年代の作業2、夢の領域、キャラ設定の人生の位置）は並べてよい。共有のファイルでは年代の作業が先で、キャラ設定と夢の作業が後に続く（「他の領域の設計の変更と、変える既存のファイル」）。
 
 ## 影響範囲
 
@@ -419,12 +421,12 @@ v0.1.0 の決定のうち、この設計で変えるもの（理由は各決定�
 
 | 順 | work（題名の案） | 中身 | 先に要るもの | 試験（AT） |
 |---|---|---|---|---|
-| 1 | 核に名義の交代と世界の差込口、別年代の開始を足す | ARCHITECTURE の変更（上の表）: 差込口 `worldSetup`・`world`・`personaInit`・`setup.relocate`、`ctx.world`、`ctx.persona.current`・`successor`、後継のチャンネル、`cancelled`、月ごとの抽選の鍵、`alternateEraSetup`、読取り `personas`・`header`・`meta`、名義の区間の節、保存の版、`src/era/index.js` と `params/era.json` の空の入口、試験用の仮の年代の領域 | この設計の採用（夢・キャラ設定の核の変更との順は統括が決める） | AT08（一部: 仮の領域で後継のチャンネルを区別し0で埋めない）、核の単体試験 |
-| 2 | 年代のプロファイルと事務所の年表、所属の出来事、名前の台帳を作る | D1〜D7、D10（世界の部分と置換）、D14、D15: `src/era/`、`params/era.json`、`names/ledger.json`、`tools/check-names.js`、`docs/versioning.md` の公開前の検査 | 1 | AT11（一部: 所属）、AT13（一部: 置換の記録）、AT29（一部: 出来事）、AT37、AT38 |
-| 3 | 人物を年代の側の開始設定と後継の名義に合わせる | 人物の変更（上の「人物」） | 1（2と並べてよい。ファイルが重ならない） | AT12（一部: 別年代は初期の状態）、AT13（一部: 人物の固定）、AT88（一部）、AT146 |
-| 4 | 活動を年代と所属と名義の交代に合わせる | 活動の変更（上の「活動」） | 2、3 | AT11（一部: 解禁前の形式）、AT29（一部: 動画の公開でデビュー） |
-| 5 | 生活に転生と今の名義を入れる | 生活の変更（上の「生活」） | 2、3（4と並べてよい） | AT12（一部: 転生で保つもの）、AT35 |
-| 6 | 別年代の比較の画面と結果の導線を作る | 画面の変更（上の「画面」） | 4、5 | AT13（一部: 置換の表示）、AT40（一部）、比較のモデルの試験 |
+| 1 | v0.2.0の核の変更 | 年代・夢・キャラ設定の3つの設計の「全体構成の変更」を1つの作業で入れる（ARCHITECTURE.md の編集と保存の形の版の上げは1回）。年代の分: 差込口 `worldSetup`・`world`・`personaInit`・`setup.relocate`、`ctx.world`、`ctx.persona.current`・`successor`、後継のチャンネル、`cancelled`、月ごとの抽選の鍵、`alternateEraSetup`、読取り `personas`・`header`・`meta`、名義の区間の節、`src/era/index.js` と `params/era.json` の空の入口、試験用の仮の年代の領域。夢とキャラ設定の分はそれぞれの設計の一覧のとおり | 3つの設計の採用（統括の裁定） | AT08（一部: 仮の領域で後継のチャンネルを区別し0で埋めない）、核の単体試験、夢とキャラ設定の設計が核に割り当てた試験 |
+| 2 | 年代のプロファイルと事務所の年表、所属の出来事、名前の台帳を作る | D1〜D7、D10（世界の部分と置換）、D14、D15: `src/era/`、`params/era.json`、`names/ledger.json`、`tools/check-names.js`、`docs/versioning.md` の公開前の検査 | 1（新しいファイルだけなので、夢の領域・人生の位置の作業と並べてよい） | AT11（一部: 所属）、AT13（一部: 置換の記録）、AT29（一部: 出来事）、AT37、AT38 |
+| 3 | 人物を年代の側の開始設定と後継の名義に合わせる | 人物の変更（上の「人物」） | 1（2と並べてよい。ファイルが重ならない）。人物のファイルの最初の作業で、キャラ設定と夢の人物の作業はこの後 | AT12（一部: 別年代は初期の状態）、AT13（一部: 人物の固定）、AT88（一部）、AT146 |
+| 4 | 活動を年代と所属と名義の交代に合わせる | 活動の変更（上の「活動」） | 2、3。活動のファイルの最初の作業で、夢の活動の作業はこの後 | AT11（一部: 解禁前の形式）、AT29（一部: 動画の公開でデビュー） |
+| 5 | 生活に転生と今の名義を入れる | 生活の変更（上の「生活」） | 2、3（4と並べてよい）。生活のファイルの最初の作業で、キャラ設定の生活の文の作業はこの後 | AT12（一部: 転生で保つもの）、AT35 |
+| 6 | 別年代の比較の画面と結果の導線を作る | 画面の変更（上の「画面」） | 4、5。画面のファイルの最初の作業で、キャラ設定と夢の画面の作業はこの後 | AT13（一部: 置換の表示）、AT40（一部）、比較のモデルの試験 |
 | 7 | 年代と転生の人生を通しで確かめる | 通しの試験（別年代の2つの人生、転生と合格を含む人生、AT08・AT12・AT72（一部）・AT146 を実際の領域で）、一括の測定（所属の選択の数、開始年ごとの分布）、ARCHITECTURE D12 の AT の表 | 6 | AT08、AT12、AT72（一部）、AT146 |
 
 - 確認の方法: 各workの作業場所の直下で `node --test` がすべて通る（skipがあれば数と理由を報告に書く）。作業2 は `node tools/check-names.js` が通り、`--release` がテスト用のIDの一覧を出して失敗することを報告に書く。作業6 は UI D15 のブラウザでの確認の手順に、別年代の開始と比較の画面を足して行う。作業7 は一括の測定の結果を報告に書く。
@@ -433,7 +435,7 @@ v0.1.0 の決定のうち、この設計で変えるもの（理由は各決定�
 ## 実装への引き継ぎ
 
 - 変更するファイルと関数（このrepo）:
-  - 作業1: `src/core/registry.js`（差込口 `worldSetup`、`world`、`personaInit`、人物の `setup.relocate`、年代の番号の帯）、`src/core/world.js`（新規: 中立の世界、`worldApi(state, tables, win)` の `at`）、`src/core/state.js`（`validateSetup` の `world`・`link`、名義の欄、`RELEASE_STATUSES` の `cancelled`、`createState` の `nameId`・`origin`・`debutDay`）、`src/core/entities.js`（`personaApi` の `current`・`successor`、後継のチャンネルを開く関数）、`src/core/engine.js`（`ctx.world`、後継のデビューの予定、`alternateEraSetup`、`personaSection` を名義ごとに）、`src/core/events.js`（`monthlyDraw` の鍵 `m<k>`）、`src/core/weeks.js`（後継のチャンネルの最初の週）、`src/core/setup.js`（`quickStartWith` と `describeSetupWith` に世界の部分、`relocateWith`）、`src/core/facade.js`（`alternateEraSetup`）、`src/core/views.js`（`header`、`personas`、`meta`）、`src/core/save.js`（新しい欄の検査）、`src/core/version.js`（`SAVE_FORMAT`、`CORE_VERSION`）、`src/core/params.js`（`PARAM_FILES` に `era`）、`src/api.js`、`src/areas.js`、`src/era/index.js`（空の入口）、`params/era.json`（空の入口）、`test/helpers/stubAreas.js`（仮の年代、後継を頼む仮の選択）、`test/helpers/game.js`、`test/core/*.test.js`、`docs/design/ARCHITECTURE.md`。
+  - 作業1（年代の分。夢とキャラ設定の分はそれぞれの設計の「全体構成の変更」と「実装への引き継ぎ」のファイルも変える）: `src/core/registry.js`（差込口 `worldSetup`、`world`、`personaInit`、人物の `setup.relocate`、年代の番号の帯）、`src/core/world.js`（新規: 中立の世界、`worldApi(state, tables, win)` の `at`）、`src/core/state.js`（`validateSetup` の `world`・`link`、名義の欄、`RELEASE_STATUSES` の `cancelled`、`createState` の `nameId`・`origin`・`debutDay`）、`src/core/entities.js`（`personaApi` の `current`・`successor`、後継のチャンネルを開く関数）、`src/core/engine.js`（`ctx.world`、後継のデビューの予定、`alternateEraSetup`、`personaSection` を名義ごとに）、`src/core/events.js`（`monthlyDraw` の鍵 `m<k>`）、`src/core/weeks.js`（後継のチャンネルの最初の週）、`src/core/setup.js`（`quickStartWith` と `describeSetupWith` に世界の部分、`relocateWith`）、`src/core/facade.js`（`alternateEraSetup`）、`src/core/views.js`（`header`、`personas`、`meta`）、`src/core/save.js`（新しい欄の検査）、`src/core/version.js`（`SAVE_FORMAT`、`CORE_VERSION`）、`src/core/params.js`（`PARAM_FILES` に `era`）、`src/api.js`、`src/areas.js`、`src/era/index.js`（空の入口）、`params/era.json`（空の入口）、`test/helpers/stubAreas.js`（仮の年代、後継を頼む仮の選択）、`test/helpers/game.js`、`test/core/*.test.js`、`docs/design/ARCHITECTURE.md`。
   - 作業2: `src/era/index.js`（登録）、`src/era/periods.js`（区分と倍率、`worldAt`）、`src/era/timeline.js`（`buildTimeline(params, worldSeed)`、`agenciesAt`、`auditionOpen`）、`src/era/setup.js`（`buildWorld({ params, seeds, person, runSetup, base, overrides })`、`describeWorld`）、`src/era/careers.js`（契約と支援、`sync`）、`src/era/events.js`（出来事と選択の定義）、`src/era/summary.js`、`src/era/views.js`、`src/era/text.js`、`src/era/state.js`（`init`、`validate`）、`src/era/names.js`（`normalizeName`、`romaji`、`similar`、`checkLedger({ ledger, files, mode })`）、`params/era.json`、`names/ledger.json`、`tools/check-names.js`、`test/era/*.test.js`、`docs/versioning.md`。
   - 作業3〜6: 「他の領域の設計の変更と、変える既存のファイル」のとおり。
   - 作業7: `test/integration/support.js`（別年代と転生の人生の補助）、`test/integration/lives.test.js`、`test/integration/era.test.js`（新規）、`test/integration/batch.js`、`docs/design/ARCHITECTURE.md`（D12 の表）。
@@ -443,4 +445,4 @@ v0.1.0 の決定のうち、この設計で変えるもの（理由は各決定�
   - 事務所の年表と加入・独立・解散・転生: 作業2 の年表と所属の出来事の試験（設立前・解散後を作らない）、作業5 の転生の試験、作業7 の通しの人生。
   - 同じ初期人物を別の年代で始め、比べる画面: 作業1・3 の別年代の開始設定の試験、作業6 の比較のモデルの試験とブラウザの確認、作業7 の2つの人生の通しの試験。
   - 台帳と公開前の検査: 作業2 の `AT37`・`AT38` と検査の道具の実行。
-- 実装で触らないもの: `docs/spec/`、調査資料、mainの置き場所とリリースの専用worktree、運用のEXE・設定・platformの保存先、他のプロジェクト。夢とキャラ設定の作業が持つファイルを同時に変えない（順は統括が決める）。
+- 実装で触らないもの: `docs/spec/`、調査資料、mainの置き場所とリリースの専用worktree、運用のEXE・設定・platformの保存先、他のプロジェクト。夢とキャラ設定の作業が持つファイルを同時に変えない（共有のファイルでは年代の作業が先。統括の裁定）。
