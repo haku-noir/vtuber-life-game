@@ -26,7 +26,7 @@ function triggers(ctx) {
   const out = [];
   if (life.job.profile === 'salary') out.push('transfer');
   if (debutAtLeast(ctx, 12) && ctx.state.releases.some((r) => r.status === 'published')) out.push('opportunity');
-  if (ctx.state.setup.person.affiliation && ctx.state.setup.person.affiliation !== 'independent') out.push('agency');
+  if (ctx.world.at(ctx.date).persona.agency !== null) out.push('agency');
   if (friendsNormal(life).length > 0) out.push('friend');
   if (out.length === 0) out.push('opportunity');
   return out;

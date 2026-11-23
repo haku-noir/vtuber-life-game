@@ -1,9 +1,10 @@
-// 活動の区切りを考える（EV27。LIFE D10）。続ける／休止して考える／活動を終える。
+// 活動の区切りを考える（EV27。LIFE D10）。続ける／休止して考える／別の名義で始め直す（EV28。ERA D9）／活動を終える。
 // 区切りの選択だけで卒業できる（いつでも押せる操作は置かない。利用者の決定）。不調だけを理由にしない。
 
 import { addMonths, ageOn } from '../core/calendar.js';
-import { allowedAgain, debutAtLeast, isActive, isOnHiatus, lifeOf } from './common.js';
+import { allowedAgain, debutAtLeast, isActive, isOnHiatus, lifeOf, mainPersona, personaDebutAtLeast } from './common.js';
 import { endHiatus, finalEnd, startHiatus } from './ending.js';
+import { syncPersona } from './persona.js';
 
 const ID = 'life.end.consider';
 const RETURN = 'life.rest.return';
@@ -48,7 +49,13 @@ export function endWeight(ctx) {
 function endOpen(ctx, payload) {
   const c = ctx.params.choices.endConsider;
   if (payload && payload.fromFamily) return isOnHiatus(ctx) || isActive(ctx);
-  return isActive(ctx) && debutAtLeast(ctx, c.afterMonths) && allowedAgain(ctx, ID, c);
+  return isActive(ctx) && personaDebutAtLeast(ctx, c.afterMonths) && allowedAgain(ctx, ID, c);
+}
+
+// 転生の新しい名義のデビューの日。観察の終わりまでにデビューできないときは null（選択肢を出さない）。
+function rebornDay(ctx) {
+  const day = addMonths(ctx.date, ctx.params.choices.endConsider.rebornPrepMonths);
+  return day < ctx.state.run.endDate ? day : null;
 }
 
 export const endConsider = {
@@ -61,14 +68,22 @@ export const endConsider = {
     const reason = endReason(ctx, payload);
     const c = ctx.params.choices.endConsider;
     const onHiatus = isOnHiatus(ctx);
+    const reborn = rebornDay(ctx);
+    const rebornOption = reborn === null ? [] : [{
+      id: 'reborn',
+      textKey: 'life.c.endConsider.reborn',
+      args: { months: c.rebornPrepMonths },
+      facts: [fact('rebornEnd'), fact('rebornPrep', { months: c.rebornPrepMonths }), fact('rebornKeep'), fact('rebornChannel'), fact('rebornPrivate')],
+    }];
     return {
       textKey: 'life.c.endConsider',
-      args: { reason, onHiatus },
+      args: { reason, onHiatus, rebornDay: reborn },
       situation: { textKey: `life.c.endConsider.situation.${reason}`, args: {} },
       facts: [fact('activityMonths', { months: monthsActive(ctx) }), fact('worksStayPublished')],
       options: [
         { id: 'continue', textKey: onHiatus ? 'life.c.endConsider.back' : 'life.c.endConsider.continue', args: {}, facts: [fact(onHiatus ? 'backNormal' : 'noChange')] },
         { id: 'think', textKey: 'life.c.endConsider.think', args: { months: c.considerMonths }, facts: [fact('hiatusMonths', { months: c.considerMonths }), fact('hiatusAnnounced')] },
+        ...rebornOption,
         { id: 'end', textKey: 'life.c.endConsider.end', args: {}, facts: [fact('endActivity')] },
       ],
     };
@@ -85,6 +100,11 @@ export const endConsider = {
         life.hiatus.returnDay = returnDay;
         ctx.schedule.choice(RETURN, returnDay);
       } else startHiatus(ctx, { kind: 'consider', returnDay, returnChoice: RETURN });
+    } else if (optionId === 'reborn') {
+      // 公表は「活動を終えます」だけ（前の名義とのつながりは公表しない。ERA D9、利用者の決定）。告知は今の名義の記録にする。
+      ctx.events.record({ category: 'milestone', track: 'life', visibility: 'public', textKey: 'life.end.reborn', args: {}, priority: 2 });
+      ctx.persona.successor({ origin: 'reincarnation', reason: `life_reborn_${inst.args.reason}`, debutDay: inst.args.rebornDay });
+      syncPersona(ctx);
     } else {
       finalEnd(ctx, inst.args.reason);
     }
@@ -92,9 +112,11 @@ export const endConsider = {
   },
 };
 
+// 今の名義で活動した月数（最初の名義は開始の日から）。
 function monthsActive(ctx) {
+  const from = mainPersona(ctx.state).debutDay;
   let n = 0;
-  while (addMonths(ctx.state.run.startDate, n + 1) <= ctx.date) n += 1;
+  while (addMonths(from, n + 1) <= ctx.date) n += 1;
   return n;
 }
 

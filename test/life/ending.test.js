@@ -21,7 +21,7 @@ function endedGame({ setup = lifeSetup(), months = 30, edits = {}, hours } = {})
 
 test('AT35（一部）: 最終の活動終了は後日談を経て結果へ進み、名義は終了になる', () => {
   const { game, p } = endedGame({ hours: (ctx) => ctx.period.timeBudget.availableHours * 0.6 });
-  assert.deepEqual(optionIds(p), ['continue', 'think', 'end']);
+  assert.deepEqual(optionIds(p), ['continue', 'think', 'reborn', 'end']);
   game.choose(p.decisionId, 'end');
   assert.equal(game.status, 'EPILOGUE');
   assert.equal(game.state.run.end.reason, 'final_end');

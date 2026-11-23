@@ -2,6 +2,7 @@
 
 import { ageOn, daysInMonthOf, fromDay, weekStart } from '../core/calendar.js';
 import { lifeOf, mainPersona } from './state.js';
+import { syncPersona } from './persona.js';
 
 const SLOT_NAMES = Object.freeze(['weekdayDaytime', 'evening', 'night', 'earlyMorning']);
 
@@ -98,8 +99,9 @@ export function computeTimeBudget({ life, personaStatus, from, to, params }) {
   };
 }
 
-// period 10: timeBudget を書く。
+// period 10: 名義の交代を合わせてから（LIFE D13）、timeBudget を書く。準備中の名義は活動中でないので、使える時間は0。
 export function writeTimeBudget(ctx) {
+  syncPersona(ctx);
   const life = lifeOf(ctx);
   ctx.period.timeBudget = computeTimeBudget({ life, personaStatus: mainPersona(ctx.state).status, from: ctx.from, to: ctx.to, params: ctx.params });
 }

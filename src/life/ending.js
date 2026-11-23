@@ -2,10 +2,10 @@
 // 休止の始まりと終わり、活動を終える告知は公開の記録で、理由を書かない（LIFE D5）。
 
 import { addHistory } from './state.js';
-import { lifeOf } from './common.js';
+import { lifeOf, mainPersona } from './common.js';
 
 function personaId(ctx) {
-  return ctx.state.personas[0].id;
+  return mainPersona(ctx.state).id;
 }
 
 export function startHiatus(ctx, { kind, returnDay, returnChoice }) {
