@@ -38,7 +38,7 @@ v0.1.0 は、QS1（入力なしの開始）で人物とVの全項目を自動で
 
 | 項目 | 内容 |
 |---|---|
-| 決めたこと | 人物の領域が新しい差込口 `voice({ build })` に登録し、`build({ params, setup })` が開始設定から「声」を作る。声は、文に使う語だけを持つ凍結した値（関数を持たない）で、核がゲームごとに1度作って持ち、表示のときだけ領域に渡す: 発言の文（`text` の `line`、D3）と読取りの `build`（`voice` の引数）。声は保存せず、状態にも入れない。計算（計画・期間の進行・結果・出来事の判定・選択の効果）には渡さない。声の中身は下の表のとおりで、中の人の普段の言い回し（NaturalSpeech）・基本気質・経歴・家族を入れない。 |
+| 決めたこと | 人物の領域が新しい差込口 `voice({ build })` に登録し、`build({ params, setup, persona })` が名義ごとの「声」を作る（最初の名義は開始設定の `runSetup`、後継の名義は年代の設計の名義の器の `settings` から）。声は、文に使う語だけを持つ凍結した値（関数を持たない）で、核が名義ごとに1度作って持ち、表示のときだけ領域に渡す: 発言の文（`text` の `line`、D3。その記録の日に今の名義だった名義の声）と読取りの `build`（`voiceOf(名義id)` の引数。省けば今の名義）。声は保存せず、状態にも入れない。計算（計画・期間の進行・結果・出来事の判定・選択の効果）には渡さない。声の中身は下の表のとおりで、中の人の普段の言い回し（NaturalSpeech）・基本気質・経歴・家族を入れない。 |
 | 理由 | 34.4の「文面だけを変え、数を変えない」を構造で守れる。活動は人物のファイルを import できない（ARCHITECTURE D1）ので、候補IDを語に直す仕事を人物に置き、活動は語だけを使う。表示のときに作るので、過去の出来事の記録（引数）を書き換えない（33.6）。後の版で開始後の変更を入れるときは、`build` に日付を渡して、その日に有効な設定から作ればよい。 |
 | 検討した他の案 | 出来事を記録するときに、語を出来事の引数に写す案: 保存が大きくなり、引数の中身がキャラ設定で変わるので、AT105・AT129の「状態が一致する」比較が成り立たない。活動が `setup.runSetup.characterProfile` を読んで自分で語に直す案: 候補の表（`params/person.json`）を活動が読めない（ARCHITECTURE D11）。 |
 | 決めた人・日付 | Claude（vtl2-chara）、2026-11-24。仕様30.1、31.5、33.6、34.4、34.12、ARCHITECTURE D1、D8、D9、D11に基づく。 |
@@ -47,7 +47,7 @@ v0.1.0 は、QS1（入力なしの開始）で人物とVの全項目を自動で
 
 | 欄 | 中身 | 決め方 |
 |---|---|---|
-| `name` | 名義の名前 | `persona.label`（テスト用のIDか自由入力） |
+| `name` | 名義の名前 | 名義の `label`（テスト用のIDか自由入力） |
 | `firstPerson` | 文に使う一人称 | 候補の語（読みの括弧を除く。「我（われ）」は「我」）か自由入力 |
 | `call` | 視聴者への呼びかけ | CS02の語。「ファンネームで呼ぶ」ならファンネーム |
 | `fanName`、`mark` | ファンネーム、推しマーク | 「なし」は null |
@@ -84,13 +84,13 @@ v0.1.0 は、QS1（入力なしの開始）で人物とVの全項目を自動で
 | 決めた人・日付 | Claude（vtl2-chara）、2026-11-24。仕様19.5、31.4、31.5、34.4、34.5、ACTIVITY D7に基づく。 |
 
 - 声の候補の文に、中の人の性別・年齢・本名・居住地・前世を推測する語を入れない（34.5、34.7、AT107、AT110）。種族の反応は P-16 の「反映例」の範囲にし、「扱わないこと」（実在宗教の揶揄、流血、死の描写等）を入れない（AT111）。
-- 結果の振り返りに、人物の節「Vとしての設定」（番号30。名前、一人称、呼びかけ、種族、職業・地位、口癖、ファンネーム）を足す。キャラ設定の候補IDを引数に持ち、文は人物の `text` が作る。
+- 結果の振り返りに、人物の節「Vとしての設定」（番号30。名義ごとに、名前、一人称、呼びかけ、種族、職業・地位、口癖、ファンネーム）を足す。キャラ設定の候補IDを引数に持ち、文は人物の `text` が作る。
 
 ### D5: Vの設定は「引き直しの回数」と「固定した項目」から作り、人物は変えない
 
 | 項目 | 内容 |
 |---|---|
-| 決めたこと | 開始設定の入力を `choices = { entry, roll, fixed }` にする。`entry` は `QS1`・`QS2`・`QS3`・`SEED`（たねコード）。`roll` は「Vの設定をランダムに変える」を押した回数（0から）。`fixed` は値を決めてある項目の並び `[{ key, how, id?, text? }]` で、`how` は `pick`（候補から選んだ）・`free`（自由入力）・`blank`（前の肩書きを空欄にした）・`kept`（ロックや依存で前の値を残した）。人物の `quickStart({ params, seeds, choices })` は、人物を人物シードだけから作り（今と同じ）、Vの各項目を P-18 の順に、固定した項目はその値、それ以外は「回数で作り直したVシード」（`roll` が0なら Vシードそのもの、1以上なら Vシードと回数のハッシュ）と項目ごとの鍵で引く。引く項目の倍率には、すでに決まった項目（固定した項目を含む）との整合表の倍率を掛け、相手が後に来る項目でも固定してあれば掛ける。`choices` を省けば QS1（`roll` 0、固定なし）で、v0.1.0 と同じ結果になる。 |
+| 決めたこと | 開始設定の入力を `choices = { entry, roll, fixed }` にする。`entry` は `QS1`・`QS2`・`QS3`・`SEED`（たねコード）。`roll` は「Vの設定をランダムに変える」を押した回数（0から）。`fixed` は値を決めてある項目の並び `[{ key, how, id?, text? }]` で、`how` は `pick`（候補から選んだ）・`free`（自由入力）・`blank`（前の肩書きを空欄にした）・`kept`（ロックや依存で前の値を残した）。人物の `quickStart({ params, seeds, choices })` は、人物を人物シードだけから作り（今と同じ）、Vの各項目を P-18 の順に、固定した項目はその値、それ以外は「回数で作り直したVシード」（核の `rolledSeed(Vシード, roll)`: `roll` が0なら Vシードそのもの、1以上なら Vシードと回数のハッシュ。人物と年代が同じ関数を使う）と項目ごとの鍵で引く。引く項目の倍率には、すでに決まった項目（固定した項目を含む）との整合表の倍率を掛け、相手が後に来る項目でも固定してあれば掛ける。`choices` を省けば QS1（`roll` 0、固定なし）で、v0.1.0 と同じ結果になる。 |
 | 理由 | 18.6の「変更回数と項目IDをキーに含めたVのシードだけを作り直し、ロックした項目の値は保持する」をそのまま写せる。人物の生成は `choices` を見ないので、どの入口でも人物は同じ（33.2、AT93、AT95、AT138）。同じシードと同じ `choices` なら同じ開始設定になり、たねコード（D7）に入れるものが決まる。固定した相手との倍率を掛けるので、ランダムに引いた組が「おまかせでは選ばない」組合せにならない（AT131）。プレイヤーが選んだ組合せはどれでも通す（34.13）。 |
 | 検討した他の案 | ランダム変更のたびにVシードそのものを新しい乱数に替える案: 元のシードと回数から再現できず、たねコードに新しいシードを毎回入れることになる（それでもよいが、回数の方が短い）。全部の項目を常に候補IDで持つ案: QS1のたねコードが長くなり、どの項目をプレイヤーが決めたか（由来）を別に持つ必要がある。 |
 | 決めた人・日付 | Claude（vtl2-chara）、2026-11-24。仕様18.6、33.2〜33.5、34.13、AT93、AT95、AT131、AT138、PERSON D1、D8に基づく。 |
@@ -99,17 +99,18 @@ Vの項目とロックの組（3つ。33.4）:
 
 | 組 | 項目（`items.js` の key） | 自由入力の上限（文字） |
 |---|---|---|
-| 見た目 | `v.appearance`、`v.characterProfile.motif` | なし |
-| Vの設定 | `v.persona.label`（名前）、`v.characterProfile.firstPerson`、`call`、`fanName`、`species`、`catchphrase`、`greeting`、`profile`、`tags`、`mark`、`speech`、`world`、`family`、`occupation`、`status`、`formerTitle` | 名前24、一人称8、呼びかけ12、ファンネーム16、種族16、口癖16、挨拶各24、設定の年齢16、タグ各24、推しマーク2、世界観120、家族60、職業16、地位16、前の肩書き16（34.2、P-17b、`v.limits`） |
+| 見た目 | `v.appearance`、`v.characterProfile.motif`、`world.avatar.mode`（モデルの方式。年代の設計の世界の部分） | なし |
+| Vの設定 | `v.persona.label`（名前。`persona.label` と `persona.nameId` の組）、`v.characterProfile.firstPerson`、`call`、`fanName`、`species`、`catchphrase`、`greeting`、`profile`、`tags`、`mark`、`speech`、`world`、`family`、`occupation`、`status`、`formerTitle` | 名前24、一人称8、呼びかけ12、ファンネーム16、種族16、口癖16、挨拶各24、設定の年齢16、タグ各24、推しマーク2、世界観120、家族60、職業16、地位16、前の肩書き16（34.2、P-17b、`v.limits`） |
 | 活動方針 | `v.mainActivity`、`v.policy` | なし |
 
-- 変えない項目: 人物の全項目、見せたいキャラ（自然体）、題材（幅広く）、夢（D1と「他の設計との関係」）、おまかせ（OFF）。これらに選択・ロック・ランダム変更の操作を置かない（AT127、AT138）。
+- 変えない項目: 人物の全項目、初期の所属（年代の設計の世界の部分。世界シードで引く。ERA D7）、見せたいキャラ（自然体）、題材（幅広く）、夢（Bの設計が足す。「他の設計との関係」）、おまかせ（OFF）。これらに選択・ロック・ランダム変更の操作を置かない（AT127、AT138）。
 - 候補: 各項目の候補は `params/person.json` の一覧で、開始年などの人物の条件で成り立たない候補（2021年より前のShorts等）は出さない。口癖はCS05のプリセット（なし、です・ます、〜だよ、〜のじゃ、〜ですわ、〜っす）、呼びかけには「ファンネームで呼ぶ」を足し、推しマークに標準の記号の候補を足す（QS1の初期値は今と同じ）。ファンネーム・タグの自動候補は名称の確認（第24章）が要るので、「なし」か自由入力だけにする。
-- ランダム変更 `rerollSetup({ params, setup, locks })`: `roll` を1増やし、ロックした組の項目を `fixed` に残す（まだ固定していない項目は今の値を `kept` で入れる）。ロックしていない組の項目は `fixed` から外して引き直す。費用・待ち時間・回数の上限はない（AT95）。3つともロックしていれば押せない。
+- ランダム変更 `rerollSetup({ params, setup, locks })`: `roll` を1増やし、ロックした組の項目を `fixed` に残す（まだ固定していない項目は今の値を `kept` で入れる）。ロックしていない組の項目は `fixed` から外して引き直す。費用・待ち時間・回数の上限はない（AT95）。3つともロックしていれば押せない。核は新しい開始設定の世界の部分も作り直す（モデルの方式は「見た目」の組として扱う。初期の所属は世界シードで引くので、変わるのは所属先の選び方に効く主活動が変わったときだけ）。
 - 項目ごとの変更 `pickSetupItem({ params, setup, key, id | text | blank })`: その項目を `pick`・`free`・`blank` で固定し、その項目に依存する項目（種族→職業・地位・前の肩書き・一人称、職業→地位・一人称、地位→前の肩書き・一人称）を今の値のまま `kept` で固定する。依存しない項目は鍵の付いた乱数なので変わらない。これで「押した項目だけが変わる」（33.4）。画面の「別の候補」は、候補の一覧で次の候補を選ぶ `pick`。
 - 自由入力の整え（AT108）: 前後の空白を除き、改行・制御文字・URL（`://` を含むもの、`www.` で始まるもの）を除いた文字列を、文字数（符号位置の数）の上限で検査する。上限を越える入力、整えた結果が空の入力は受け付けず、理由を返す（黙って切らない）。値は文字として表示するだけで、書式や式として扱わない。
 - 由来（PERSON D9 の SetupProvenance）: `entry` を `choices.entry` に、`playerOverrides` を `pick`・`free`・`blank` の項目の一覧に、項目の `override` を `true`、`method` を `player` にする。`kept` の項目は元の決め方（`random_consistent` 等）のまま `kept: true` を足す。`choices` の `roll` と `fixed` を由来に `vChoices` として残す（たねコードを作り直すため）。
-- 自由入力の値は、`characterProfile` の候補IDの欄を `custom` にし、語を `characterProfile.custom.<項目>` に置く（名前は `nameCandidateId` を `custom` にし、`persona.label` に語）。
+- 自由入力の値は、`characterProfile` の候補IDの欄を `custom` にし、語を `characterProfile.custom.<項目>` に置く（名前は `persona.nameId` を null にし、`persona.label` に語）。
+- モデルの方式（立ち絵・2D・3D）は、年代の設計の開始設定の世界の部分（`setup.world.avatar`）が決める（ERA D4）。この設計では「見た目」の組の項目 `world.avatar.mode` として扱い、候補と表示名は年代の領域の開始前の読取り（`setupView`）から出す。固定したとき（`pick` か `kept`）は、核が `worldSetup.build` に上書き `overrides.avatarMode` として渡し、年代の由来に「利用者の上書き」と残す。固定しないときは、年代の領域が回数で作り直したVシードで引く（核が `worldSetup.build` に渡すVシードを `rolledSeed` にする）。
 
 ### D6: 開始前の確認は、成り立たない組合せを「始められない理由」、前の肩書きの空欄を「確かめること」、学園系と設定の年齢を「添える注意」として返し、値を黙って変えない
 
@@ -125,20 +126,20 @@ Vの項目とロックの組（3つ。33.4）:
 | 項目 | 内容 |
 |---|---|
 | 決めたこと | 人物の `encodeSetupSeed({ params, setup })` が開始設定からたねコードを作り、`decodeSetupSeed({ params, code })` が `{ ok: true, setup, notices }` か `{ ok: false, reason }` を返す。文字は英大文字と数字から 0・O・1・I・L を除いた31種。形は `VTL5-` ＋ 4文字の組（1組19ビット）を `-` でつないだもの ＋ `-` ＋ 検査文字1つ。中身（書式1）: 書式の版（4ビット）、生成器の印（19ビット）、人物・V・世界のシード（各32ビット）、`roll`（可変長）、固定した項目の数と、各項目の番号・`how`・候補の番号。`free` の項目は入れない。QS1の人生は7組で、区切りの「-」を除いて33文字（仕様の書式案より1組長い）。読込みは、大文字・小文字と空白・区切りの違いだけを許し、長さ・文字の種類・検査文字・中身の形を確かめ、書式の版か生成器の印が今と違えば「別の版のたねです」、それ以外の不正は「読み込めないたねです」として何も作らない。読み込めたら、`entry: 'SEED'` の `choices` で `quickStart` を呼ぶ。 |
-| 理由 | 33.5の「含めるもの」（書式版、データの版、3つのシード、上書き・ロックした項目の候補ID）を、D5の入力からそのまま作れるので、同じ版なら必ず同じ開始設定になる（AT98）。生成器の印は、人物の領域の版と `params/person.json`（名前の台帳の確認の状態を除く）のハッシュから作るので、候補の表や生成の手順が違う版のたねを黙って別の人物にしない（AT99）。古い版の生成器を同梱して読む仕組みは作らない（利用者の決まり、2026-11-15）。検査文字は、位置ごとに1〜30の重みを掛けた和を31で割った余りにし、1文字の誤りと隣どうしの入れ替えを見つける。 |
+| 理由 | 33.5の「含めるもの」（書式版、データの版、3つのシード、上書き・ロックした項目の候補ID）を、D5の入力からそのまま作れるので、同じ版なら必ず同じ開始設定になる（AT98）。生成器の印は、核が人物と年代の領域の版と `params/person.json`・`params/era.json` の値のハッシュから作って人物に渡すので、候補の表や生成の手順が違う版のたねを黙って別の人物や別の世界にしない（AT99）。古い版の生成器を同梱して読む仕組みは作らない（利用者の決まり、2026-11-15）。検査文字は、位置ごとに1〜30の重みを掛けた和を31で割った余りにし、1文字の誤りと隣どうしの入れ替えを見つける。 |
 | 検討した他の案 | 仕様の書式案どおり6組に収める案: 3つのシード（96ビット）と版の印が入らない。元の値（1つのシード）だけを入れる案: 年代比較など、3つのシードを別々に扱う版で使えなくなる。別の版のたねを読み、確認カードに「旧版互換」と出す案: 古い生成器を同梱することになり、利用者の決まりに反する。 |
 | 決めた人・日付 | Claude（vtl2-chara）、2026-11-24。仕様18.6、33.5、付録G.1、AT98〜AT100、利用者の決まり（2026-11-15）に基づく。 |
 
 - 自由入力の項目があった人生のたねコードを読むと、その項目は `roll` の回数で引いた自動の候補に戻り、`notices` に「自由入力の項目は共有されません（名前、一人称 …）」を入れる（AT98）。
-- 名前の台帳の行に確認の状態 `status`（今のテスト用のIDはすべて `approved`）を持たせる。たねの名前の候補が今の台帳で `approved` でなければ、`approved` の候補から同じ鍵で引き直し、`notices` に「名前の候補を置き換えました」を入れる（33.5、AT100）。QS1と引き直しも `approved` の候補だけから引く。
-- 書式1の項目の番号は、上のD5の表の項目の順（20項目）に固定し、候補の番号は `params/person.json` の一覧の順にする。項目や候補を足す版は、生成器の印が変わる（古いたねは「別の版」）。年代比較などで別の値（開始年の固定など）を入れる版は、書式の版を上げて欄を足す。
+- 名前の確認の状態は、年代の設計の名前の台帳 `names/ledger.json`（ERA D14。調整値ではなく、ゲームの計算は読まない）にある。画面が台帳を読んで名前の id→状態の表を作り、`decodeSetupSeed` に `nameStatus` として渡す。たねの名前の候補の状態が REJECTED_COLLISION か RECHECK_REQUIRED なら（24.4。公開前の検査が調整値に残さない状態）、ほかの候補から同じ鍵で引き直し、`notices` に「名前の候補を置き換えました」を入れる（33.5、AT100）。台帳の状態の変化は生成器の印を変えない。
+- 書式1の項目の番号は、上のD5の表の項目の順（21項目）に固定し、候補の番号は `params/person.json`（モデルの方式は `params/era.json`）の一覧の順にする。項目や候補を足す版は、生成器の印が変わる（古いたねは「別の版」）。年代比較などで別の値（開始年の固定など）を入れる版は、書式の版を上げて欄を足す。
 - 生まれた人生のたねコードは、人物の読取り `person.profile` の `seedCode` と、確認カード（`describeSetup`）の `seedCode` で返す（`{ code, notice }`。自由入力があれば notice に「自由入力の項目は共有されません」）。画面は「この人について」と結果の画面に出し、写せるようにする。
 
 ### D8: 開始前の画面は、タイトルの3つの入口、確認カードを止めた後の「Vの設定を少し変える」、1画面の主要項目と折り畳みの詳しい設定にする
 
 | 項目 | 内容 |
 |---|---|
-| 決めたこと | タイトルに「生まれる（おまかせで始める）」（主のボタン）、「少し選んで始める」、「たねコードから始める」、「続きから」、「ファイルから読み込む」、「設定」を置く。確認カード（QS1）を止めたときは「Vの設定を少し変える」と「このまま始める」を出す（AT92）。「少し変える」は作ったゲームを捨て（まだ保存していない）、同じシードで設定の画面へ行く。設定の画面（QS2）は、上に人物の年月・年齢・住まい・仕事・家族（変更不可）、Vの主要項目（名前、見た目、主活動、一人称、種族、職業、地位、元○○なら前の肩書き）の選択の欄と「別の候補」、3つの鍵、「Vの設定をランダムに変える」「ひとつ前に戻る」「たねコード」「始める」を置く。「詳しい設定」（QS3。初めは閉じる）に呼びかけ、口癖、ファンネーム、挨拶、口調、設定の誕生日・年齢・身長、モチーフ・色、タグ、推しマーク、世界観、設定の家族、活動の方針を、「この人について」（初めは閉じる）に経歴・生活・はじめの能力（レーダーは閉じたまま）を置く。「始める」は `checkSetup` の `errors` があれば原因を示して始めず、`confirms` があれば聞いてから、ダイジェストへ進む（確認カードは出さない）。「たねコードから始める」はコードを入れ、読めたら確認カードを自動で閉じずに出し（読込みの知らせを添える）、「このまま始める」「Vの設定を少し変える」を置く。履歴は直前10件の `choices` を画面の状態に持つ（保存しない）。 |
+| 決めたこと | タイトルに「生まれる（おまかせで始める）」（主のボタン）、「少し選んで始める」、「たねコードから始める」、「続きから」、「ファイルから読み込む」、「設定」を置く。確認カード（QS1）を止めたときは「Vの設定を少し変える」と「このまま始める」を出す（AT92）。「少し変える」は作ったゲームを捨て（まだ保存していない）、同じシードで設定の画面へ行く。設定の画面（QS2）は、上に人物の年月・年齢・住まい・仕事・家族（変更不可）、Vの主要項目（名前、見た目とモデルの方式、主活動、一人称、種族、職業、地位、元○○なら前の肩書き）の選択の欄と「別の候補」、3つの鍵、「Vの設定をランダムに変える」「ひとつ前に戻る」「たねコード」「始める」を置く。「詳しい設定」（QS3。初めは閉じる）に呼びかけ、口癖、ファンネーム、挨拶、口調、設定の誕生日・年齢・身長、モチーフ・色、タグ、推しマーク、世界観、設定の家族、活動の方針を、「この人について」（初めは閉じる）に経歴・生活・はじめの能力（レーダーは閉じたまま）を置く。「始める」は `checkSetup` の `errors` があれば原因を示して始めず、`confirms` があれば聞いてから、ダイジェストへ進む（確認カードは出さない）。「たねコードから始める」はコードを入れ、読めたら確認カードを自動で閉じずに出し（読込みの知らせを添える）、「このまま始める」「Vの設定を少し変える」を置く。履歴は直前10件の `choices` を画面の状態に持つ（保存しない）。 |
 | 理由 | 33.2、33.8、5.7のQS2・QS3の画面とAT92、AT96、AT127を、v0.1.0 の1本の流れ（UI D1）に足せる。止めた後の確認カードから設定の画面へ行くとき、人物は同じシードなので変わらない。たねの読込みの知らせ（自由入力の除外、名前の置換）は、3秒で消えると読めないので、自動で閉じない。 |
 | 検討した他の案 | QS2とQS3を別の画面にする案: 33.2は「QS2の詳しい設定を開く」とQS3としているので、1つの画面の折り畳みにする。たねコードの開始で確認カードを省く案: どの人生が始まるかと知らせを確かめる場所がなくなる。 |
 | 決めた人・日付 | Claude（vtl2-chara）、2026-11-24。仕様5.7、33.2、33.4、33.8、34.8、AT92、AT96、AT97、AT127、UI D1、D2に基づく。 |
@@ -156,7 +157,7 @@ Vの項目とロックの組（3つ。33.4）:
 | 検討した他の案 | 今の登録者で比べる案: 休止・活動の終わりの後の周回をどう数えるかが決まらず、休止中の人生が「下がった」ように見える。最後の値だけで比べる案: 観察の途中では比べられない。周回の全部の値を持つ案: 11年×180か月×1,000周回で大きすぎる。区間を固定せず分位点で持つ案: 36.5の(2)の式と試験を使えず、棒の図に作り直しが要る。計算を画面の論理（`ui/app/`）に置く案: 道具（`tools/`）と画面で同じ関数を使いにくく、決まりの検査が効かない。 |
 | 決めた人・日付 | Claude（vtl2-chara）、2026-11-24。仕様1.3、18.6、36.1、36.5、36.6、36.10、P-17b（LP11の周回数）、P-19、ARCHITECTURE D8、D9に基づく。 |
 
-- 分布は計算や調整値が変わるたびに作り直す。v0.2.0 では、A・B・調整のgoalの計算の変更がすべて採用された後に、最後のworkとして作り直す（「実装と確認」の work 7）。それまでの版の画面は「まだありません」を示す。
+- 分布は計算や調整値が変わるたびに作り直す。v0.2.0 では、A・B・調整のgoalの計算の変更がすべて採用された後に、最後のworkとして作り直す（「実装と確認」の work 6）。それまでの版の画面は「まだありません」を示す。
 - m が1未満（デビューの月）なら「1か月たつと比べられます」と示す。結果の画面では、観察を終えた時点の m で比べる。
 - 道具は Node の標準の機能（`node:worker_threads` で並列）だけを使い、`src/api.js` からゲームを動かす。`--check` で、置いてある分布が今のゲームと合うかだけを確かめる。
 
@@ -197,8 +198,8 @@ Vの項目とロックの組（3つ。33.4）:
 | `v.catchphrase` | CS05のプリセット6つ（なし、です・ます、〜だよ、〜のじゃ、〜ですわ、〜っす）と語尾の型。QS1の初期値は今の `v.catchphraseDefault` | P-15・仮置き |
 | `v.callFanName` | 呼びかけ「ファンネームで呼ぶ」（QS1では引かない） | P-15・仮置き |
 | `v.mark` | 「なし」と標準の記号の候補（QS1の初期値は「なし」のまま） | P-15・ゲーム設定 |
-| `v.nameLedger[].status` | すべて `approved`（テスト用のID） | 24.4、CHARACTER D7・ゲーム設定 |
 | `v.groups` | 3つのロックの組と項目（D5の表） | 33.4・ゲーム設定 |
+| `names/ledger.json`（年代の設計の台帳） | 推しマークの記号、種族・職業の語、地位の前置き、視聴者からの呼び方の記録と `sources` の行（テスト用の下書き） | 24.6、ERA D14 |
 | `v.limits` | 今の値に推しマーク2、設定の年齢16、前の肩書き16を足す | 34.2、P-17b・ゲーム設定 |
 | `params/core.json` `lines.catchphraseEvery` | 3 | P-17b 口癖の出現・仮置き（暫定） |
 | `params/activity.json` `comments.voiceMax`、`comments.voiceShare` | 1、0.5 | CHARACTER D4・仮置き（暫定） |
@@ -217,82 +218,89 @@ Vの項目とロックの組（3つ。33.4）:
 
 | AT | 確かめること | work |
 |---|---|---|
-| AT92 | QS1の確認カードにランダム変更の操作がなく、止めると「Vの設定を少し変える」「このまま始める」が出る。人物を引き直す操作がどの画面にもない | 5 |
-| AT93 | 同じシードと同じ `choices` なら、QS1・QS2・QS3・たねコードのどこからでも同じ PersonTemplate と RunSetupTemplate（違うのは由来の `entry` だけ） | 2 |
-| AT94 | 上書き・固定した項目を含めて、全項目の由来に決め方・根拠区分・上書きの有無がある | 2 |
-| AT95 | ランダム変更を100回続けても、ロックした組の項目と人物（PersonTemplate、気質、普段の言い回し、中の人の職業、家族）のハッシュが変わらず、ロックしていない項目が変わり、費用・待ち時間・減点がない | 2 |
-| AT96 | 設定の画面に希少度・総合点・成功確率・予想登録者が出ず、能力レーダーは初めは閉じている | 2（`setupOptions`）、5 |
-| AT97 | 成り立たない組合せでは `quickStart` が理由つきで拒み、画面は原因を示して始めない。値を黙って変えない | 2、5 |
-| AT98 | たねコードの書出し→読込みで同じ開始設定になる。自由入力は入らず、読込み側で自動の候補に戻り、知らせが出る | 2、5 |
-| AT99 | 不正・改ざん・検査文字の不一致・別の版のたねから何も作らない | 2 |
-| AT100 | たねの名前の候補が今の台帳で `approved` でなければ置き換え、知らせる | 2 |
-| AT105 | 固定のseedで CS01〜CS15・SP だけを変えた人生どうしで、開始設定のキャラ設定と由来を除く状態（週の記録、台帳、能力、出来事の記録、夢の状態）のハッシュが一致する | 3 |
-| AT107 | 発言・コメントの候補と声の語に、性別・年齢を推定する語がない。どの一人称と見た目の組合せも選べる | 2、3 |
-| AT108 | 口癖は発言1つに1回までで、連続する3つの発言で1回まで。自由入力から改行・制御文字・URLを除き、上限を越える入力を拒む | 1（番号）、2（整え）、3（発言） |
-| AT109（一部） | 本人が設定した口癖は開始設定のキャラ設定だけにあり、視聴者の受け止め（EV64）の記録とは混ざらない（EV64はRPの版） | 3 |
-| AT110（一部） | 普段の言い回しが全期間で変わらず、発言・コメント・声に出ない（EV69は段階D） | 3 |
-| AT111 | 種族の語・反応の候補に実在の宗教・民族・病気の語がなく、設定の年齢・身長を実年齢・体格に直さない | 2、3 |
-| AT112 | キャラ設定を足した後も、QS1の人生が入力0回で始まり、毎週の入力なしに結果まで進み、1つの人生の時間が上限（ARCHITECTURE D12）の内 | 3 |
-| AT118 | 35／6,000超から「≈上位0.6%未満」「約170人に1人より少ない」と推定の印 | 4 |
-| AT119 | 試験用の架空の区間で、12,300が「上位約14%・約7人に1人」、5,000が「上位約23%・約4人に1人」。試験用のデータは `data/` にない | 4 |
-| AT120 | 最下位の区間か割合が50%を超えるときは「最も多い範囲」 | 4 |
-| AT121 | 範囲外の指標が画面の形に出ず、`data/` にランキング・一覧サイトの値・参考調査の出典がない | 4、6 |
-| AT122 | 結果の区分が入力の最も弱い区分を引き継ぎ、出典・時点の違う組合せは推定。印は文字と線の種類でも分かる | 4、6 |
-| AT123 | 免責が常に出て閉じられない。赤色・「下位」等の語がない。結果の画面で年表・後日談より前に出ない | 6 |
-| AT124 | 統計の値が保存に入らない。ゲームは外から統計を取得せず、取り込み・定期更新の処理がない | 4、6 |
-| AT125 | 人生の位置の表示・非表示・閲覧が、進行・結果・乱数に影響しない。統計・分布のファイルが読めなくてもゲームは動く | 4、6 |
-| AT127 | 人物の項目に、ランダム変更・ロック・編集の操作がない（`setupOptions` が人物の項目を返さず、画面にもない） | 2、5 |
-| AT128 | Vの職業・地位が、全体・項目ごとのランダム変更、ロック、たねコードの対象に含まれる | 2 |
-| AT129 | 固定のseedで JB・ST だけを変えた人生どうしで、AT105と同じ状態が一致する | 3 |
-| AT131 | 固定した相手がある引き直しでも、「おまかせでは選ばない」組合せが出ない。プレイヤーはどの組合せも選べ、開始は止まらない | 2 |
-| AT132（一部） | JB・STの候補・声の語・発言・コメントの候補に、実在の企業・学校・作品・団体名を表す語（株式会社、学園・大学・高校の固有名など）がない（名称の確認は第24章の版） | 2、3 |
-| AT133 | ST09で前の肩書きが空欄なら、始める前に確かめる。前の肩書きから実在の人物・活動を示唆する文を作らない | 2、5 |
-| AT138 | ランダム変更・項目ごとの変更・たねコードで、開始時の婚姻・家族が変わらない | 2 |
+| AT92 | QS1の確認カードにランダム変更の操作がなく、止めると「Vの設定を少し変える」「このまま始める」が出る。人物を引き直す操作がどの画面にもない | 4 |
+| AT93 | 同じシードと同じ `choices` なら、QS1・QS2・QS3・たねコードのどこからでも同じ PersonTemplate と RunSetupTemplate と世界の部分（違うのは由来の `entry` だけ） | 1 |
+| AT94 | 上書き・固定した項目を含めて、全項目の由来に決め方・根拠区分・上書きの有無がある | 1 |
+| AT95 | ランダム変更を100回続けても、ロックした組の項目と人物（PersonTemplate、気質、普段の言い回し、中の人の職業、家族）のハッシュが変わらず、ロックしていない項目（モデルの方式を含む）が変わり、費用・待ち時間・減点がない | 1 |
+| AT96 | 設定の画面に希少度・総合点・成功確率・予想登録者が出ず、能力レーダーは初めは閉じている | 1（`setupOptions`）、4 |
+| AT97 | 成り立たない組合せでは `quickStart` が理由つきで拒み、画面は原因を示して始めない。値を黙って変えない | 1、4 |
+| AT98 | たねコードの書出し→読込みで同じ開始設定になる。自由入力は入らず、読込み側で自動の候補に戻り、知らせが出る | 1、4 |
+| AT99 | 不正・改ざん・検査文字の不一致・別の版のたねから何も作らない | 1 |
+| AT100 | たねの名前の候補が、画面が渡す名前の台帳の状態で REJECTED_COLLISION か RECHECK_REQUIRED なら置き換え、知らせる | 1 |
+| AT105 | 固定のseedで CS01〜CS15・SP だけを変えた人生どうしで、開始設定のキャラ設定と由来を除く状態（週の記録、台帳、能力、出来事の記録、年代・夢の領域の状態）のハッシュが一致する | 2 |
+| AT107 | 発言・コメントの候補と声の語に、性別・年齢を推定する語がない。どの一人称と見た目の組合せも選べる | 1、2 |
+| AT108 | 口癖は発言1つに1回までで、連続する3つの発言で1回まで。自由入力から改行・制御文字・URLを除き、上限を越える入力を拒む | 核（番号と語尾の型）、1（整え）、2（発言） |
+| AT109（一部） | 本人が設定した口癖は開始設定のキャラ設定だけにあり、視聴者の受け止め（EV64）の記録とは混ざらない（EV64はRPの版） | 2 |
+| AT110（一部） | 普段の言い回しが全期間で変わらず、発言・コメント・声に出ない（EV69は段階D） | 2 |
+| AT111 | 種族の語・反応の候補に実在の宗教・民族・病気の語がなく、設定の年齢・身長を実年齢・体格に直さない | 1、2 |
+| AT112 | キャラ設定を足した後も、QS1の人生が入力0回で始まり、毎週の入力なしに結果まで進み、1つの人生の時間が上限（ARCHITECTURE D12）の内 | 2 |
+| AT118 | 35／6,000超から「≈上位0.6%未満」「約170人に1人より少ない」と推定の印 | 3 |
+| AT119 | 試験用の架空の区間で、12,300が「上位約14%・約7人に1人」、5,000が「上位約23%・約4人に1人」。試験用のデータは `data/` にない | 3 |
+| AT120 | 最下位の区間か割合が50%を超えるときは「最も多い範囲」 | 3 |
+| AT121 | 範囲外の指標が画面の形に出ず、`data/` にランキング・一覧サイトの値・参考調査の出典がない | 3、5 |
+| AT122 | 結果の区分が入力の最も弱い区分を引き継ぎ、出典・時点の違う組合せは推定。印は文字と線の種類でも分かる | 3、5 |
+| AT123 | 免責が常に出て閉じられない。赤色・「下位」等の語がない。結果の画面で年表・後日談より前に出ない | 5 |
+| AT124 | 統計の値が保存に入らない。ゲームは外から統計を取得せず、取り込み・定期更新の処理がない | 3、5 |
+| AT125 | 人生の位置の表示・非表示・閲覧が、進行・結果・乱数に影響しない。統計・分布のファイルが読めなくてもゲームは動く | 3、5 |
+| AT127 | 人物の項目に、ランダム変更・ロック・編集の操作がない（`setupOptions` が人物の項目を返さず、画面にもない） | 1、4 |
+| AT128 | Vの職業・地位が、全体・項目ごとのランダム変更、ロック、たねコードの対象に含まれる | 1 |
+| AT129 | 固定のseedで JB・ST だけを変えた人生どうしで、AT105と同じ状態が一致する | 2 |
+| AT131 | 固定した相手がある引き直しでも、「おまかせでは選ばない」組合せが出ない。プレイヤーはどの組合せも選べ、開始は止まらない。後継の名義のキャラ設定（年代の設計の `personaInit`）も同じ | 1 |
+| AT132（一部） | JB・STの候補・声の語・発言・コメントの候補に、実在の企業・学校・作品・団体名を表す語（株式会社、学園・大学・高校の固有名など）がない。提供する語（推しマーク、肩書きの語、視聴者からの呼び方）が名前の台帳に記録され、`tools/check-names.js` が通る | 1、2 |
+| AT133 | ST09で前の肩書きが空欄なら、始める前に確かめる。前の肩書きから実在の人物・活動を示唆する文を作らない | 1、4 |
+| AT138 | ランダム変更・項目ごとの変更・たねコードで、開始時の婚姻・家族が変わらない | 1 |
 
 ## 全体構成（ARCHITECTURE.md）の変更
 
-実装work 1（核）が ARCHITECTURE.md と核のファイルに入れる。
+A・B・Cの核の変更は、Aの設計のセッションが行う共通の核の作業「v0.2.0の核の変更」で、まとめて ARCHITECTURE.md と核のファイルに入れる（統括の裁定、2026-11-24。`saveFormat` もそこで1回だけ上げる）。この節は、その作業へのこの設計の要求の一覧で、この設計の実装workは核のファイルを変えない（`src/api.js` に人生の位置の関数を出す1行だけを除く。work 3）。
 
-| ARCHITECTURE の決定 | 変更 |
+| ARCHITECTURE の決定 | 要求 |
 |---|---|
-| D1 持ち主 | `src/lifepos/`、`data/`、`tools/lifepos-build.js`、`test/lifepos/` の持ち主に「人生の位置」（設計 `docs/design/CHARACTER.md`）を足す。`docs/design/CHARACTER.md` の行を足す |
-| D2 差込口 | `voice({ build })`（人物だけ。D2）を足す。`text({ prefix, render, line })` の `line(textKey, args, { voice, ending })` を任意で足す。`view` の `build` の引数に `voice`（なければ null）を足す。`setup` に `options`、`reroll`、`pick`、`check`、`encodeSeed`、`decodeSeed` を足し、`quickStart` の引数に `choices` を足す |
-| D3 状態 | `run.lineCount`（0以上の整数）を足す。EventRecord に `lineNo`（1以上の整数か null）を足す。`saveFormat` を上げる |
-| D6 出来事 | `ctx.events.record` の引数と、出来事の定義の `apply` の返り値に `line: true` を許す。核が `run.lineCount` を1増やして `lineNo` に入れる |
-| D9 画面の操作 | `quickStart({ params, seeds, choices })`、`setupOptions`、`rerollSetup`、`pickSetupItem`、`checkSetup`、`encodeSetupSeed`、`decodeSetupSeed`（18.2の rerollSetup、setSetupLock（ロックは画面の状態で、reroll に渡す）、encodeSetupSeed、decodeSetupSeed）と、人生の位置の関数 `lifePosition`（computeLifePosition、比べる値、分布の版の検査。18.2の loadStatsDataset は画面がファイルを読む）を足す。核の読取り `events` の行に `line` を足す |
+| D1 持ち主 | `src/lifepos/`、`data/`、`tools/lifepos-build.js`、`test/lifepos/` の持ち主に「人生の位置」（設計 `docs/design/CHARACTER.md`）を足す。領域ではなく、計算の関数と道具（`src/areas.js` に入れない）。`docs/design/CHARACTER.md` の行を足す |
+| D2 差込口 | `voice({ build })`（人物だけ。`build({ params, setup, persona })`。D2）を足す。`text({ prefix, render, line })` の `line(textKey, args, { voice, ending })` を任意で足す。`view` の `build` の引数に `voiceOf(名義id)`（省けば今の名義。人物が声を登録していなければ null を返す）を足す。人物の `setup` に `options`、`reroll`、`pick`、`check`、`encodeSeed`、`decodeSeed` を足し、`quickStart` の引数に `choices` を足す。結果の節の番号は人物の帯（30〜39）の30を使う |
+| D3 状態 | `run.lineCount`（0以上の整数）を足す。EventRecord に `lineNo`（1以上の整数か null）を足す |
+| D6 出来事 | `ctx.events.record` の引数と、出来事の定義の `apply` の返り値に `line: true` を許す。核が `run.lineCount` を1増やして `lineNo` に入れる。読取り `events` は、`lineNo` のある行に、記録の日に今の名義だった名義の声で `line` を呼んだ文を `line` の欄で返す（なければ null）。語尾 `ending` は核が決める（`lineNo` を `lines.catchphraseEvery` で割った余りが1で声に口癖があれば口癖の `kind`、それ以外は声の `style`） |
+| D8 乱数 | 核の `rolledSeed(seed, roll)`（`roll` が0ならそのまま、1以上ならシードと回数のハッシュ）を足す。人物のVの設定と、年代のモデルの方式の引き直しが同じ関数を使う |
+| D9 画面の操作 | 開始設定の組立て: `quickStart({ params, seeds, choices })` は、人物の `quickStart`（`choices` から世界の項目を除いたもの）の後に、年代の `worldSetup.build` を、Vシードを `rolledSeed(seeds.v, choices.roll)` にしたシードと、`choices.fixed` の `world.avatar.mode` から作る上書き `overrides.avatarMode` で呼ぶ。`rerollSetup`・`pickSetupItem` も新しい開始設定を返し、世界の部分を同じ方法で作り直す。`setupOptions({ params, setup })` は人物の項目に、年代の開始前の読取り（`setupView`）のモデルの方式の候補を「見た目」の組の項目として足す。`checkSetup`、`encodeSetupSeed({ params, setup })`、`decodeSetupSeed({ params, code, nameStatus })`（`nameStatus` は画面が名前の台帳から作る id→状態の表。省けば名前の状態を確かめない）。たねコードの生成器の印は核が作り、人物に渡す: 人物と年代の領域の版と、`params/person.json` と `params/era.json` の値の正規化JSONのハッシュの19ビット。18.2の rerollSetup、setSetupLock（ロックは画面の状態で `rerollSetup` に渡す）、encodeSetupSeed、decodeSetupSeed にあたる。人生の位置の関数（computeLifePosition ほか）は work 3 が `src/api.js` に足す。18.2の loadStatsDataset は画面がファイルを読む |
 | D10 保存 | 検査に `lineNo`（1以上で、記録の順に増え、`run.lineCount` 以下）と `run.lineCount` を足す |
-| D11 調整値 | `params/core.json` に `lines.catchphraseEvery` を足す |
-| D12 試験 | v0.2.0 のこのgoalのATの割り当て（上のD13の表）を足す |
+| D11 調整値 | `params/core.json` に `lines.catchphraseEvery`（3、P-17b・仮置き）を足す |
+| D12 試験 | v0.2.0 のこのgoalのATの割り当て（上のD13の表）を足す。範囲外の一覧から AT92（一部の注）、AT95、AT97〜AT100、AT105、AT107〜AT112、AT118〜AT125、AT128、AT129、AT132、AT133 を外す |
 
-- 核は声を `startRun`・`loadGame` のときに1度作り、ゲームの中に持つ（保存しない）。人物の領域が `voice` を登録していなければ声は null で、`line` は呼ばず、発言の欄は null。
-- `line` が例外を投げるか文字列でも null でもない値を返したら、ほかの文の関数と同じく読取りの誤りにする。
+- 核は声を名義ごとに、必要になったときに1度作ってゲームの中に持つ（保存しない）。人物の領域が `voice` を登録していなければ声は null で、`line` は呼ばず、発言の欄は null。
+- `line` が例外を投げるか、文字列でも null でもない値を返したら、ほかの文の関数と同じく読取りの誤りにする。
+- 核の試験用の仮の人物の領域（`test/helpers/stubAreas.js`）に声を登録し、核の試験で番号と語尾の型を確かめる（AT108の一部）。
 
 ## 他の設計との関係
 
-v0.2.0 で並行するA（年代比較と所属、ERA.md）とB（夢と関連企画、DREAM.md）の設計と、次の点で接する。統括の整合の確認で照らす。
+v0.2.0 で並行するA（年代比較と所属、ERA.md）とB（夢と関連企画、DREAM.md）の設計と、統括の裁定（2026-11-24）に合わせて次のようにつなぐ。
 
-- 夢（B）: 開始前に夢を決められるようにするなら、設定の画面の「詳しい設定」に夢の欄を置く。この設計の `setupOptions`・`pickSetupItem` は `items.js` の項目だけを扱うので、夢の項目（`v.dream`）の候補と検査は、DREAM.md の実装が人物のファイルに足す（この設計の work 2 の後）。夢の節目などに発言を付けるときは、D3の `line: true` と `line` を使えば、口癖の上限が全体で守られる。人生の位置の分布を作る周回は、夢の選択も同じ決め方（D9）で答える。
-- 年代比較と所属（A）: 同じ人物の別年代の人生は、同じシードと同じ `choices`（Vの設定）から作れる。開始年の固定などをたねコードに入れるなら、書式の版を上げて欄を足す（D7）。QS3の「初期所属の意図」（33.3）を入れるなら、人物の項目として設定の画面に置き、ロックとランダム変更の対象にしない。転生で名義が増えたら、人生の位置の値は全部の名義の最多にする（D9）。
-- 共通: 核（`registry.js`、`events.js`、`views.js`、`setup.js`、`save.js`、`version.js`、`api.js`）、人物（`src/person/` と `params/person.json`）、画面（`ui/app/controller.js`、`ui/dom/` の各画面、`ui/style.css`、`params/ui.json`）、README を、3つの設計の実装が変える。下の「影響範囲」の表に、この設計が変える既存のファイルを挙げる。
+- 核: 3つの設計の核の変更は共通の核の作業にまとめる（上の節）。利用者の操作（RUNNING・CHOICE の間の操作）はBの `operation` と `game.act` が唯一の仕組みで、開始後のキャラ設定の変更を入れるなら、それを使う（未決事項）。
+- モデルの方式（A）: 見た目の組から外れ、年代の開始設定の世界の部分 `setup.world.avatar` になる（ERA D4）。この設計では「見た目」の組の項目 `world.avatar.mode` として選択・ロック・ランダム変更・たねコードの対象にし、年代の `worldSetup.build` に上書きとして渡す（D5）。由来は年代の世界の部分に「利用者の上書き」として残す。
+- 名義の名前（A）: Aが `runSetup.persona.nameId`（名前の台帳のid）を足す。この設計の名前の項目は `persona.label` と `persona.nameId` の組で、選択・ロック・ランダム変更・たねコードは両方を一緒に扱う。自由入力の名前は `nameId` を null にする（年代の設計の核の検査が null を受け付ける）。
+- 名前の台帳（A）: Aが作る `names/ledger.json` に、この設計の提供する語（推しマークの記号、種族・職業の語と地位の前置き、視聴者からの呼び方）の記録と `sources` の行を足す（work 1。Aの作業2の後）。たねコードの名前の再確認（AT100）は、画面が台帳を読んで id→状態の表を `decodeSetupSeed` に渡して行う（D7）。台帳は調整値ではないので、状態が変わっても生成器の印と保存は変わらない。
+- 後継の名義（A）: 後継の名義のキャラ設定は、Aの人物の `personaInit` が作る。この設計の生成の規則（候補の表、固定した相手との倍率、口癖の候補）を `personaInit` にも使う（同じ抽選の関数を呼ぶ）。発言とコメントの声は名義ごとに作る（D2）。人生の位置の値は全部の名義の最多（D9）。たねコードは最初の名義の開始設定だけを表す。
+- 別年代（A）: 別年代の人生は元の `runSetup` を写すので、キャラ設定と由来の `vChoices` もそのまま写る。たねコードに開始年の固定などを入れる版は、書式の版を上げて欄を足す（D7）。
+- 夢（B）: 開始時の夢の欄は、この設計の設定の画面の「詳しい設定」に置き、Bの `dream.candidates`（`setupView`）を候補にして、この設計の `choices.fixed` の `v.dream` として人物の `quickStart` に渡す（DREAM D5）。人物の `v.dream` の項目と画面の夢の欄は、Bがこの設計の work 1・work 4 の後に足す。夢の項目はロックの「Vの設定」の組に入れるかをBが決める（入れないなら、ランダム変更で変わらない独立の項目にする）。夢の節目などに発言を付けるときは、D3の `line: true` と `line` を使えば、口癖の上限が全体で守られる。人生の位置の分布を作る周回は、夢の選択も同じ決め方（D9）で答える。
+- 生活: この設計は生活の文に発言を付けない（活動の区切りの告知などに付けるのは後の版）。
 
 ## 影響範囲
 
-この設計の実装が変える既存のファイル（work の番号は「実装と確認」）:
+この設計の実装workが変える既存のファイル（work の番号は「実装と確認」）:
 
 | 持ち主 | ファイル | work |
 |---|---|---|
-| 核 | `src/core/registry.js`、`src/core/events.js`、`src/core/state.js`、`src/core/engine.js`、`src/core/views.js`、`src/core/setup.js`、`src/core/save.js`、`src/core/version.js`、`src/core/facade.js`（声を持つ）、`src/api.js`、`params/core.json`、`docs/design/ARCHITECTURE.md`、`README.md`、`test/core/` の該当の試験、`test/helpers/stubAreas.js`（声を登録する仮の人物） | 1 |
-| 核 | `src/api.js`（人生の位置の関数を出す） | 4 |
-| 人物 | `src/person/index.js`、`items.js`、`vsetup.js`、`quickstart.js`、`validate.js`、`describe.js`、`text.js`、`draw.js`、`params/person.json`、`test/person/` の該当の試験 | 2 |
-| 活動 | `src/activity/index.js`、`text.js`、`comments.js`、`views.js`、`streams.js`、`steps.js`、`audience.js`、`params/activity.json`、`test/activity/comments.test.js` ほか該当の試験 | 3 |
-| 画面 | `tools/serve.js`（`data/` を配る）、`test/ui/serve.test.js` | 4 |
-| 画面 | `ui/app/controller.js`、`ui/app/labels.js`、`ui/dom/app.js`、`ui/dom/title.js`、`ui/dom/start.js`、`ui/dom/observe.js`、`ui/dom/ending.js`、`ui/main.js`、`ui/style.css`、`params/ui.json`、`test/ui/controller.test.js`、`test/ui/flow.test.js`、`README.md` | 5 |
-| 画面 | `ui/app/controller.js`、`ui/app/settings.js`、`ui/dom/app.js`、`ui/dom/observe.js`、`ui/dom/ending.js`、`ui/main.js`、`ui/style.css`、`params/ui.json`、`test/ui/` の該当の試験、`README.md` | 6 |
-| 人生の位置 | `data/lifepos-runs.json`、`data/stats.json`（work 4 で作ったものを作り直す） | 7 |
+| 核（共通の核の作業） | 上の「全体構成の変更」の要求。この設計のworkは変えない | 核 |
+| 人物 | `src/person/index.js`、`items.js`、`vsetup.js`、`quickstart.js`、`validate.js`、`describe.js`、`text.js`、`draw.js`、Aが足す `successor.js`（後継の名義に同じ抽選の関数を使う）、`params/person.json`、`test/person/` の該当の試験、`docs/design/PERSON.md`（D7〜D9、D12、「他の領域に渡すもの」）。Aの `names/ledger.json`（提供する語の記録） | 1 |
+| 活動 | `src/activity/index.js`、`text.js`、`comments.js`、`views.js`、`streams.js`、`steps.js`、`audience.js`、`params/activity.json`、`test/activity/comments.test.js` ほか該当の試験、`docs/design/ACTIVITY.md`（D7、D11、D14、D15） | 2 |
+| 核 | `src/api.js`（人生の位置の関数を出す1行） | 3 |
+| 画面 | `tools/serve.js`（`data/` と `names/` を配る）、`test/ui/serve.test.js` | 3 |
+| 画面 | `ui/app/controller.js`、`ui/app/labels.js`、`ui/dom/app.js`、`ui/dom/title.js`、`ui/dom/start.js`、`ui/dom/observe.js`、`ui/dom/ending.js`、`ui/main.js`、`ui/style.css`、`params/ui.json`、`test/ui/controller.test.js`、`test/ui/flow.test.js`、`docs/design/UI.md`（D1、D2、D7、D14）、README の「遊び方」と「まだ無いもの」 | 4 |
+| 画面 | `ui/app/controller.js`、`ui/app/settings.js`、`ui/dom/app.js`、`ui/dom/observe.js`、`ui/dom/ending.js`、`ui/main.js`、`ui/style.css`、`params/ui.json`、`test/ui/` の該当の試験、`docs/design/UI.md`（D3、D9、D13）、README の「遊び方」と「構成と試験」 | 5 |
+| 人生の位置 | `data/lifepos-runs.json`、`data/stats.json`（work 3 で作ったものを作り直す） | 6 |
 
-新しく作るファイル: `src/person/choices.js`（選択・引き直し・確認・設定の画面の項目）、`src/person/seedcode.js`、`src/person/voice.js`、`test/person/choices.test.js`、`test/person/seedcode.test.js`、`test/person/voice.test.js`（work 2）。`test/activity/lines.test.js`、`test/integration/character.test.js`（AT105、AT112、AT129。核の通しの補助を使う）（work 3）。`src/lifepos/`（`index.js`、`share.js`、`metric.js`、`runs.js`）、`data/stats.json`、`data/lifepos-runs.json`、`tools/lifepos-build.js`、`test/lifepos/*.test.js`（work 4）。`ui/app/setup-model.js`、`ui/dom/setup.js`、`test/ui/setup.test.js`（work 5）。`ui/app/lifepos-view.js`、`ui/dom/lifepos.js`、`test/ui/lifepos.test.js`（work 6）。この文書 `docs/design/CHARACTER.md`。
+新しく作るファイル: `src/person/choices.js`（選択・引き直し・確認・設定の画面の項目）、`src/person/seedcode.js`、`src/person/voice.js`、`test/person/choices.test.js`、`test/person/seedcode.test.js`、`test/person/voice.test.js`（work 1）。`test/activity/lines.test.js`、`test/integration/character.test.js`（AT105、AT112、AT129。核の通しの補助を使う）（work 2）。`src/lifepos/`（`index.js`、`share.js`、`metric.js`、`runs.js`）、`data/stats.json`、`data/lifepos-runs.json`、`tools/lifepos-build.js`、`test/lifepos/*.test.js`（work 3）。`ui/app/setup-model.js`、`ui/dom/setup.js`、`test/ui/setup.test.js`（work 4）。`ui/app/lifepos-view.js`、`ui/dom/lifepos.js`、`test/ui/lifepos.test.js`（work 5）。この文書 `docs/design/CHARACTER.md`。
 
-- 計算への影響: なし。キャラ設定と声は計算に入らず（D2）、発言の番号は記録の textKey と引数だけで決まる。保存の形は `lineNo` と `run.lineCount` と開始設定の由来・自由入力の欄で変わるので、`saveFormat` と人物の版を上げる（古い保存は読まない。ARCHITECTURE D10）。
+- 計算への影響: なし。キャラ設定と声は計算に入らず（D2）、発言の番号は記録の textKey と引数だけで決まる。保存の形は `lineNo` と `run.lineCount` と開始設定の由来・自由入力の欄で変わる（`saveFormat` は共通の核の作業で、人物の版は work 1 で上げる。古い保存は読まない。ARCHITECTURE D10）。
 - 仕様の写し `docs/spec/`、調査資料は変えず、読み込まない。運用のEXE、設定、platformの保存先、他のプロジェクトには触れない。
 - モデルへの影響: なし（ゲームのrepoの設計で、GR・WC・agent-invokerの状態と遷移を変えない）。
 
@@ -301,41 +309,40 @@ v0.2.0 で並行するA（年代比較と所属、ERA.md）とB（夢と関連�
 | 論点 | 選択肢と推奨 | 決める人 | 決めるために必要なこと |
 |---|---|---|---|
 | 自由入力をどこまで入れるか | 推奨: 名前を含む言葉の項目（D5の表）に入れる。他の案: 名前は候補だけにする、自由入力を後の版にする | 利用者（伺い中） | なし |
-| 開始後のキャラ設定の変更（方針画面、AT102） | 推奨: この版では入れない（D1）。他の案: 観察の画面にキャラクター欄を足し、次の月初から反映して履歴を残す | 利用者（伺い中） | なし |
+| 開始後のキャラ設定の変更（方針画面、AT102） | 推奨: この版では入れない（D1）。他の案: 観察の画面にキャラクター欄を足し、Bの `operation` で次の月初から反映して、名義ごとの変更の履歴を残す | 利用者（伺い中） | なし |
 | 同梱する現実の数値の引用条件の確かめ方 | 推奨: 実装のときにClaudeが4つの出典のページと利用条件を読んで示し、利用者が出典ごとに同梱を決める。他の案: 利用者が確かめる、この版は同梱しない（受入条件の3行目を直す） | 利用者（伺い中） | ウェブの閲覧の許可 |
 | ブラウザの種類が違っても同じ開始設定と人生になるか | `detmath` で揃える方針（ARCHITECTURE D8）。たねコードで初めて別の端末どうしの一致が要る | 後の版の設計 | 複数のブラウザでの比較 |
 
 ## 実装と確認
 
-設計の採用の後に起票する実装work（同じセッションで、順に行う。1つのworkは1つのまとまった変更）:
+この設計の核の変更は、共通の核の作業「v0.2.0の核の変更」（Aの設計のセッションが、3つの設計の採用の後に行う）で入る。この設計の実装workは、その後に次の順で行う（同じセッション。1つのworkは1つの持ち主のまとまった変更）:
 
 | 順 | work（題名の案） | 中身 | 先に要るもの | 試験（AT） |
 |---|---|---|---|---|
-| 1 | 声と発言の番号、開始設定の操作の口を核に足す | D2の `voice` の差込口、`text` の `line`、読取りへの声、`line: true` と `lineNo`・`run.lineCount`、読取り `events` の `line`、保存の検査と `saveFormat`、`setup` の操作の口と `src/api.js`、`lines.catchphraseEvery`、ARCHITECTURE.md の変更、README の文書の行 | この設計の採用 | 核の試験、AT108（一部: 番号と語尾の型） |
-| 2 | Vの設定の選択・ランダム変更・ロック・たねコードと声を人物に入れる | `choices` による生成、引き直し・項目ごとの変更・確認・設定の画面の項目、自由入力の整え、由来、たねコード、声、結果の節「Vとしての設定」、`params/person.json` の追加 | 1 | AT93、AT94、AT95、AT96（一部）、AT97（一部）、AT98（一部）、AT99、AT100、AT107（一部）、AT108（一部）、AT111（一部）、AT127（一部）、AT128、AT131、AT132（一部）、AT133（一部）、AT138 |
-| 3 | 発言とコメントにキャラ設定を出す | 活動の発言の文と語尾の型、`line: true` の印、声の候補のコメント、`params/activity.json` の追加、キャラ設定だけを変えた人生の比較 | 2 | AT105、AT107、AT108、AT109（一部）、AT110（一部）、AT111、AT112、AT129、AT132（一部） |
-| 4 | 人生の位置の計算と分布の道具を作る | `src/lifepos/`、`src/api.js` の追加、`tools/lifepos-build.js`、`data/stats.json`（引用条件を確かめるまでは出典の一覧だけ）、今の計算での `data/lifepos-runs.json`、`tools/serve.js` | 1 | AT118、AT119、AT120、AT121（一部）、AT122（一部）、AT124（一部）、AT125（一部） |
-| 5 | 開始前のVの設定の画面とたねコードを画面に入れる | タイトルの入口、止めた後の確認カード、設定の画面（QS2・QS3）、履歴、開始前の確認、たねコードの入力・表示、出来事の発言の表示 | 2、3 | AT92、AT96、AT97、AT98、AT127、AT133 |
-| 6 | 人生の位置の画面を作る | UI12・UI13、区分の印、免責、入口、表示の設定 | 4、5 | AT121、AT122、AT123、AT124、AT125 |
-| 7 | 版の周回分布と同梱の数値を作る | v0.2.0 の計算の変更（A・B・調整のgoalを含む）がすべて採用された後に、`data/lifepos-runs.json` を作り直し、引用条件を確かめた数値を `data/stats.json` に入れる | 4、6、v0.2.0 の計算を変える全部のwork | `tools/lifepos-build.js --check` と全体の `node --test` |
+| 1 | Vの設定の選択・ランダム変更・ロック・たねコードと声を人物に入れる | `choices` による生成、引き直し・項目ごとの変更・確認・設定の画面の項目、自由入力の整え、由来、たねコード、声、結果の節「Vとしての設定」、後継の名義の抽選の規則、`params/person.json` の追加、名前の台帳への提供する語の記録、PERSON.md | 共通の核の作業、Aの作業3（人物を年代の側の開始設定と後継の名義に合わせる）、Aの作業2（名前の台帳）。Bの作業5（人物の開始設定に夢を足す）はこのworkの後 | AT93、AT94、AT95、AT96（一部）、AT97（一部）、AT98（一部）、AT99、AT100、AT107（一部）、AT108（一部）、AT111（一部）、AT127（一部）、AT128、AT131、AT132（一部）、AT133（一部）、AT138 |
+| 2 | 発言とコメントにキャラ設定を出す | 活動の発言の文と語尾の型、`line: true` の印、声の候補のコメント、`params/activity.json` の追加、キャラ設定だけを変えた人生の比較、ACTIVITY.md | 1、Aの作業4（活動を年代と所属と名義の交代に合わせる）。Bの作業3（活動の音声と企画）と同じファイル（`text.js`、`comments.js`、`views.js`、`streams.js`、`steps.js`、`index.js`、`params/activity.json`）を変えるので、順は統括が決める | AT105、AT107、AT108、AT109（一部）、AT110（一部）、AT111、AT112、AT129、AT132（一部） |
+| 3 | 人生の位置の計算と分布の道具を作る | `src/lifepos/`、`src/api.js` の1行、`tools/lifepos-build.js`、`data/stats.json`（引用条件を確かめるまでは出典の一覧だけ）、今の計算での `data/lifepos-runs.json`、`tools/serve.js` | 共通の核の作業だけ（Aの年代の領域、Bの夢の領域の作業と並べてよい。ファイルが重ならない） | AT118、AT119、AT120、AT121（一部）、AT122（一部）、AT124（一部）、AT125（一部） |
+| 4 | 開始前のVの設定の画面とたねコードを画面に入れる | タイトルの入口、止めた後の確認カード、設定の画面（QS2・QS3）、モデルの方式の欄、履歴、開始前の確認、たねコードの入力・表示、名前の台帳の読込み、出来事の発言の表示、UI.md | 1、2、Aの作業6（別年代の比較の画面）。Bの作業6（夢の画面と設定の画面の夢の欄）はこのworkの後 | AT92、AT96、AT97、AT98、AT127、AT133 |
+| 5 | 人生の位置の画面を作る | UI12・UI13、区分の印、免責、入口、表示の設定、UI.md | 3、4（Bの作業6との順はどちらでもよい。統括が決める） | AT121、AT122、AT123、AT124、AT125 |
+| 6 | 版の周回分布と同梱の数値を作る | v0.2.0 の計算を変える全部のwork（A・B・調整のgoalを含む）の採用の後に、`data/lifepos-runs.json` を作り直し、引用条件を確かめた数値を `data/stats.json` に入れる | 3、5、v0.2.0 の計算を変える全部のwork | `tools/lifepos-build.js --check` と全体の `node --test` |
 
-- 同じファイルを2つのworkが同時に変えないように、上の順に行う（work 4 は work 2・3 と別のファイルなので、統括の判断で間に入れてよい）。A・Bの実装workとの順は、統括が「影響範囲」の表で決める。
-- 確認の方法: 各workの作業場所の直下で `node --test` がすべて通る。画面のworkは、UI D15 の手順でブラウザの確認をして報告に書く。work 4・7 は分布を作る時間を報告に書く。
-- この設計のworkの確認: 文書を通して読み、goalの受入条件の各行が満たされるworkを確かめた（1行目は work 1〜3 と5、2行目は work 2 と 5、3行目は work 4、6、7）。
+- 同じファイルを2つのworkが同時に変えないように、上の順と、統括の裁定の持ち主ごとの順（人物: A→C→B、画面: A→C→B）で行う。
+- 確認の方法: 各workの作業場所の直下で `node --test` がすべて通る。画面のworkは、UI D15 の手順でブラウザの確認をして報告に書く。work 3・6 は分布を作る時間を報告に書く。
+- この設計のworkの確認: 文書を通して読み、goalの受入条件の各行が満たされるworkを確かめた（1行目は核の作業と work 1、2、4、2行目は work 1 と 4、3行目は work 3、5、6）。
 
 ## 実装への引き継ぎ
 
 - 変更するファイルと関数（このrepo）:
-  - work 1: `src/core/registry.js`（`voice` の差込口、`text` の `line`、`setup` の操作）、`src/core/events.js`（`addRecord` の `line` と `lineNo`）、`src/core/state.js`（`run.lineCount`）、`src/core/engine.js`（声を作る、出来事の定義の `apply` の `line`）、`src/core/views.js`（`events` の `line`、読取りの `voice`、`ending` の決め方）、`src/core/setup.js`（`quickStartWith` の `choices`、`setupOptionsWith` ほか）、`src/core/save.js`（検査）、`src/core/version.js`（`SAVE_FORMAT`）、`src/core/facade.js`、`src/api.js`、`params/core.json`、`test/helpers/stubAreas.js`、`test/core/voice.test.js`（新規）、`docs/design/ARCHITECTURE.md`、`README.md`。
-  - work 2: `src/person/choices.js`（`applyChoices`、`rerollSetup`、`pickSetupItem`、`checkSetup`、`setupOptions`、`sanitizeFree`）、`src/person/seedcode.js`（`encodeSetupSeed`、`decodeSetupSeed`、`generatorTag`、検査文字）、`src/person/voice.js`（`buildVoice`）、`src/person/vsetup.js`（`generateV(params, vSeed, person, fixed)`、`vSeedFor`、固定した相手との倍率）、`src/person/quickstart.js`（`choices`、由来）、`src/person/items.js`（組、自由入力の上限）、`src/person/validate.js`（`custom`、`blank`、由来の `vChoices`）、`src/person/describe.js`（`seedCode`、結果の節）、`src/person/text.js`、`src/person/index.js`（`voice`、`setup` の操作、`summary`、`text`）、`params/person.json`、`test/person/*.test.js`。
-  - work 3: `src/activity/text.js`（`line` と語尾の型ごとの文）、`src/activity/comments.js`（声の候補）、`src/activity/views.js`（`activity.comments` に声）、`src/activity/streams.js`・`steps.js`・`audience.js`（発言を付ける記録に `line: true`）、`src/activity/index.js`、`params/activity.json`、`test/activity/lines.test.js`（新規）、`test/activity/comments.test.js`、`test/integration/character.test.js`（新規）。
-  - work 4: `src/lifepos/index.js`（`computeLifePosition`）、`share.js`（36.5の(1)〜(4)と表示の文、区分の引継ぎ）、`metric.js`（`peakSubscribersUpTo`）、`runs.js`（分布の形の検査、版の照合、`answerFor`、区間）、`src/api.js`、`tools/lifepos-build.js`、`tools/serve.js`、`data/stats.json`、`data/lifepos-runs.json`、`test/lifepos/*.test.js`、`test/ui/serve.test.js`。
-  - work 5: `ui/app/setup-model.js`（設定の画面の状態、履歴、ロック）、`ui/dom/setup.js`、`ui/app/controller.js`（画面 `setup`・`seed`、止めた後の確認カード）、`ui/dom/title.js`、`ui/dom/start.js`、`ui/dom/observe.js`（発言、たねコード）、`ui/dom/ending.js`（たねコード）、`ui/dom/app.js`、`ui/app/labels.js`、`ui/main.js`、`ui/style.css`、`params/ui.json`、`test/ui/setup.test.js`（新規）、`test/ui/controller.test.js`、`test/ui/flow.test.js`、`README.md`（遊び方、まだ無いもの）。
-  - work 6: `ui/app/lifepos-view.js`（画面の形、区分の印、読み上げの文）、`ui/dom/lifepos.js`、`ui/app/controller.js`、`ui/app/settings.js`、`ui/dom/observe.js`、`ui/dom/ending.js`、`ui/dom/app.js`、`ui/main.js`（`data/` の読込み）、`ui/style.css`、`params/ui.json`、`test/ui/lifepos.test.js`（新規）、`README.md`。
-  - work 7: `data/lifepos-runs.json`、`data/stats.json`。
-- 確認のコマンド: WCの作業場所の直下で `node --test`。全件が通り、失敗0件で通ったと判断する。work 4・7 は `node tools/lifepos-build.js --check` が通る。画面のworkは UI D15 のブラウザの確認。
+  - 核（共通の核の作業への要求）: `src/core/registry.js`（`voice` の差込口、`text` の `line`、`setup` の操作）、`src/core/events.js`（`addRecord` の `line` と `lineNo`）、`src/core/state.js`（`run.lineCount`）、`src/core/engine.js`（名義ごとの声、出来事の定義の `apply` の `line`）、`src/core/views.js`（`events` の `line`、読取りの `voiceOf`、`ending` の決め方）、`src/core/rng.js`（`rolledSeed`）、`src/core/setup.js`（`quickStartWith` の `choices` と世界の部分の作り直し、`setupOptionsWith`、`rerollSetupWith`、`pickSetupItemWith`、`checkSetupWith`、`encodeSetupSeedWith`・`decodeSetupSeedWith` と生成器の印）、`src/core/save.js`（検査）、`src/core/facade.js`、`src/api.js`、`params/core.json`、`test/helpers/stubAreas.js`、`test/core/voice.test.js`（新規）、`docs/design/ARCHITECTURE.md`、README の「文書」の行。
+  - work 1: `src/person/choices.js`（`applyChoices`、`rerollSetup`、`pickSetupItem`、`checkSetup`、`setupOptions`、`sanitizeFree`）、`src/person/seedcode.js`（`encodeSetupSeed`、`decodeSetupSeed`、検査文字）、`src/person/voice.js`（`buildVoice`）、`src/person/vsetup.js`（`generateV(params, vSeed, person, fixed)`、キャラ設定の抽選の関数、固定した相手との倍率）、`src/person/successor.js`（後継の名義に同じ抽選の関数を使う）、`src/person/quickstart.js`（`choices`、由来）、`src/person/items.js`（組、自由入力の上限）、`src/person/validate.js`（`custom`、`blank`、由来の `vChoices`）、`src/person/describe.js`（`seedCode`、結果の節）、`src/person/text.js`、`src/person/index.js`（`voice`、`setup` の操作、`summary`、`text`）、`params/person.json`、`names/ledger.json`、`test/person/*.test.js`、`docs/design/PERSON.md`。
+  - work 2: `src/activity/text.js`（`line` と語尾の型ごとの文）、`src/activity/comments.js`（声の候補）、`src/activity/views.js`（`activity.comments` に公開物の名義の声）、`src/activity/streams.js`・`steps.js`・`audience.js`（発言を付ける記録に `line: true`）、`src/activity/index.js`、`params/activity.json`、`test/activity/lines.test.js`（新規）、`test/activity/comments.test.js`、`test/integration/character.test.js`（新規）、`docs/design/ACTIVITY.md`。
+  - work 3: `src/lifepos/index.js`（`computeLifePosition`）、`share.js`（36.5の(1)〜(4)と表示の文、区分の引継ぎ）、`metric.js`（`peakSubscribersUpTo`、デビューからの満ちた月の数）、`runs.js`（分布の形の検査、版の照合、`answerFor`、区間）、`src/api.js`、`tools/lifepos-build.js`、`tools/serve.js`、`data/stats.json`、`data/lifepos-runs.json`、`test/lifepos/*.test.js`、`test/ui/serve.test.js`。
+  - work 4: `ui/app/setup-model.js`（設定の画面の状態、履歴、ロック）、`ui/dom/setup.js`、`ui/app/controller.js`（画面 `setup`・`seed`、止めた後の確認カード）、`ui/dom/title.js`、`ui/dom/start.js`、`ui/dom/observe.js`（発言、たねコード）、`ui/dom/ending.js`（たねコード）、`ui/dom/app.js`、`ui/app/labels.js`、`ui/main.js`（名前の台帳の読込み）、`ui/style.css`、`params/ui.json`、`test/ui/setup.test.js`（新規）、`test/ui/controller.test.js`、`test/ui/flow.test.js`、`docs/design/UI.md`、README（遊び方、まだ無いもの）。
+  - work 5: `ui/app/lifepos-view.js`（画面の形、区分の印、読み上げの文）、`ui/dom/lifepos.js`、`ui/app/controller.js`、`ui/app/settings.js`、`ui/dom/observe.js`、`ui/dom/ending.js`、`ui/dom/app.js`、`ui/main.js`（`data/` の読込み）、`ui/style.css`、`params/ui.json`、`test/ui/lifepos.test.js`（新規）、`docs/design/UI.md`、README。
+  - work 6: `data/lifepos-runs.json`、`data/stats.json`。
+- 確認のコマンド: WCの作業場所の直下で `node --test`。全件が通り、失敗0件で通ったと判断する。work 1 は `node tools/check-names.js` も通る。work 3・6 は `node tools/lifepos-build.js --check` が通る。画面のworkは UI D15 のブラウザの確認。
 - 受入条件の確認方法:
-  - キャラ設定が文面に出て、能力・人気・収支は変わらない: work 3 の AT105・AT129（状態のハッシュの一致）と発言・コメントの試験、work 5 のブラウザの確認（出来事の一覧に発言が出る）。
-  - Vの設定のランダム変更・ロック・たねコードで人生を始められる: work 2 の AT93・AT95・AT98、work 5 の画面の試験とブラウザの確認（ランダム変更・ロック・たねコードから結果まで）。
-  - 人生の位置の画面が、周回分布と同梱の数値を、区分の印と免責つきで示す: work 4 の計算例（AT118〜AT120）、work 6 の画面の試験（AT121〜AT125）とブラウザの確認、work 7 の分布と同梱の数値。
-- 実装で触らないもの: `docs/spec/`、調査資料、mainの置き場所とリリースの専用worktree、運用のEXE・設定・platformの保存先。他の設計（ERA.md、DREAM.md）の実装が持つ変更は、その設計の順番に任せる。
+  - キャラ設定が文面に出て、能力・人気・収支は変わらない: work 2 の AT105・AT129（状態のハッシュの一致）と発言・コメントの試験、work 4 のブラウザの確認（出来事の一覧に発言が出る）。
+  - Vの設定のランダム変更・ロック・たねコードで人生を始められる: work 1 の AT93・AT95・AT98、work 4 の画面の試験とブラウザの確認（ランダム変更・ロック・たねコードから結果まで）。
+  - 人生の位置の画面が、周回分布と同梱の数値を、区分の印と免責つきで示す: work 3 の計算例（AT118〜AT120）、work 5 の画面の試験（AT121〜AT125）とブラウザの確認、work 6 の分布と同梱の数値。
+- 実装で触らないもの: `docs/spec/`、調査資料、核のファイル（共通の核の作業の持ち物。work 3 の `src/api.js` の1行を除く）、mainの置き場所とリリースの専用worktree、運用のEXE・設定・platformの保存先。A・Bの設計の実装が持つ変更は、その設計の順番に任せる。
