@@ -198,7 +198,10 @@ export function createGraph({ ctrl, getModel, interactive = true, ui, markersFor
       for (const m of model.markers[track]) {
         const cx = x(m.i);
         const cy = laneY[track];
-        const shape = m.major
+        // 夢の印は星形（出来事の印と形で区別する）。
+        const shape = m.dream
+          ? s('path', { d: `M${cx} ${cy - 6} L${cx + 2} ${cy - 2} L${cx + 6} ${cy - 1.5} L${cx + 3} ${cy + 1.5} L${cx + 4} ${cy + 6} L${cx} ${cy + 3.5} L${cx - 4} ${cy + 6} L${cx - 3} ${cy + 1.5} L${cx - 6} ${cy - 1.5} L${cx - 2} ${cy - 2} Z`, class: 'dream-mark' })
+          : m.major
           ? s('rect', { x: cx - 4, y: cy - 4, width: 8, height: 8 })
           : track === 'v' ? s('path', { d: `M${cx - 5} ${cy - 4} L${cx + 5} ${cy - 4} L${cx} ${cy + 4} Z` }) : s('circle', { cx, cy, r: 4.5 });
         const mark = s('g', {
@@ -208,7 +211,7 @@ export function createGraph({ ctrl, getModel, interactive = true, ui, markersFor
             cursor = m.weekIndex;
             render();
           },
-        }, s('title', { text: `${track === 'v' ? 'VTuberとしての出来事' : '中の人としての出来事'} ${m.count}件` }), shape,
+        }, s('title', { text: `${track === 'v' ? 'VTuberとしての出来事' : '中の人としての出来事'}${m.dream ? '（夢の印を含む）' : ''} ${m.count}件` }), shape,
         m.count > 1 ? s('text', { x: cx + 6, y: cy + 4, class: 'marker-count', text: String(m.count) }) : null);
         layer.append(mark);
       }

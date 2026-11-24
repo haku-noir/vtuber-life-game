@@ -14,12 +14,13 @@ import {
   FAMILY_EVENT_DEFS, childWish, childWishEventDef, crisis, crisisEventDef, familyReturn, hintEventDef, respondToHints,
 } from './family.js';
 import { endConsider, endEventDef } from './endchoice.js';
+import { HEAVY_CHOICES, HEAVY_EVENTS } from './heavy.js';
 import { buildEpilogue } from './epilogue.js';
 import { chronicleSection, endingSection, peopleSection } from './summary.js';
 
 export default {
   id: 'life',
-  version: '5',
+  version: '6',
   register(reg) {
     reg.slice({ init: initLife, validate: validateLife });
     // 月初の計画（LIFE D4）: 本業の収入、生活費、家賃の差額、育児費、通いの交通費の順。
@@ -42,6 +43,9 @@ export default {
     // 家族と関係の重大イベント（LIFE D9、37章）。
     for (const def of [...FAMILY_EVENT_DEFS, hintEventDef, childWishEventDef, crisisEventDef]) reg.eventDef(def);
     for (const choice of [childWish, familyReturn, crisis]) reg.choice(choice);
+    // 重い出来事（EV86〜EV88。LIFE D15、CONTENT D7）。
+    for (const def of HEAVY_EVENTS) reg.eventDef(def);
+    for (const choice of HEAVY_CHOICES) reg.choice(choice);
     // 活動の区切り、後日談、結果の振り返り（LIFE D10〜D12）。
     reg.eventDef(endEventDef);
     reg.choice(endConsider);

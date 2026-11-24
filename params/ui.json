@@ -80,6 +80,18 @@
       "class": "ゲーム設定",
       "provisional": false
     },
+    "dream.presentationMs": {
+      "value": 3000,
+      "from": "DREAM D15（夢に届いた演出の帯を見せる時間。約3秒）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "dream.projectsShown": {
+      "value": 6,
+      "from": "DREAM D15（観察の画面の企画の関連カードの数）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
     "events.pageSize": {
       "value": 50,
       "from": "UI D7（出来事の一覧を1回に読む数）",

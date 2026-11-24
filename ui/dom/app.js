@@ -9,6 +9,7 @@ import { createEpilogue, createResult, createError } from './ending.js';
 import { createCompare } from './compare.js';
 import { createSeed, createSetup } from './setup.js';
 import { lifeposView } from './lifepos.js';
+import { dreamOverlayView } from './dream.js';
 import { formatYmJa } from '../app/format.js';
 import { STORAGE_NOTE } from '../app/labels.js';
 
@@ -97,9 +98,10 @@ export function mountApp({ root, overlay, announcer, controller: ctrl, ui }) {
     const d = ctrl.dialog;
     const n = ctrl.notice;
     const lp = ctrl.lifePosition;
-    const kindKey = `${d ? d.kind : ''}|${ctrl.settingsOpen}|${lp ? lp.page : ''}`;
-    const key = `${kindKey}|${d && d.kind === 'anotherEra' ? d.selected : ''}|${n ? n.text : ''}|${ctrl.settingsOpen ? JSON.stringify(ctrl.settings) : ''}|${lp ? `${lp.confirmUrl}` : ''}`;
-    const opening = kindKey !== overlayKindKey && (d || ctrl.settingsOpen || lp);
+    const dm = ctrl.dreamScreen;
+    const kindKey = `${d ? d.kind : ''}|${ctrl.settingsOpen}|${lp ? lp.page : ''}|${dm ? 'dream' : ''}`;
+    const key = `${kindKey}|${d && d.kind === 'anotherEra' ? d.selected : ''}|${n ? n.text : ''}|${ctrl.settingsOpen ? JSON.stringify(ctrl.settings) : ''}|${lp ? `${lp.confirmUrl}` : ''}|${dm ? `${dm.tab}|${dm.message}|${dm.version}|${JSON.stringify(dm.pick)}` : ''}`;
+    const opening = kindKey !== overlayKindKey && (d || ctrl.settingsOpen || lp || dm);
     if (key === overlayKey) return;
     overlayKey = key;
     overlayKindKey = kindKey;
@@ -108,10 +110,20 @@ export function mountApp({ root, overlay, announcer, controller: ctrl, ui }) {
       parts.push(h('div', { class: 'notice', role: 'status' }, h('span', null, n.text), button('閉じる', () => ctrl.dispatch('dismissNotice'), { class: 'quiet', dataset: { focusKey: 'notice-close' } })));
     }
     if (d) parts.push(dialogView(d));
+    else if (dm) parts.push(dreamOverlayView(ctrl));
     else if (lp) parts.push(lifeposView(ctrl));
     else if (ctrl.settingsOpen) parts.push(settingsView());
     overlay.replaceChildren(...parts);
-    if (lp && !d) {
+    if (dm && !d) {
+      // 夢の画面は見出しから読む。閉じたら夢のカードの入口へ戻る。
+      if (opening) {
+        const title = overlay.querySelector('#dream-title');
+        if (title) title.focus();
+      } else restoreFocus(focused, overlay);
+    } else if (!dm && dmWas && !d) {
+      const entry = root.querySelector('[data-focus-key="dream-open"]');
+      if (entry) entry.focus();
+    } else if (lp && !d) {
       // 人生の位置は見出しから読む（免責が先に読まれる）。URL を開く確かめでは「やめる」へ移り、やめたら押したボタンへ戻る。
       if (lp.confirmUrl && !lpWas.confirm) {
         lpWas.returnKey = focused;
@@ -133,7 +145,9 @@ export function mountApp({ root, overlay, announcer, controller: ctrl, ui }) {
       if (entry) entry.focus();
     } else restoreFocus(focused, overlay);
     lpWas = { open: Boolean(lp), confirm: lp ? lp.confirmUrl : null, returnKey: lpWas.returnKey };
+    dmWas = Boolean(dm);
   }
+  let dmWas = false;
 
   // 「同じ人を別の年で」（ERA D10）。開始年だけを選ぶ。元の年は候補にない。
   function anotherEraView(d) {
@@ -230,11 +244,12 @@ export function mountApp({ root, overlay, announcer, controller: ctrl, ui }) {
     const onControl = target && target.closest && target.closest('button, input, select, textarea, summary, a');
     if (event.key === 'Escape') {
       if (ctrl.dialog) ctrl.dispatch('cancelDialog');
+      else if (ctrl.dreamScreen) ctrl.dispatch('closeDream');
       else if (ctrl.lifePosition) ctrl.dispatch(ctrl.lifePosition.confirmUrl ? 'cancelOpenUrl' : 'closeLifePosition');
       else if (ctrl.settingsOpen) ctrl.dispatch('closeSettings');
       return;
     }
-    if (ctrl.dialog || ctrl.settingsOpen || ctrl.lifePosition) return;
+    if (ctrl.dialog || ctrl.settingsOpen || ctrl.lifePosition || ctrl.dreamScreen) return;
     if (s.name === 'card' && !s.held && !['Tab', 'Shift'].includes(event.key)) {
       if (!onControl) event.preventDefault();
       ctrl.dispatch('hold');

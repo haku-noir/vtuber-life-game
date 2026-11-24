@@ -39,6 +39,24 @@ function topRelease(state) {
   return list[0] ?? null;
 }
 
+// 活動の仲間の記録（核の出来事の記録のうち、活動の領域が args.peerId を付けたもの。LIFE D16、CONTENT D6）。
+// 生活は活動の状態を読まないので、共有した出来事の数は記録の数で数える。最少 epilogue.peerMinEvents 件。
+function topPeer(state, minEvents) {
+  const byPeer = new Map();
+  for (const e of state.events) {
+    if (e.area !== 'activity' || !e.args || typeof e.args.peerId !== 'string') continue;
+    const cur = byPeer.get(e.args.peerId) ?? { peerId: e.args.peerId, peer: null, kind: 'creator', ids: [], graduated: false };
+    cur.ids.push(e.id);
+    if (typeof e.args.peer === 'string') cur.peer = e.args.peer;
+    if (e.args.peerKind === 'clipper') cur.kind = 'clipper';
+    if (e.textKey === 'activity.peer.graduate') cur.graduated = true;
+    byPeer.set(e.args.peerId, cur);
+  }
+  const list = [...byPeer.values()].filter((p) => p.peer !== null && p.ids.length >= minEvents);
+  list.sort((a, b) => b.ids.length - a.ids.length || (a.ids[0] < b.ids[0] ? -1 : 1));
+  return list[0] ?? null;
+}
+
 function topAxis(state) {
   const cur = state.skills.current;
   return SKILL_AXES.reduce((best, a) => (cur[a] > cur[best] ? a : best), SKILL_AXES[0]);
@@ -80,6 +98,8 @@ function afterword(ctx) {
   if (rel) extra.push(card('e3', 'legacy', 'life.epilogue.legacy', { kind: rel.kind, year: Number(ym(rel.publishDate).slice(0, 4)) }, [rel.id]));
   const changes = life.history.filter((h) => h.kind === 'persona');
   if (changes.length > 0) extra.push(card('e6', 'legacy', 'life.epilogue.personas', { count: changes.length + 1 }, changes.map((h) => h.id)));
+  const peer = topPeer(state, ctx.params.epilogue.peerMinEvents);
+  if (peer) extra.push(card('e7', 'legacy', 'life.epilogue.peer', { peer: peer.peer, kind: peer.kind, graduated: peer.graduated }, peer.ids.slice(0, 10), ['memory']));
   const motivation = state.setup.person.life.motivation;
   const axis = topAxis(state);
   extra.push(card('e4', 'values', 'life.epilogue.values', { motivation, axis }, [], [`${motivation}:${axis}`]));

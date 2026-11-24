@@ -23,10 +23,13 @@ export function commentsBlock(c, { density, ui }) {
 
 function statPairs(card) {
   const pair = (label, value) => [h('dt', null, label), h('dd', null, value)];
+  // 有料の音声作品は再生を持たず、販売本数を出す。試聴は「試聴の再生」と書く（DREAM D13、仕様5.5）。
+  if (card.sold !== null && card.sold !== undefined) return h('dl', { class: 'pairs compact' }, pair('販売本数', `${formatInt(card.sold)}本`));
+  const views = card.kind === 'voice_trial' ? '試聴の再生' : '再生';
   return h('dl', { class: 'pairs compact' },
-    pair('今週の再生', formatInt(card.viewsThisWeek)),
-    pair('先週の再生', formatInt(card.viewsLastWeek)),
-    pair('累計の再生', formatInt(card.views)),
+    pair(`今週の${views}`, formatInt(card.viewsThisWeek)),
+    pair(`先週の${views}`, formatInt(card.viewsLastWeek)),
+    pair(`累計の${views}`, formatInt(card.views)),
     pair('作品コメント', formatInt(card.comments)),
     pair('登録への寄与', formatPeople(card.subscribersGained)));
 }
@@ -40,7 +43,7 @@ export function workCard(card, { open = false, detail = null, onToggle = null, d
   const topics = Array.isArray(card.topics) ? card.topics : [];
   return h('article', { class: `work-card${card.trending ? ' trending' : ''}`, 'aria-label': card.title },
     h('h3', null, card.title, card.trending ? h('span', { class: 'badge hot' }, '話題の作品') : null),
-    h('p', { class: 'note' }, `${card.kindLabel}・${card.themeLabel}・${formatDateJa(card.publishDate)}公開`),
+    h('p', { class: 'note' }, [card.kindLabel, card.themeLabel, `${formatDateJa(card.publishDate)}公開`].filter(Boolean).join('・')),
     statPairs(card),
     topics.length ? h('p', { class: 'topics' }, topics.map((t) => `${TOPIC[t.type] ?? t.type} ${formatYmJa(t.date)}`).join('、')) : null,
     onToggle ? button(open ? '閉じる' : '詳しく見る', onToggle, { class: 'quiet', 'aria-expanded': open ? 'true' : 'false', dataset: { focusKey: `work-${card.id}` } }) : null,
