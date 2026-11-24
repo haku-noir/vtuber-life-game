@@ -13,11 +13,11 @@ import { DETAIL_KEYS, MAIN_KEYS, nameStatusOf } from '../../ui/app/setup-model.j
 const params = loadParamFiles();
 const ui = unwrapUiParams(readJson('params/ui.json'));
 
-function make(master = 7, extra = {}) {
-  const ctrl = createController({ api, params, ui, store: createSaveStore(createMemoryBackend()), settings: defaultSettings(ui), random: () => master, ...extra });
+function make(master = 7, extra = {}, backend = createMemoryBackend()) {
+  const ctrl = createController({ api, params, ui, store: createSaveStore(backend), settings: defaultSettings(ui), random: () => master, ...extra });
   let t = 0;
   ctrl.frame(t);
-  return { ctrl, step: (ms) => { t += ms; ctrl.frame(t); } };
+  return { ctrl, backend, step: (ms) => { t += ms; ctrl.frame(t); } };
 }
 
 const item = (ctrl, key) => [...ctrl.screen.main, ...ctrl.screen.details].find((i) => i.key === key);
@@ -173,9 +173,10 @@ test('画面: 名前の台帳で置き換える状態の名前は、たねコー
 });
 
 test('画面: 保存があるときに「少し選んで始める」「たねコードから始める」を押すと、前の人生が消えることを確かめる', async () => {
-  const { ctrl } = make(23);
+  const { ctrl, step } = make(23);
   await ctrl.init();
   await ctrl.dispatch('born');
+  step(ui.confirmCard.autoCloseMs + 10);
   await ctrl.idle();
   await ctrl.init();
   for (const [action, screenName] of [['pickStart', 'setup'], ['seedStart', 'seed']]) {
@@ -186,4 +187,79 @@ test('画面: 保存があるときに「少し選んで始める」「たねコ
     await ctrl.dispatch('confirmDialog');
     assert.equal(ctrl.screen.name, screenName);
   }
+});
+
+test('画面: 確認カードの人生は始まるまで保存せず、「少し変える」で捨ててタイトルへ戻ると、前の保存がそのまま残る', async () => {
+  // 前の人生を始めて保存する。
+  const first = make(31);
+  await first.ctrl.init();
+  await first.ctrl.dispatch('born');
+  first.step(ui.confirmCard.autoCloseMs + 10);
+  await first.ctrl.idle();
+  const saved = first.backend.slots.current.runId;
+  assert.ok(saved);
+  // 次の人生を「生まれる」で作り、カードを止めて「少し変える」、そのままタイトルへ戻る。
+  const second = make(57, {}, first.backend);
+  await second.ctrl.init();
+  const before = second.ctrl.titleInfo;
+  await second.ctrl.dispatch('born');
+  await second.ctrl.dispatch('confirmDialog');
+  await second.ctrl.idle();
+  assert.equal(second.ctrl.screen.name, 'card');
+  assert.equal(first.backend.slots.current.runId, saved);
+  await second.ctrl.dispatch('hold');
+  await second.ctrl.dispatch('adjust');
+  assert.equal(second.ctrl.screen.name, 'setup');
+  await second.ctrl.dispatch('backToTitle');
+  await second.ctrl.idle();
+  assert.equal(first.backend.slots.current.runId, saved);
+  assert.deepEqual(second.ctrl.titleInfo, before);
+  // 設定の画面から始めると、そこで初めて保存が置き換わる。
+  await second.ctrl.dispatch('pickStart');
+  await second.ctrl.dispatch('confirmDialog');
+  await second.ctrl.dispatch('startSetup');
+  await second.ctrl.idle();
+  assert.notEqual(first.backend.slots.current.runId, saved);
+  // たねコードの人生も、「このまま始める」で初めて保存する。
+  const third = make(58, {}, createMemoryBackend());
+  await third.ctrl.init();
+  await third.ctrl.dispatch('seedStart');
+  await third.ctrl.dispatch('seedSubmit', api.encodeSetupSeed({ params, setup: api.quickStart({ params, seeds: api.seedsFromMaster(5) }) }).code);
+  await third.ctrl.idle();
+  assert.equal(third.backend.slots.current, null);
+  await third.ctrl.dispatch('startAsIs');
+  await third.ctrl.idle();
+  assert.ok(third.backend.slots.current && third.backend.slots.current.runId);
+});
+
+test('画面: 結果の画面にたねコードがあり、別年代の人生の確認カードは止めても「Vの設定を少し変える」を出さない', async () => {
+  const { ctrl, step } = make(3, { settings: { ...defaultSettings(ui), speed: 4 } });
+  await ctrl.init();
+  await ctrl.dispatch('born');
+  for (let i = 0; i < 40 && ctrl.screen.name !== 'observe'; i += 1) step(1000);
+  for (let i = 0; i < 5; i += 1) {
+    const c = ctrl.screen.choice;
+    if (c && c.armed) {
+      await ctrl.dispatch('selectOption', c.pending.options[0].id);
+      await ctrl.dispatch('confirmChoice');
+    }
+    step(1000);
+  }
+  if (ctrl.screen.choice && !ctrl.screen.choice.collapsed) await ctrl.dispatch('collapseChoice');
+  await ctrl.dispatch('askEnd');
+  await ctrl.dispatch('confirmDialog');
+  while (ctrl.screen.name === 'epilogue') await ctrl.dispatch('skip');
+  await ctrl.idle();
+  assert.equal(ctrl.screen.name, 'result');
+  const seed = ctrl.seedCode();
+  assert.match(seed.code, /^VTL5-/);
+  assert.equal(api.decodeSetupSeed({ params, code: seed.code }).ok, true);
+  const year = ctrl.screen.meta.startYear >= 2020 ? 2017 : 2024;
+  await ctrl.dispatch('anotherEra');
+  await ctrl.dispatch('selectYear', year);
+  await ctrl.dispatch('confirmDialog');
+  await ctrl.idle();
+  assert.equal(ctrl.screen.name, 'card');
+  await ctrl.dispatch('hold');
+  assert.deepEqual(ctrl.actions(), ['startAsIs']);
 });

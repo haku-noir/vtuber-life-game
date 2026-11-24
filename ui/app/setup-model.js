@@ -51,7 +51,7 @@ function itemView(item, notes) {
 }
 
 // 設定の画面の中身。setup は今の開始設定、described は describeSetup の結果（人物の行に使う）。
-export function buildSetupScreen({ api, params, setup, described, locks = [], history = [], detailsOpen = false, profileOpen = false, message = null, seedCode = null }) {
+export function buildSetupScreen({ api, params, setup, described, locks = [], history = [], detailsOpen = false, profileOpen = false, message = null, seedCode = null, focusKey = null }) {
   const options = api.setupOptions({ params, setup });
   const check = api.checkSetup({ params, setup });
   const byKey = itemsByKey(options);
@@ -77,6 +77,8 @@ export function buildSetupScreen({ api, params, setup, described, locks = [], hi
     confirms: check.confirms,
     message,
     seedCode,
+    // 描画の後にフォーカスを移す先（自由入力を受け付けた後は、その項目の選択の欄）。
+    focusKey,
   };
 }
 

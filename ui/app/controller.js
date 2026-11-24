@@ -48,6 +48,8 @@ export function createController({ api, params, ui, store, settings, persistSett
   // 今のゲームの開始設定（たねコードと「Vの設定を少し変える」に使う。読み込んだゲームでは保存から読む）。
   let currentSetup = null;
   let seedMemo = { game: null, value: null };
+  // 確認カードの人生は、カードを閉じて始まるまで保存しない（CHARACTER D8、UI D2。「少し変える」で捨てられる）。
+  let startPending = false;
   let visible = true;
   let lastFrame = null;
   let dirty = false;
@@ -112,6 +114,7 @@ export function createController({ api, params, ui, store, settings, persistSett
     viewNames = new Set();
     described = null;
     currentSetup = null;
+    startPending = false;
   }
 
   // 今のゲームの開始設定。新しく始めた人生は手元の写し、読み込んだ人生は保存の写しから読む。
@@ -300,6 +303,10 @@ export function createController({ api, params, ui, store, settings, persistSett
 
   // ---------------- 保存 ----------------
 
+  function idleSave() {
+    return saving.pending ?? Promise.resolve();
+  }
+
   function canSave() {
     return Boolean(game) && !errorState();
   }
@@ -350,9 +357,20 @@ export function createController({ api, params, ui, store, settings, persistSett
   }
 
   // 確認カード。たねコードから始めたときは自動で閉じず（held）、読込みの知らせを添える（CHARACTER D8）。
-  function goCard({ held = false, notices = [] } = {}) {
+  // adjustable: 止めた後に「Vの設定を少し変える」を出すか（QS1 とたねの人生。別年代の人生は開始年を保てないので出さない）。
+  function goCard({ held = false, notices = [], adjustable = false } = {}) {
     session.setManual(true);
-    setScreen({ name: 'card', card: described ? described.card : null, traits: described ? described.traits ?? [] : [], world: described ? described.world ?? null : null, held, elapsed: 0, notices: [...notices] });
+    startPending = true;
+    setScreen({ name: 'card', card: described ? described.card : null, traits: described ? described.traits ?? [] : [], world: described ? described.world ?? null : null, held, elapsed: 0, notices: [...notices], adjustable });
+  }
+
+  // 確認カードを閉じて人生を始める（自動で閉じるか「このまま始める」）。ここで初めて保存する。
+  function startFromCard() {
+    goDigest();
+    if (startPending) {
+      startPending = false;
+      requestSave();
+    }
   }
 
   // ---------------- 開始前のVの設定（CHARACTER D5〜D8） ----------------
@@ -372,7 +390,10 @@ export function createController({ api, params, ui, store, settings, persistSett
     detachGame();
     dialog = null;
     const shown = api.describeSetup({ params, setup });
-    setScreen(buildSetupScreen({ api, params, setup, described: shown, ...keep }));
+    const next = buildSetupScreen({ api, params, setup, described: shown, ...keep });
+    // 設定の画面の中の操作では画面を作り直さず（同じ seq）、押した場所にフォーカスを残す（キーボードの操作。UI D13）。
+    if (screen.name === 'setup') screen = { ...next, seq: screen.seq };
+    else setScreen(next);
   }
 
   function keepOf(s, extra = {}) {
@@ -380,19 +401,20 @@ export function createController({ api, params, ui, store, settings, persistSett
   }
 
   // 新しい開始設定にする（今のものを履歴に足す）。
-  function changeSetup(make) {
+  // refused は断られたときに画面に残すもの（自由入力の欄と書いた文字。キーボードで直せるように）。
+  function changeSetup(make, refused = {}, done = {}) {
     const s = screen;
     let next;
     try {
       next = make(s.setup);
     } catch (error) {
       if (error && error.name === 'RefusedError') {
-        screen = { ...s, message: refusedText(error) };
+        screen = { ...s, message: refusedText(error), ...refused };
         return;
       }
       throw error;
     }
-    goSetup(next, keepOf(s, { history: pushHistory(s.history, s.setup, ui.setup.historySize) }));
+    goSetup(next, keepOf(s, { history: pushHistory(s.history, s.setup, ui.setup.historySize), ...done }));
   }
 
   // 設定の画面から始める。誤りがあれば始めず、確かめることがあれば聞く。確認カードは出さずダイジェストへ（CHARACTER D8）。
@@ -453,9 +475,8 @@ export function createController({ api, params, ui, store, settings, persistSett
     attachGame(g);
     described = keep;
     currentSetup = r.setup;
-    goCard({ held: true, notices: r.notices });
+    goCard({ held: true, notices: r.notices, adjustable: true });
     emit();
-    await requestSave();
   }
 
   function setupItem(key) {
@@ -475,7 +496,7 @@ export function createController({ api, params, ui, store, settings, persistSett
         break;
       }
       case 'setupFree':
-        if (payload && setupItem(payload.key)) changeSetup((setup) => api.pickSetupItem({ params, setup, key: payload.key, text: payload.text }));
+        if (payload && setupItem(payload.key)) changeSetup((setup) => api.pickSetupItem({ params, setup, key: payload.key, text: payload.text }), { freeKey: payload.key, freeDraft: payload.text }, { focusKey: `pick-${payload.key}` });
         break;
       case 'setupBlank':
         if (payload && setupItem(payload.key) && setupItem(payload.key).blank) changeSetup((setup) => api.pickSetupItem({ params, setup, key: payload.key, blank: true }));
@@ -645,7 +666,6 @@ export function createController({ api, params, ui, store, settings, persistSett
     goCard();
     announce(`同じ人を${startYear}年に置きます`);
     emit();
-    await requestSave();
   }
 
   // 比較の元を読み込み、2つの人生の写しで比較の画面を開く。別の版の保存なら比べない（AT40（一部））。
@@ -729,9 +749,8 @@ export function createController({ api, params, ui, store, settings, persistSett
     attachGame(g);
     described = keep;
     currentSetup = startedSetup;
-    goCard();
+    goCard({ adjustable: true });
     emit();
-    await requestSave();
   }
 
   async function continueSaved() {
@@ -902,7 +921,7 @@ export function createController({ api, params, ui, store, settings, persistSett
         if (!screen.held) {
           screen.elapsed += elapsed;
           if (screen.elapsed >= ui.confirmCard.autoCloseMs) {
-            goDigest();
+            startFromCard();
             emit();
           }
         }
@@ -998,7 +1017,7 @@ export function createController({ api, params, ui, store, settings, persistSett
         break;
       case 'card':
         // 止めたときだけ「Vの設定を少し変える」と「このまま始める」（AT92）。ランダム変更はここにない。
-        if (screen.held) list.push('startAsIs', 'adjust');
+        if (screen.held) list.push('startAsIs', ...(screen.adjustable ? ['adjust'] : []));
         else list.push('hold');
         break;
       case 'setup':
@@ -1132,9 +1151,10 @@ export function createController({ api, params, ui, store, settings, persistSett
           screen = { ...screen, held: true };
           emit();
         } else if (type === 'startAsIs' && screen.held) {
-          goDigest();
+          startFromCard();
           emit();
-        } else if (type === 'adjust' && screen.held) {
+          await idleSave();
+        } else if (type === 'adjust' && screen.held && screen.adjustable) {
           // 作ったゲームを捨て、同じシードで設定の画面へ（人物は変わらない）。
           const setup = setupOfGame();
           if (setup) {

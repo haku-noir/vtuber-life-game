@@ -12,7 +12,12 @@ function pairList(list) {
 function freeForm(ctrl, item) {
   if (!item.free) return null;
   const parts = item.free.parts;
+  // 断られた自由入力は、欄を開いたまま書いた文字を残す（キーボードで直せるように）。
+  const s = ctrl.screen;
+  const draft = s.freeKey === item.key ? s.freeDraft : null;
+  const draftOf = (part) => (draft === null || draft === undefined ? '' : parts ? String(draft[part] ?? '') : String(draft));
   const inputs = (parts ?? ['text']).map((part) => h('input', {
+    value: draftOf(part),
     type: 'text',
     class: 'free-input',
     maxlength: String(item.free.limit * 2),
@@ -24,7 +29,7 @@ function freeForm(ctrl, item) {
     const text = parts ? Object.fromEntries(parts.map((p, i) => [p, inputs[i].value])) : inputs[0].value;
     ctrl.dispatch('setupFree', { key: item.key, text });
   };
-  return h('details', { class: 'free' },
+  return h('details', { class: 'free', open: s.freeKey === item.key },
     h('summary', null, '自由に書く'),
     h('form', { onsubmit: (event) => { event.preventDefault(); submit(); } },
       inputs,
@@ -105,6 +110,11 @@ export function createSetup(ctrl) {
         button('タイトルへ', () => ctrl.dispatch('backToTitle'), { class: 'quiet', dataset: { focusKey: 'backToTitle' } }),
         button('始める', () => ctrl.dispatch('startSetup'), { class: 'primary', dataset: { focusKey: 'startSetup' } })),
     );
+    // 自由入力を受け付けた後など、フォーカスしていた欄がなくなったときは、画面の論理が示す欄へ移す。
+    if (s.focusKey && (!el.contains(document.activeElement) || document.activeElement === document.body)) {
+      const target = el.querySelector(`[data-focus-key="${s.focusKey}"]`);
+      if (target) target.focus();
+    }
   }
   render();
   return { el, update: render };

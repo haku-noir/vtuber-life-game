@@ -107,7 +107,7 @@ test('AT96: 開始前の画面は人物の文だけを出し、希少度・総�
   await env.ctrl.init();
   await env.ctrl.dispatch('born');
   const card = env.ctrl.screen;
-  assert.deepEqual(Object.keys(card).sort(), ['card', 'elapsed', 'held', 'name', 'notices', 'seq', 'traits', 'world']);
+  assert.deepEqual(Object.keys(card).sort(), ['adjustable', 'card', 'elapsed', 'held', 'name', 'notices', 'seq', 'traits', 'world']);
   assert.deepEqual(card.traits, SAMPLE_DESCRIBE.traits);
   assert.equal(card.world, null);
   env.step(ui.confirmCard.autoCloseMs);
@@ -335,6 +335,10 @@ test('画面: 保存があるときに「生まれる」を押すと確かめ、
   await second.ctrl.dispatch('confirmDialog');
   await second.ctrl.idle();
   assert.equal(second.ctrl.screen.name, 'card');
+  // 確認カードの間は保存しない（「少し変える」で捨てられる。CHARACTER D8）。カードを閉じて始まったら置き換わる。
+  assert.equal(backend.slots.current.runId, runId);
+  second.step(ui.confirmCard.autoCloseMs + 10);
+  await second.ctrl.idle();
   assert.notEqual(backend.slots.current.runId, runId);
 });
 
