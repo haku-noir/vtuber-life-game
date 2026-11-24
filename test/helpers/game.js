@@ -30,6 +30,32 @@ export function answerWith(map, fallback = answerFirst) {
   };
 }
 
+// 回答の決まり（AT104。OMAKASE D10）: おまかせの人生が決めた選択（decisionId → optionId）は同じ選択肢を答え、
+// ほかは fallback に任せる。
+export function answerLike(decided, fallback = answerFirst) {
+  return (pending, game) => (decided.has(pending.decisionId) ? decided.get(pending.decisionId) : fallback(pending, game));
+}
+
+// おまかせで決めた回答（decisionId → optionId）。
+export function omakaseDecisions(state) {
+  return new Map(state.decisions.filter((d) => d.status === 'answered' && d.by === 'omakase').map((d) => [d.decisionId, d.optionId]));
+}
+
+// 比べるための写し（AT104）: 決めた人と理由、おまかせの状態、操作の列を除く。ほかの状態はすべて残す。
+export function withoutDecider(state) {
+  const s = JSON.parse(JSON.stringify(state));
+  delete s.omakase;
+  delete s.opLog;
+  for (const d of s.decisions) delete d.by;
+  for (const e of s.events) {
+    if (e.choice) {
+      delete e.choice.by;
+      delete e.choice.because;
+    }
+  }
+  return s;
+}
+
 // RESULT まで進める。onStep(game, result) を毎回呼ぶ。
 export function runToEnd(game, answer = answerFirst, { maxSteps = 5000, onStep, finish = true } = {}) {
   let steps = 0;

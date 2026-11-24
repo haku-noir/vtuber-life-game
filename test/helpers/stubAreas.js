@@ -422,3 +422,41 @@ export const lineActivity = {
     reg.text({ prefix: 'activity.', render: (key) => '活動:' + key, line: (key, args, { voice, ending }) => voice.style + ':' + ending });
   },
 };
+
+// おまかせの試験（OMAKASE D10）: 仮の領域の選択に omakase.pick を足す。picks は choice id → pick(ctx, instance)。
+// outcome が真なら、回答の後の結果の抽選（decisionId と optionId のキー）を記録の引数に入れる（AT104 の一致を確かめるため）。
+export function withOmakase(area, picks, { outcome = false } = {}) {
+  return {
+    id: area.id,
+    version: area.version,
+    register(reg) {
+      const wrapped = {
+        ...reg,
+        choice(spec) {
+          let next = picks[spec.id] ? { ...spec, omakase: { pick: picks[spec.id] } } : spec;
+          if (outcome) {
+            const apply = next.apply;
+            next = {
+              ...next,
+              apply: (ctx, inst, optionId) => {
+                const r = apply(ctx, inst, optionId) ?? {};
+                const roll = ctx.rng.uniform('outcome', ctx.decision.decisionId, ctx.decision.optionId);
+                return { ...r, args: { ...(r.args ?? {}), roll } };
+              },
+            };
+          }
+          reg.choice(next);
+        },
+      };
+      area.register(Object.freeze(wrapped));
+    },
+  };
+}
+
+// おまかせの試験の開始設定: 仮の開始設定に基本気質と活動との距離感を足す。
+export function omakaseSetup({ seed = 1, disposition, distance = 'balanced', ...rest } = {}) {
+  const setup = stubSetup({ seed, ...rest });
+  const axes = ['sociability', 'caution', 'planning', 'expressiveness', 'competitiveness', 'curiosity', 'careOrientation', 'feedbackSensitivity'];
+  const d = disposition ?? Object.fromEntries(axes.map((a, i) => [a, Math.round(keyedUniform(seed, 'stub', 'disposition', i) * 1000) / 1000]));
+  return { ...setup, person: { ...setup.person, coreDisposition: d }, runSetup: { ...setup.runSetup, policy: { id: 'stub', distance, voiceTraining: false } } };
+}

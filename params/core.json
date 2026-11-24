@@ -61,6 +61,36 @@
       "from": "ARCHITECTURE D10・D11（読込みの検査の上限）",
       "class": "ゲーム設定",
       "provisional": false
+    },
+    "omakase.leanMax": {
+      "value": 0.6,
+      "from": "OMAKASE D3（気質の軸1つの強さの上限。軸1つの倍率は0.4〜1.6）",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "omakase.reasonMin": {
+      "value": 0.15,
+      "from": "OMAKASE D3（理由の行に出す軸の寄与の下限）",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "omakase.reasonAxes": {
+      "value": 2,
+      "from": "OMAKASE D3（理由の行に出す軸の数の上限）",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "omakase.distanceReason": {
+      "value": 1.2,
+      "from": "OMAKASE D3（距離感を理由の行に出す倍率の下限）",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "omakase.becauseMax": {
+      "value": 3,
+      "from": "OMAKASE D3（1つの決定の理由の行の上限）",
+      "class": "ゲーム設定",
+      "provisional": true
     }
   }
 }

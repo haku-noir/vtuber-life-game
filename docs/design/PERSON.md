@@ -279,7 +279,7 @@ v0.1.0 の範囲（利用者、2026-11-18）は仕様21.2の段階A、21.3の段
 | `skillsInitial` | 核の軸のidをキーにしたオブジェクト、各整数0〜100 | 核 | 核が器 `skills` の初期値とデビュー時の値にする |
 | `life` | `{ region: 'regional_family_home'｜'regional_city'｜'metropolitan_area', motivation: 'hobby'｜'expression'｜'professional_interest', livingCostYen, openingBalanceYen }` | 生活（初期資金は核。下の「核に求めること」） | `livingCostYen` は開始時の住まいの家賃を含む月の生活費。首都圏の人には上京の出来事を作らない（3.5） |
 | `household` | `{ status: 'single'｜'dating'｜'married'｜'partnered', singleParent, partner: null｜{ id: 'np1', cohabiting, incomeBand: 'low'｜'mid'｜'high'｜null, careShare: 0.30〜0.70｜null, goodness: 60〜85 }, children: [{ id: 'nc1', ageMonthsAtStart }], birthRole: 'self'｜'partner'｜'not_applicable' }` | 生活 | 生活が `areas.life` の HouseholdState の初期値にする。育児の時間・費用・活動時間帯は生活の調整値で計算する |
-| `coreDisposition`、`coreDispositionHash` | 8軸0〜1、検査用のハッシュ | 活動、生活（読むだけ） | 文面や選択の傾向に使ってよいが、登録者・再生・技術・収支の倍率にしない（30.2、30.5） |
+| `coreDisposition`、`coreDispositionHash` | 8軸0〜1、検査用のハッシュ | 活動、生活、核（読むだけ。核はおまかせの決め方で `ctx.omakase` に写して渡す。OMAKASE D3） | 文面や選択の傾向に使ってよいが、登録者・再生・技術・収支の倍率にしない（30.2、30.5） |
 | `naturalSpeech` | `{ firstPerson, acknowledgement }` | なし（v0.1.0） | 素がにじむ出来事（EV56、EV69）の版で使う |
 
 `setup.runSetup`（RunSetupTemplate、Vシード）:
@@ -288,7 +288,7 @@ v0.1.0 の範囲（利用者、2026-11-18）は仕様21.2の段階A、21.3の段
 |---|---|---|---|
 | `persona` | `{ label: 'VT-07'（自由入力なら書いた名前）, nameId（自由入力なら null）, format: 'video'｜'shorts'｜'music'｜'stream', liveMode: 'off'｜'regular' }` | 核、活動、年代 | 核が名義・チャンネルを作る。形式の名前はP-22の `formats` の名前と同じ。年代は形式で得意形式の合う事務所を選ぶ |
 | `appearance` | `{ id, hair, outfit, color }` | 画面 | モデルの方式は年代の世界の部分 `setup.world.avatar` と `ctx.world` |
-| `policy` | `{ id, distance: 'hobby'｜'balanced'｜'career', voiceTraining }` | 活動、生活 | `distance` は4.1の活動との距離感（趣味／本業と両立／将来は専業志向）。QS1は `hobby` と `balanced` だけを作るが、3つとも受け付ける。`voiceTraining` はボイトレの習慣（4.1、4.3、P-22 `lesson`） |
+| `policy` | `{ id, distance: 'hobby'｜'balanced'｜'career', voiceTraining }` | 活動、生活、核（`distance` だけ。おまかせの決め方。OMAKASE D3） | `distance` は4.1の活動との距離感（趣味／本業と両立／将来は専業志向）。QS1は `hobby` と `balanced` だけを作るが、3つとも受け付ける。`voiceTraining` はボイトレの習慣（4.1、4.3、P-22 `lesson`） |
 | `topics` | `{ main: 'broad', secondary: null }` | 活動（使うなら） | |
 | `personaStyle` | `{ primary: 'natural', secondary: null }` | なし（v0.1.0） | |
 | `characterProfile` | CS01〜CS15の候補IDと `formerTitle`。自由入力の欄は `custom` で、語は `custom.<欄>` | 画面（人物の読取り経由）。文面は声（核の `voiceOf`）を通す | 計算に使わない（34.4、34.12）。他の領域は読まず、声の語だけを使う（CHARACTER D2） |

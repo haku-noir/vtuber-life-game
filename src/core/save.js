@@ -7,6 +7,7 @@ import { SKILL_AXES, PERSONA_ORIGINS, PERSONA_STATUSES, LIVE_MODES, RELEASE_STAT
 import { LEDGER_KINDS } from './ledger.js';
 import { checkSummarySection } from './views.js';
 import { CORE_VERSION, GAME_VERSION, SAVE_FORMAT } from './version.js';
+import { DECIDERS, omakaseOnAt, omakaseToggles } from './omakase.js';
 
 export const SAVE_KIND = 'vtuber-life-save';
 export const LOAD_REASONS = Object.freeze(['not_a_save', 'corrupt', 'other_version', 'invalid_state']);
@@ -125,7 +126,7 @@ export function checkState(state, { tables, paramSet }) {
 const SHAPE = Object.freeze({
   run: 'object', setup: 'object', skills: 'object', personas: 'array', channels: 'array', releases: 'array', areas: 'object',
   week: 'object?', weeks: 'array', ledger: 'object', events: 'array', eventMeta: 'object', schedule: 'array', pending: 'object?',
-  decisions: 'array', majorByMonth: 'object', epilogue: 'object?', summary: 'object?', opLog: 'array', nextIds: 'object',
+  decisions: 'array', majorByMonth: 'object', epilogue: 'object?', summary: 'object?', opLog: 'array', omakase: 'object', nextIds: 'object',
 });
 
 function shapeProblems(state) {
@@ -163,6 +164,7 @@ export function validateState(state, { tables, paramSet }) {
   const p = shapeProblems(state);
   if (p.length) return p;
   const limits = paramSet.values.core.limits;
+  const becauseMax = paramSet.values.core.omakase.becauseMax;
   const need = (cond, message) => { if (!cond) p.push(message); };
 
   // 文字列の長さと制御文字（どこにあっても）。
@@ -264,6 +266,15 @@ export function validateState(state, { tables, paramSet }) {
     need(isInt(e.date) && e.date >= run.startDate && e.date <= run.date, `event ${e.id} date`);
     need(['daily', 'milestone', 'major'].includes(e.category) && ['v', 'life'].includes(e.track) && ['public', 'private'].includes(e.visibility), `event ${e.id} kind`);
     need(typeof e.textKey === 'string' && Array.isArray(e.targetIds) && e.targetIds.every(isToken), `event ${e.id} text or targets`);
+    // 選択の記録の決めた人と理由（OMAKASE D6）。おまかせは理由の行が1行以上、プレイヤーは空。
+    if (e.choice !== null) {
+      const c = e.choice;
+      need(DECIDERS.includes(c.by), `event ${e.id} choice.by`);
+      const because = c.because;
+      need(Array.isArray(because) && because.length <= becauseMax && because.every((b) => isObj(b) && typeof b.textKey === 'string'
+        && (b.textKey.startsWith('core.omakase.') || b.textKey.startsWith(`${e.area}.`)) && isObj(b.args)), `event ${e.id} choice.because`);
+      if (Array.isArray(because)) need(c.by === 'omakase' ? because.length >= 1 : because.length === 0, `event ${e.id} because does not match the decider`);
+    }
   }
 
   need(prevLine === run.lineCount, `run.lineCount ${run.lineCount} differs from the last lineNo ${prevLine}`);
@@ -340,6 +351,22 @@ export function validateState(state, { tables, paramSet }) {
     need(run.status !== 'CHOICE', 'CHOICE without a pending decision');
   }
   for (const d of state.decisions) need(['answered', 'canceled'].includes(d.status) && isInt(d.date), 'a decision entry');
+  // おまかせ（OMAKASE D7）: 状態は操作の列の最後の入り切りと合い、おまかせの回答はその時点で入っていたもの、
+  // プレイヤーの回答は操作の列に同じ回答があるもの。
+  const om = state.omakase;
+  need(typeof om.on === 'boolean' && (om.on ? isInt(om.since) && om.since >= run.startDate && om.since <= run.date : om.since === null), 'omakase state');
+  const toggles = omakaseToggles(state.opLog);
+  for (const t of toggles) need(typeof t.on === 'boolean', 'an omakase toggle needs { on: true|false }');
+  const last = toggles[toggles.length - 1];
+  need(om.on === (last ? last.on === true : false) && (!om.on || om.since === last.date), 'omakase state differs from the operation log');
+  const chosen = new Set(state.opLog.filter((op) => op.op === 'choose').map((op) => op.decisionId));
+  for (const d of state.decisions) {
+    if (d.status !== 'answered') continue;
+    need(DECIDERS.includes(d.by) && isCount(d.step), `decision ${d.decisionId} by and step`);
+    if (d.by === 'omakase') need(omakaseOnAt(toggles, d.step), `decision ${d.decisionId} was decided by omakase while it was off`);
+    if (d.by === 'player') need(chosen.has(d.decisionId), `decision ${d.decisionId} has no answer in the operation log`);
+  }
+  if (state.pending && state.pending.undecided !== undefined) need(state.pending.undecided === true, 'pending undecided');
   for (const op of state.opLog) {
     need(['choose', 'endObservation', 'finishEpilogue', 'act'].includes(op.op) && isInt(op.date) && isCount(op.step), 'an opLog entry');
     if (op.op === 'act') {

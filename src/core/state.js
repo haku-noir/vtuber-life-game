@@ -163,6 +163,8 @@ export function createState({ setup, paramSet, areas }) {
     epilogue: null,
     summary: null,
     opLog: [],
+    // 重大な選択のおまかせ（OMAKASE D2）。初めは切ってあり、核の操作 core.omakase で入り切りする。
+    omakase: { on: false, since: null },
     nextIds: { persona: 2, channel: 2, release: 1, event: 1, schedule: 1 },
   };
 }

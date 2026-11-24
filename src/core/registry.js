@@ -1,6 +1,8 @@
 // 差込口（ARCHITECTURE D2）。領域は { id, version, register(reg) } を書き出し、register で登録する。
 // 処理の順は段階の固定の順と、段階の中の番号で決まる。番号は領域ごとの帯の中から選ぶ。
 
+import { OMAKASE_OPERATION, OMAKASE_OPERATION_ID } from './omakase.js';
+
 export const AREA_IDS = Object.freeze(['person', 'era', 'activity', 'life', 'dream']);
 
 // 段階（D2の表）。到達の判定は結果の反映（afterPeriod）の夢の帯で行う。
@@ -67,7 +69,8 @@ export function createRegistry({ bands = ORDER_BANDS } = {}) {
     world: null,
     personaInit: null,
     voice: null,
-    operations: new Map(),
+    // 核が持つ利用者の操作（おまかせの入り切り。OMAKASE D2）は、どの表にも最初から入れる（保存の検査でも使う）。
+    operations: new Map([[OMAKASE_OPERATION_ID, OMAKASE_OPERATION]]),
     setupViews: new Map(),
   };
   let finalized = null;
@@ -203,6 +206,10 @@ export function createRegistry({ bands = ORDER_BANDS } = {}) {
         if (spec.visibility !== undefined && !VISIBILITY.includes(spec.visibility)) fail(area, `choice ${spec.id} visibility must be ${VISIBILITY.join('/')}`);
         checkPriority(area, 'choice', spec);
         needFn(area, 'choice', spec.id, spec, ['eligible', 'build', 'apply']);
+        // おまかせの対象の選択だけが持つ任意の欄（OMAKASE D3）。持たない選択は、おまかせでも止まる。
+        if (spec.omakase !== undefined && (spec.omakase === null || typeof spec.omakase !== 'object' || typeof spec.omakase.pick !== 'function')) {
+          fail(area, `choice ${spec.id} omakase must be { pick(ctx, instance) }`);
+        }
         tables.choices.set(spec.id, Object.freeze({ ...spec, area, urgent: spec.urgent === true, visibility: spec.visibility ?? 'private', priority: spec.priority ?? 0 }));
       },
       epilogue(spec) {

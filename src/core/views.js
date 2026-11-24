@@ -7,6 +7,7 @@ import { bindRng } from './rng.js';
 import { SKILL_AXES } from './state.js';
 import { currentWeekView } from './weeks.js';
 import { currentPersona, findRelease } from './entities.js';
+import { OMAKASE_TEXTS } from './omakase.js';
 
 // 核が自分で持つ文（核の節と、核の値の名前）。
 const STATUS_NAMES = Object.freeze({ preparing: '準備中', active: '活動中', hiatus: '休止中', ended: '活動終了' });
@@ -18,6 +19,7 @@ const CORE_TEXTS = Object.freeze({
   'core.persona.debut': () => 'デビューの日',
   'core.persona.end': (args) => (args.reason ? `区切り（${END_NAMES[args.reason] ?? args.reason}）` : '区切り'),
   'core.persona.period': (args) => `${args.from}〜${args.to} ${STATUS_NAMES[args.status] ?? args.status}`,
+  ...OMAKASE_TEXTS,
 });
 
 // 文章: textKey の接頭辞が合う領域の text で作る。無いか失敗したら textKey をそのまま返す（表示を止めない）。
@@ -263,6 +265,9 @@ export const CORE_VIEWS = Object.freeze({
       targetIds: e.targetIds,
       optionId: e.choice ? e.choice.optionId : null,
       optionText: e.choice && e.choice.textKey ? render(e.choice.textKey, e.choice.args) : null,
+      // 決めた人と、おまかせの理由の文（OMAKASE D6）。選択の記録でなければ null と空。
+      decidedBy: e.choice ? e.choice.by : null,
+      because: e.choice && Array.isArray(e.choice.because) ? e.choice.because.map((b) => render(b.textKey, b.args)) : [],
       supportCard: e.args && e.args.supportCard === true,
       lineNo: Number.isSafeInteger(e.lineNo) ? e.lineNo : null,
       line: lineOf(state, e, { lineEntry, voiceOf, every }),
@@ -304,10 +309,13 @@ export const CORE_VIEWS = Object.freeze({
     return month ?? null;
   },
   // 選択待ち: 題、状況、分かっていること（文の列）、選択肢（id、ラベル、分かっていること）、支援の案内の印。
-  pending(state, args, { render }) {
+  pending(state, args, { render, hasOmakase }) {
     const p = state.pending;
     if (!p) return null;
     const inst = p.instance;
+    // おまかせが入っているのに止まった理由（OMAKASE D6）: 対象外、決めきれない、入れる前に来た選択。
+    let note = null;
+    if (state.omakase.on) note = !hasOmakase(p.choiceId) ? 'core.omakase.note.outside' : p.undecided === true ? 'core.omakase.note.undecided' : 'core.omakase.note.before';
     return {
       decisionId: p.decisionId,
       choiceId: p.choiceId,
@@ -318,6 +326,15 @@ export const CORE_VIEWS = Object.freeze({
       facts: lines(render, inst.facts),
       options: inst.options.map((o) => ({ id: o.id, label: render(o.textKey ?? `${p.area}.${p.choiceId}.${o.id}`, o.args ?? {}), facts: lines(render, o.facts) })),
       supportCard: inst.supportCard === true || (inst.args ?? {}).supportCard === true,
+      omakaseNote: note ? render(note, {}) : null,
+    };
+  },
+  // おまかせの状態（OMAKASE D6）: 入っているか、入れた日、おまかせで決めた数。
+  omakase(state) {
+    return {
+      on: state.omakase.on,
+      since: state.omakase.since === null ? null : toIso(state.omakase.since),
+      decided: state.decisions.filter((d) => d.status === 'answered' && d.by === 'omakase').length,
     };
   },
   epilogue(state, args, { render }) {
@@ -348,7 +365,8 @@ function defaultChannelId(state) {
 
 export function buildView(state, tables, paramSet, name, args, { voiceOf = null } = {}) {
   const render = makeRenderer(tables);
-  const helpers = { render, lineEntry: lineEntryFor(tables), voiceOf, every: paramSet.values.core.lines.catchphraseEvery };
+  const hasOmakase = (choiceId) => { const def = tables.choices.get(choiceId); return !!(def && def.omakase); };
+  const helpers = { render, lineEntry: lineEntryFor(tables), voiceOf, every: paramSet.values.core.lines.catchphraseEvery, hasOmakase };
   if (Object.hasOwn(CORE_VIEWS, name)) return copy(CORE_VIEWS[name](state, args ?? {}, helpers));
   const view = tables.views.get(name);
   if (!view) throw new RangeError(`no such view: ${name}`);

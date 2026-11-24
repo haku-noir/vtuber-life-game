@@ -103,6 +103,16 @@ export function checkCoreValues(core) {
   const problems = [];
   const every = core && core.lines ? core.lines.catchphraseEvery : undefined;
   if (!Number.isSafeInteger(every) || every < 1) problems.push('lines.catchphraseEvery must be an integer >= 1');
+  // おまかせの重みと理由の行（OMAKASE D3）。
+  const o = core && core.omakase;
+  if (!o || typeof o !== 'object') problems.push('omakase params are missing');
+  else {
+    if (!(Number.isFinite(o.leanMax) && o.leanMax > 0 && o.leanMax < 1)) problems.push('omakase.leanMax must be in (0, 1)');
+    if (!(Number.isFinite(o.reasonMin) && o.reasonMin > 0)) problems.push('omakase.reasonMin must be a positive number');
+    if (!(Number.isSafeInteger(o.reasonAxes) && o.reasonAxes >= 1)) problems.push('omakase.reasonAxes must be an integer >= 1');
+    if (!(Number.isFinite(o.distanceReason) && o.distanceReason > 1)) problems.push('omakase.distanceReason must be a number > 1');
+    if (!(Number.isSafeInteger(o.becauseMax) && o.becauseMax >= 1)) problems.push('omakase.becauseMax must be an integer >= 1');
+  }
   return problems;
 }
 

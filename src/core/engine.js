@@ -2,7 +2,7 @@
 // 領域の一覧は呼ぶ側が渡す（核は src/areas.js を import しない。D1）。
 
 import { nextBoundary, nextMonthStart, toIso, weekIndex, ym } from './calendar.js';
-import { canonicalJson, checkJson, deepFreeze } from './hash.js';
+import { canonicalJson, checkJson, deepFreeze, hashJson } from './hash.js';
 import { loadParamSet } from './params.js';
 import { buildRegistry } from './registry.js';
 import { bindRng } from './rng.js';
@@ -18,6 +18,7 @@ import {
 } from './events.js';
 import { buildView, checkSummarySection, viewNames } from './views.js';
 import { LoadRefused, checkState, currentVersions, parseSave, serializeState } from './save.js';
+import { drawOption, score } from './omakase.js';
 
 // 利用者の操作を受け付けられないとき（ゲームは壊さない）。
 export class RefusedError extends Error {
@@ -267,6 +268,98 @@ function makeGame({ paramSet, areas, options, createFrom }) {
     }
   }
 
+  // おまかせの pick に渡す読むだけの窓（段階 omakase。OMAKASE D3）。乱数・予定・記録・台帳の記入・器の変更・
+  // 終わりは使えず、触れば例外でゲームが止まる。核は基本気質・距離感・score を ctx.omakase に置く。
+  const PICK_FORBIDDEN = Object.freeze(['rng', 'schedule', 'events', 'metrics', 'period', 'decision', 'end', 'devlog', 'forArea']);
+  function pickCtx(area, day) {
+    const person = state.setup.person;
+    const policy = state.setup.runSetup.policy;
+    const disposition = person.coreDisposition ?? null;
+    const distance = policy && typeof policy.distance === 'string' ? policy.distance : null;
+    const omakaseParams = coreParams.omakase;
+    const w = dayWin(area, 'omakase', day);
+    const persona = personaApi(state, w);
+    const ledger = ledgerApi(state, w);
+    const skills = skillsApi(state);
+    const release = releaseApi(state, w, limits);
+    const ctx = {
+      area,
+      phase: 'omakase',
+      from: day,
+      to: day,
+      date: day,
+      ym: ym(Math.min(day, state.run.endDate - 1)),
+      weekIndex: weekIndex(state.run.startDate, Math.min(day, state.run.endDate - 1)),
+      state,
+      params: paramSet.values[area] ?? {},
+      coreParams,
+      persona: Object.freeze({ get: persona.get, list: persona.list, current: persona.current }),
+      channel: channelApi(state),
+      release: Object.freeze({ get: release.get, list: release.list }),
+      skills: Object.freeze({ get: skills.get, atDebut: () => state.skills.atDebut }),
+      ledger: Object.freeze({ cash: ledger.cash, available: ledger.available, reserved: ledger.reserved, month: ledger.month }),
+      world: worldApi({ state, tables, paramSet, date: day, current: () => currentPersona(state), memo: worldCache }),
+      omakase: Object.freeze({
+        disposition,
+        distance,
+        score: (rule) => score(rule, { disposition, distance, params: omakaseParams }),
+      }),
+    };
+    for (const name of PICK_FORBIDDEN) {
+      Object.defineProperty(ctx, name, { enumerable: false, get() { throw new RangeError(`ctx.${name} is not available in omakase.pick`); } });
+    }
+    return Object.freeze(ctx);
+  }
+
+  // 出したばかりの選択待ちを、おまかせが入っていて選択がおまかせの対象なら決める（OMAKASE D5）。
+  // 重みの合計が0なら選択待ちに印 undecided を付けて止める。
+  function decideByOmakase() {
+    const p = state.pending;
+    if (!p || !state.omakase.on) return;
+    const def = tables.choices.get(p.choiceId);
+    if (!def || !def.omakase) return;
+    const before = strict ? hashJson(state) : null;
+    const picked = def.omakase.pick(pickCtx(def.area, p.date), deepFreeze(cloneJson(p.instance)));
+    if (strict && hashJson(state) !== before) throw new Error(`omakase.pick of ${def.id} changed the state`);
+    assertJson(picked, `omakase.pick of ${def.id}`);
+    const result = drawOption({ seed: state.run.seeds.world, decisionId: p.decisionId, instance: p.instance, picked, area: def.area, params: coreParams.omakase });
+    if (!result) {
+      p.undecided = true;
+      return;
+    }
+    resolveDecision(result.optionId, { by: 'omakase', because: result.because });
+  }
+
+  // 今の選択待ちに回答する（プレイヤーの choose とおまかせの共通の処理。OMAKASE D5）。
+  // 操作の列に回答を残すのはプレイヤーのときだけ。
+  function resolveDecision(optionId, { by, because }) {
+    const p = state.pending;
+    const decisionId = p.decisionId;
+    const def = tables.choices.get(p.choiceId);
+    if (!def || def.version !== p.version) throw new RangeError(`choice definition ${p.choiceId} v${p.version} is not registered`);
+    const ctx = makeCtx(def.area, dayWin(def.area, 'choice', p.date, { decision: { decisionId, optionId }, allowEnd: true }));
+    const r = def.apply(ctx, deepFreeze(cloneJson(p.instance)), optionId) ?? {};
+    const spec = {
+      category: 'major',
+      track: def.track,
+      textKey: def.textKey,
+      visibility: r.visibility ?? def.visibility,
+      args: r.args ?? {},
+      targetIds: r.targetIds ?? [],
+      effects: r.effects ?? [],
+      priority: def.priority,
+    };
+    checkRecordSpec(def.area, spec, { allowMajor: true });
+    const option = p.instance.options.find((o) => o.id === optionId);
+    const choice = { decisionId, choiceId: def.id, optionId, textKey: option.textKey ?? null, args: option.args ?? {}, by, because: deepFreeze(cloneJson(because)) };
+    addRecord(state, limits, { ...spec, area: def.area, date: p.date, defId: def.id, defVersion: def.version, choice });
+    state.decisions.push({ decisionId, choiceId: def.id, optionId, date: p.date, status: 'answered', by, step: state.run.stepCount });
+    if (by === 'player') state.opLog.push({ op: 'choose', decisionId, optionId, date: p.date, step: state.run.stepCount });
+    state.pending = null;
+    state.run.status = 'RUNNING';
+    if (endRequested) finishRun('final_end', p.date);
+  }
+
   // 選択の日に予定の選択を出す。出したら true。
   function presentChoice(item, day) {
     const def = tables.choices.get(item.defId);
@@ -401,7 +494,11 @@ function makeGame({ paramSet, areas, options, createFrom }) {
     if (due === 'CHOICE' || due === 'END') {
       state.run.stepCount += 1;
       if (due === 'END') finishRun('final_end', day);
-      else validateQuick(true);
+      else {
+        // おまかせの対象なら、選択待ちを出したこの進行の中で決めて返る（プレイヤーが答えたときと step が同じ）。
+        decideByOmakase();
+        validateQuick(true);
+      }
       return { status: state.run.status, from: day, to: day, weekClosed: false, monthClosed: false, newEvents: state.events.length - eventsBefore, saveHint: true };
     }
     const end = state.run.endDate;
@@ -457,30 +554,8 @@ function makeGame({ paramSet, areas, options, createFrom }) {
       if (state.run.status !== 'CHOICE' || !p || p.decisionId !== decisionId) throw new RefusedError('NO_PENDING_DECISION', `no pending decision ${decisionId}`);
       if (!p.instance.options.some((o) => o.id === optionId)) throw new RefusedError('NO_SUCH_OPTION', `no option ${optionId} in ${decisionId}`);
       return guard(() => {
-        const def = tables.choices.get(p.choiceId);
-        if (!def || def.version !== p.version) throw new RangeError(`choice definition ${p.choiceId} v${p.version} is not registered`);
-        const ctx = makeCtx(def.area, dayWin(def.area, 'choice', p.date, { decision: { decisionId, optionId }, allowEnd: true }));
-        const r = def.apply(ctx, deepFreeze(cloneJson(p.instance)), optionId) ?? {};
-        const spec = {
-          category: 'major',
-          track: def.track,
-          textKey: def.textKey,
-          visibility: r.visibility ?? def.visibility,
-          args: r.args ?? {},
-          targetIds: r.targetIds ?? [],
-          effects: r.effects ?? [],
-          priority: def.priority,
-        };
-        checkRecordSpec(def.area, spec, { allowMajor: true });
-        const option = p.instance.options.find((o) => o.id === optionId);
-        const choice = { decisionId, choiceId: def.id, optionId, textKey: option.textKey ?? null, args: option.args ?? {} };
-        addRecord(state, limits, { ...spec, area: def.area, date: p.date, defId: def.id, defVersion: def.version, choice });
-        state.decisions.push({ decisionId, choiceId: def.id, optionId, date: p.date, status: 'answered' });
-        state.opLog.push({ op: 'choose', decisionId, optionId, date: p.date, step: state.run.stepCount });
-        state.pending = null;
-        state.run.status = 'RUNNING';
-        if (endRequested) finishRun('final_end', p.date);
-        else validateQuick(true);
+        resolveDecision(optionId, { by: 'player', because: [] });
+        if (state.run.status === 'RUNNING') validateQuick(true);
         return { status: state.run.status, saveHint: true };
       });
     },

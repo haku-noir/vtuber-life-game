@@ -83,7 +83,7 @@ v0.1.0（利用者が2026-11-18に決めた範囲: 仕様21.2の段階A、21.3�
 | `processor({ id, phase, order, run })` | 期間・結果・週末・月末の処理（段階3〜6） |
 | `eventDef({...})` | 出来事の定義（D6） |
 | `eventSource({ id, order, run })` | 定義の形に収まらない出来事の判定（段階7） |
-| `choice({ id, version, track, textKey, visibility, priority, urgent, eligible, build, apply })` | 重大選択の定義（D6） |
+| `choice({ id, version, track, textKey, visibility, priority, urgent, eligible, build, apply, omakase? })` | 重大選択の定義（D6）。`omakase: { pick(ctx, instance) }` はおまかせの対象の選択だけが持つ（OMAKASE D3。持たない選択はおまかせでも止まる） |
 | `epilogue({ build })` | 生活だけが登録する。`build(ctx)` が後日談と観察終了時の描写を返す（D7） |
 | `summary({ id, order, build })` | 結果の振り返りの節。`build(ctx)`。番号は下の帯 |
 | `view({ name, build })` | 画面用の読取り（D9）。名前は `<領域>.<名前>`。`build({ state, params, args, displayRng, text, voiceOf })`（`voiceOf(名義id)` は名義の声。省けば今の名義、人物が声を登録していなければ null） |
@@ -128,6 +128,7 @@ v0.1.0（利用者が2026-11-18に決めた範囲: 仕様21.2の段階A、21.3�
   - `ctx.metrics`: `add(channelId, 欄, 値)`（期間の進行と結果の段階）、`max(channelId, 'specialPeakConcurrent', 値)`、`setAttribution(channelId, data)`（週末の段階だけ）。
   - `ctx.ledger`（D4）、`ctx.events.record(spec)`（定義を通さない記録。記録のidを返す。`line: true` で発言の番号を付ける。D6）、`ctx.schedule.event(defId, date, payload)`／`ctx.schedule.choice(choiceId, date, payload)`（D6）。
   - `ctx.decision`（選択の `build`・`apply` の中だけ `{ decisionId, optionId }`。選択の結果の抽選はこのidをキーに入れる）、`ctx.end('final_end')`（選択の `apply` と予定の出来事の中だけ。D7）、`ctx.devlog`（候補になった理由などの開発ログ。保存しない。12.3）。
+  - おまかせの `pick(ctx, instance)` の `ctx` は読むだけの窓（段階 `omakase`。OMAKASE D3）: 状態、調整値、名義・チャンネル・公開物・能力の読取り、`ctx.ledger` の `cash`・`available`・`reserved`・`month`、`ctx.world.at` と、`ctx.omakase`（`disposition`＝人物の基本気質の8軸、`distance`＝`runSetup.policy.distance`、`score(rule)`＝重みと理由の行）だけが使える。`ctx.rng`・`schedule`・`events`・`metrics`・`period`・`decision`・`end`・`devlog` は触れば例外でゲームが止まる。`strict` では `pick` の前後で状態のハッシュを比べ、変わっていれば止める。`instance` は選択待ちの凍結した写し。`score` は `src/core/omakase.js` が書き出す純粋な関数 `score(rule, { disposition, distance, params })` で、領域が import してもよい（公開表現の畳んだ見直し。EXPRESSION D10）。
 - 期間の受け渡し欄 `ctx.period`（その期間だけ有効で、保存しない）:
 
 | 欄 | 書く | 読む | 中身 |
@@ -147,12 +148,12 @@ v0.1.0（利用者が2026-11-18に決めた範囲: 仕様21.2の段階A、21.3�
 | 決めたこと | 状態は関数やクラスを含まない1つのJSON文書とし、下の表の部分に分ける。開始設定（PersonTemplate、RunSetupTemplate、SetupProvenance）は開始時に凍結し、以後変えない。人物・名義・チャンネル・公開物・能力は核の器に置き、核の関数だけで変える。領域の内部の状態は `state.areas.<id>` に置く。記録（週、台帳、出来事）は追加だけにする。日付は1970-01-01を0とする整数の日番号、金額は整数の円、ID は種類ごとの連番（`ps1`、`ch1`、`rl0001`、`ev000001` 等）。 |
 | 理由 | 17.1の論理データを、変わらないもの・変わるもの・積み上がるものに分けると、保存・検査・再現の試験が単純になる。器を核に置くと、活動と生活が互いの実装を待たずに名義の状態や公開物を参照できる。 |
 | 検討した他の案 | 領域ごとに別の文書を持つ案: 保存と確定が領域ごとに分かれ、原子的な確定（7.1）ができない。クラスのインスタンスで持つ案: 保存と読込みに変換が要り、凍結・複製・比較が難しい。日付を文字列で持つ案: 日数の計算のたびに変換が要る（表示用の読取りでだけ `YYYY-MM-DD` にする）。 |
-| 決めた人・日付 | Claude（vtl-core）、2026-11-18。仕様17.1、16.2、18.4に基づく。世界の部分・別年代のつながり・後継の名義・発言の番号は v0.2.0 の ERA D1、D8、D10、CHARACTER D3 に基づく。 |
+| 決めた人・日付 | Claude（vtl-core）、2026-11-18。仕様17.1、16.2、18.4に基づく。世界の部分・別年代のつながり・後継の名義・発言の番号は v0.2.0 の ERA D1、D8、D10、CHARACTER D3 に基づく。おまかせの状態と回答の決めた人は OMAKASE D2、D6（v0.3.0）に基づく。 |
 
 | 部分 | 中身と持ち主 |
 |---|---|
 | `run` | runId、版（D10）、シード（D8）、`startDate`（デビュー日＝最初の公開日。`setup.person.startDate` を写す）、`endDate`、`date`（確定済みの日）、`status`（D7）、`stepCount`、`end`（終了の理由と日）、`lineCount`（発言の番号。D6） |
-| `setup`（凍結） | `person`（PersonTemplate。人物が作る）、`runSetup`（RunSetupTemplate。Vの設定、初期の活動形式・liveMode・方針）、`provenance`（SetupProvenance）、`world`（年代が作る世界の部分。年代がなければ null。ERA D1）、`link`（別年代の人生だけ: `{ kind: 'alternate_era', baseRunId, baseStartYear }`。ERA D10）。核が読むのは `person.startDate`、`person.birthDay`（実年齢の表示用の日番号）、`person.skillsInitial`、`runSetup.persona`（名義のテストID、名前の台帳のid、形式、liveMode）、`link` だけ |
+| `setup`（凍結） | `person`（PersonTemplate。人物が作る）、`runSetup`（RunSetupTemplate。Vの設定、初期の活動形式・liveMode・方針）、`provenance`（SetupProvenance）、`world`（年代が作る世界の部分。年代がなければ null。ERA D1）、`link`（別年代の人生だけ: `{ kind: 'alternate_era', baseRunId, baseStartYear }`。ERA D10）。核が読むのは `person.startDate`、`person.birthDay`（実年齢の表示用の日番号）、`person.skillsInitial`、`runSetup.persona`（名義のテストID、名前の台帳のid、形式、liveMode）、`link` と、おまかせの決め方に使う `person.coreDisposition`・`runSetup.policy.distance`（`ctx.omakase` で `pick` に渡す。OMAKASE D3）だけ |
 | 器 `skills` | 8軸（singing、drawing、dance、gaming、talk、collaboration、planning、editing。P-22の順）の現在値0〜100と、デビュー時の値。初期値は人物、伸びは活動が `ctx` の関数で変える |
 | 器 `personas` | 名義: id、label（テストID）、nameId（名前の台帳のid。自由入力の名前は null）、status（`preparing`／`active`／`hiatus`／`ended`。15.1）、channelId（準備中はまだ null）、liveMode（`off`／`one_off`／`regular`。4.2）、形式、settings（後継の名義のVの設定。最初の名義は null で開始設定を使う）、predecessorId、origin（`initial`／`reincarnation`／`audition`／`independence`／`dissolution`）、createdDay、debutDay、状態と liveMode の履歴（日と理由） |
 | 器 `channels` | id、personaId、登録者数（整数）、開設日、終了日 |
@@ -162,9 +163,10 @@ v0.1.0（利用者が2026-11-18に決めた範囲: 仕様21.2の段階A、21.3�
 | `weeks` | WeeklySnapshot（D4） |
 | `ledger` | 月次の台帳と資金（D4） |
 | `events` | EventRecord（D6） |
-| `schedule`、`pending`、`decisions` | 予定の出来事・選択、選択待ち、回答済みの記録（D6） |
+| `schedule`、`pending`、`decisions` | 予定の出来事・選択、選択待ち、回答済みの記録（D6）。回答の行は決めた人 `by`（`player`・`omakase`）と回答した時点の `step` を持つ。おまかせが重みの合計0で止めた選択待ちは `undecided: true` を持つ（OMAKASE D5〜D7） |
 | `epilogue`、`summary` | 後日談・観察終了時の描写、結果（D7） |
-| `opLog` | 利用者の操作の列（回答、観察の終了、後日談の終わり、利用者の操作 `act`）。日と stepCount 付き（D8の再現の試験に使う） |
+| `opLog` | 利用者の操作の列（回答、観察の終了、後日談の終わり、利用者の操作 `act`）。日と stepCount 付き（D8の再現の試験に使う）。おまかせの決定は入らず、入り切りの操作だけが入る（OMAKASE D7） |
+| `omakase` | 重大な選択のおまかせ `{ on, since }`（`since` は入れた日。切ってあれば null）。初めは切ってある（OMAKASE D2） |
 
 - 開始（`startRun`）の順: 状態を作る → 人物の `setup.person.life.openingBalanceYen` を初期の資金として台帳に入れる（取引id `core|opening`）→ 第1週を開く → 領域の `slice.init` を person、activity、life の順に呼ぶ。核が読む人物の欄は `startDate`、`birthDay`、`skillsInitial`（下の8軸のidをキーにしたオブジェクト）、`life.openingBalanceYen` と、`runSetup.persona` の `label`・`format`・`liveMode`。
 - 最初の名義とチャンネルは核の `startRun` が `setup.runSetup.persona` から作り、デビュー日から `active` にする。最初の公開物（デビュー作品または初配信）をデビュー日に公開するのは活動の `slice.init` の役目にする（2.1）。
@@ -231,7 +233,7 @@ idの接頭辞（重ならない。数字は1からの連番）:
 
 1. 状態が RUNNING でなければ何もしない（選択待ち・終了後・エラー後）。
 2. `D` の月の計画がまだなら、月初の計画（段階1）を行う。
-3. `D` 以前の予定を日付・優先度・登録順に処理する。後継の名義のデビュー（D3）は同じ日のほかの予定より先に処理する。出来事なら効果を適用して記録する。重大選択なら前提を再検査し（7.3）、成り立たなければ取り消して記録する。同じ暦月の重大選択が上限（D11の `choices.maxMajorPerMonth`、初期値1）に達していて緊急でなければ翌月の初日へ延ばす（観察の終わりを越えるなら取り消す）。それ以外は選択待ちを作り、状態を CHOICE にして返す。
+3. `D` 以前の予定を日付・優先度・登録順に処理する。後継の名義のデビュー（D3）は同じ日のほかの予定より先に処理する。出来事なら効果を適用して記録する。重大選択なら前提を再検査し（7.3）、成り立たなければ取り消して記録する。同じ暦月の重大選択が上限（D11の `choices.maxMajorPerMonth`、初期値1）に達していて緊急でなければ翌月の初日へ延ばす（観察の終わりを越えるなら取り消す）。それ以外は選択待ちを作り、状態を CHOICE にして返す。おまかせが入っていて選択の定義が `omakase` を持つなら、同じ進行の中で `pick` と引きで選択肢を決め、プレイヤーの回答と同じ処理で適用して、そこで返す（状態は RUNNING、`stepCount` はプレイヤーが答えるときと同じ。OMAKASE D5）。
 4. `to` を D4の規則で決め、`[D, to)` の期間の進行（段階3）と結果の反映（段階4）を行う。
 5. `to` が週の始まりか `endDate` なら週末の処理（段階5）、`to` が月の始まりか `endDate` なら月末の処理（段階6）を行う。
 6. `to` が暦の境界（週の始まりか月の始まり）なら、その日の境界の出来事（段階7）を判定する。予定の日で増えた境界では判定しない（結果が境界の数に依存しないため。D8）。出来事はその日の記録にし、重大選択は `to` の日の予定にする（次の `advance()` の手順3で止まる）。
@@ -248,7 +250,7 @@ idの接頭辞（重ならない。数字は1からの連番）:
 | 決めたこと | 核は出来事の定義の形（12.2）、候補の絞込み・重み・再発間隔・一度限り・競合グループ・優先度の処理（12.3）、予定、選択待ち、回答の一度だけの適用、月の重大選択の上限を持つ。出来事と選択の中身、文章、重み・効果量は、その状態の持ち主の領域が定義と調整値で持つ。 |
 | 理由 | 活動（配信開始）と生活（上京、卒業）の両方が重大選択を持つ。仕組みを核に置けば、活動と生活が互いの実装を待たずに並行して作れる。選択の内容を選択待ちに固定して保存するので、回答時に再抽選しない（付録A.1）。 |
 | 検討した他の案 | 生活の領域が出来事の仕組みを持つ案: 活動が生活の実装を待つことになり、並行作業の前提が崩れる。領域ごとに独自の仕組みを持つ案: 月の上限、延期、取消し、保存の形が領域ごとに分かれる。 |
-| 決めた人・日付 | Claude（vtl-core）、2026-11-18。仕様12.1〜12.3、7.3、付録A.1に基づく。月ごとの抽選の鍵は v0.2.0 の ERA D11、発言の番号は CHARACTER D3 に基づく。 |
+| 決めた人・日付 | Claude（vtl-core）、2026-11-18。仕様12.1〜12.3、7.3、付録A.1に基づく。月ごとの抽選の鍵は v0.2.0 の ERA D11、発言の番号は CHARACTER D3 に基づく。おまかせの決定は v0.3.0 の OMAKASE D3〜D6 に基づく。 |
 
 - 出来事の分類（12.1）: `daily`（日常）、`milestone`（節目）、`major`（重大選択）。どちらの生活の出来事かを `track: 'v' | 'life'` で持つ（二つの生活の表示。5.2）。
 - 定義 `eventDef`: id、version、area、category、track、trigger（`monthly`＝月初に月ごとの確率で抽選し、その月の観察日から日を選んで予定にする／`boundary`＝暦の境界ごとに条件だけで判定）、`eligible(ctx)`、`weight`（`monthly` だけ。月ごとの発生確率0〜1で、数、自分の調整値の名前、`(ctx) => 数` のどれか。`boundary` は持たない）、`cooldownMonths`（同じ定義が次に起こるまでの暦月の数）、`once`、`group`（競合グループ。同じ抽選で当たったものは優先度の高い1件だけ）、`priority`、`apply(ctx, inst)`（`inst = { defId, date, payload }`。記録に入れる `{ args, targetIds, effects, visibility }` を返す。`false` なら記録しない）、textKey、公開範囲（`public`／`private`）。`major` は `apply` の代わりに `choice` の id を持つ。予定の日にも `eligible` を確かめ直す。同じ定義の予定（月の上限で延びた選択を含む）が残っている間は、その定義を重ねて抽選しない。乱数のキーは出来事のid・月または日・対象id（D8）。月ごとの抽選と、その月の中の日の抽選の鍵は、暦月でなくデビューの月を0とする月の番号 `m<k>` にする（別年代の人生でも k 番目の月は同じ一様乱数になる。ERA D11）。`apply` の返り値に `line: true` を入れると発言の番号が付く。
@@ -257,6 +259,7 @@ idの接頭辞（重ならない。数字は1からの連番）:
 - 境界の出来事（`trigger: 'boundary'`）は条件だけで起こし、抽選しない（`weight` は書かないか1。それ以外は登録で拒む）。確率で起こすものは `monthly` にする。判定は暦の境界（週の始まり・月の始まり）だけで、開始の日には判定しない（開始の日の事実は `slice.init` で記録する）。
 - `ctx.end('final_end')` は選択の `apply` と予定の出来事の `apply` の中だけで使える。`eligible`・`build` の中で呼ぶと例外になり、ゲームが止まる。
 - 回答 `choose(decisionId, optionId)`: 今の選択待ちのidと選択肢が一致するときだけ、一度だけ適用する。2回目や古いidは拒否する（AT04）。回答は出来事の記録（選んだ選択肢付き）と `opLog` に残る。
+- おまかせの決定（OMAKASE D3〜D6）: 選択待ちを作った時点でおまかせが入っていて、定義が `omakase` を持つときだけ。`pick` が返す選択肢ごとの重み（0以上）を選択待ちの選択肢の並びに並べ、世界のシードとキー `core|omakase|<decisionId>` の一様乱数で1つを選び、`choose` と同じ回答の処理で適用する。重みの合計が0なら止める。入れる前に作った選択待ちは決めない。月の重大な選択の上限に数える。操作の列には残さない。選択の記録の「選択と回答」は `by`（`player`・`omakase`）と `because`（おまかせが選んだ選択肢の理由の行。1〜`omakase.becauseMax` 行。textKey は `core.omakase.` か選択の領域の接頭辞。プレイヤーは空）を持つ。
 - 出来事の記録（EventRecord。17.1）: id、定義のidと版（定義のない記録は `null`）、area、日、weekIndex、ym、category、track、対象id、textKey と文章の引数、選択と回答、効果の要約、公開範囲、優先度。文章は表示のときに `text` の関数で作る（保存には引数だけを入れる）。選択の記録の「選択と回答」には、選んだ選択肢の textKey と引数も入れる（読取りで「選んだ選択肢の文」を出すため）。処理の中で事実が決まった出来事は `ctx.events.record({ category: 'daily'|'milestone', track, visibility, textKey, args, targetIds, effects, priority, date, line })` で定義なしに記録でき、記録のidが返る。`line: true` の記録には、核が `run.lineCount` を1増やした発言の番号 `lineNo` と、記録を書いた時点の今の名義 `lineBy` を付ける（CHARACTER D3。名義を替える日の発言も、書いた時点の名義の声になる）。核の読取り `events` は `track`・`visibility` で絞れる。
 - 利用者の操作（`game.act`。D9）は、出来事の記録を作らず、操作の列 `opLog` に `{ op: 'act', id, args, date, step }` を残す。
 - 活動終了・観察終了で無効になった予定と選択待ち、予定の日に条件が成り立たなかった出来事と選択は、取り消しとして `state.decisions` に記録する（`kind: 'choice'|'event'`、理由 `ineligible`・`no_month_left`・`run_end`。7.3）。
@@ -277,7 +280,7 @@ idの接頭辞（重ならない。数字は1からの連番）:
 - `setSpeed(x)`: 0.5、1、2、4倍。次の境界までの残りの有効時間を保つ。停止・再開・速度の変更のたびに `generation` を増やし、古い呼出しを画面が見分けられるようにする（2.3）。
 - `monthProgress()`: 今の暦月の有効時間の割合（0〜1、読取り専用。6.3）。範囲は暦月の初日から翌月の初日で、月の途中で始めた人生は開始日の位置から始まり、月の境で0に戻る。
 - 読取り: `speeds`（選べる速度の一覧）、`speed`（今の速度）、`reasons()`（5つの理由の真偽）、`activeReasons()`（今立っている理由の名前の一覧、`manual`・`hidden`・`choice`・`end`・`error` の順）、`isRunning()`、`displayState()`（`RUNNING`・`PAUSED`・`CHOICE`・`EPILOGUE`・`RESULT`、エラーなら `ERROR`）、`errorText`（エラーの開発用の文）、`generation`。`generation` は、停止・再開・速度の変更のほか、選択の出現と回答、終わり、エラーのように停止の制御の外で理由の組が変わったときも、次に読んだ時点で増える。`tick` は正の数だけを数え、`Infinity` は上限（`session.maxTickMs`）、`NaN`・0・負の数は0として数える。
-- 利用者の操作（`game.act`。D9）は tick と tick の間（画面の1つのフレームの処理の外）で呼ぶ。計算は1本の流れで、tick の途中に割り込まない。`act` の後の tick は、次の境界をその時点の予定から求め直し、貯めた有効時間はそのまま使う。`act` は停止の理由を変えないので generation を増やさない。
+- 利用者の操作（`game.act`。D9）は tick と tick の間（画面の1つのフレームの処理の外）で呼ぶ。計算は1本の流れで、tick の途中に割り込まない。`act` の後の tick は、次の境界をその時点の予定から求め直し、貯めた有効時間はそのまま使う。`act` は停止の理由を変えないので generation を増やさない。おまかせの決定は選択待ちを残さないので、選択待ちの理由を立てない（入り切りの操作も停止の理由を変えない。OMAKASE D2、D5）。
 - 停止の理由（手動・非表示）と速度は保存しない。読込みの後は停止の理由なしで始まり、選択待ちがあれば選択待ちの理由が戻る。
 
 終了の条件（2.4、15.3、15.4）:
@@ -302,7 +305,7 @@ idの接頭辞（重ならない。数字は1からの連番）:
 | 検討した他の案 | 1本の乱数列を全体で使う案: 抽選の追加・順番の変更で全領域がずれる。領域ごとの順番の乱数列を保存する案: 期間の分け方（月初の分割、選択の日）で引く回数が変わると結果が変わる。 |
 | 決めた人・日付 | Claude（vtl-core）、2026-11-18。仕様18.1、18.3、18.6、7.3、33.5に基づく。 |
 
-- キーの例: `activity|discovery|rl0012|<日番号>`、`life|monthly|life.job.busy|m12`（月ごとの抽選。D6）、`person|age`。
+- キーの例: `activity|discovery|rl0012|<日番号>`、`life|monthly|life.job.busy|m12`（月ごとの抽選。D6）、`person|age`、`core|omakase|<decisionId>`（おまかせの引き。OMAKASE D3）。
 - 引き直しの回数で作り直したシード `rolledSeed(seed, roll)`（`roll` が0ならそのまま、1以上ならシードと回数のハッシュ）。人物のVの設定のランダム変更と、年代のモデルの方式の引き直しが同じ関数を使う（CHARACTER D5）。日ごとの確率（P-22の発見の機会など）は日番号をキーにするので、境界の数に依存しない（P-22の「分割境界の数には依存しない」）。
 - 同じseedと同じ操作の列（`opLog`）から、同じ週の記録・台帳・出来事・後日談になる（AT14）。表示速度、停止、表示用の読取りの呼出しは結果を変えない（AT05）。
 - 環境による差をなくすため、`src/` では次を使わない（核の試験 `test/core/rules.test.js` がソースを検査する）: `Math.random`、`Date`、`performance`、`setTimeout`／`setInterval`、通信（`fetch`、`XMLHttpRequest`、`WebSocket`）、保存領域（`localStorage` 等）、`document`／`window`、`process`、`require`、`node:` の import、`eval`、`new Function`、`Intl`、`toLocale…`、エンジンにより最後の桁が変わり得る `Math.exp`／`log`／`pow`／三角関数など、べき乗演算子 `**`。指数・対数・べき乗は核の `detmath.js`（四則演算だけで作る決定的な版）を使う。`Math.sqrt`、`floor`、`round`、`min`、`max`、`abs` は使ってよい。名前の禁止は文字列の中の語には当てない（例: 人物の値 `'self'` は使える。`node:` の import は文字列で見る）。
@@ -315,7 +318,7 @@ idの接頭辞（重ならない。数字は1からの連番）:
 | 決めたこと | 公開の操作は下の表のとおり。画面は `src/api.js` 以外の `src/` を import しない（核の試験が `ui/` の import を検査する）。表示用の読取りは凍結した値か写しを返し、画面から状態を変えられない。調整値は画面が `params/*.json` を読み込んで渡す（`src/` はファイルを読まない）。文章は領域の `text` が作った日本語を読取りが返す。 |
 | 理由 | 18.2の表示とアプリ制御の分離、18.4の「UIなしで多数の人生を実行できる」を満たす。画面の領域は核の操作の表だけを見て並行して作れる。 |
 | 検討した他の案 | 画面が状態を直接読む案: 状態の形を変えるたびに画面が壊れ、未確定の値を見せる恐れがある（7.4）。調整値を `src/` が import する案: JSONのimportの書き方がブラウザとNodeの版に左右され、計算がファイルの読込みに依存する。 |
-| 決めた人・日付 | Claude（vtl-core）、2026-11-18。仕様18.2、18.4、7.4に基づく。v0.2.0 の操作は ERA D10、DREAM D5 と全体構成の変更2・8、CHARACTER D5〜D7 に基づく。 |
+| 決めた人・日付 | Claude（vtl-core）、2026-11-18。仕様18.2、18.4、7.4に基づく。v0.2.0 の操作は ERA D10、DREAM D5 と全体構成の変更2・8、CHARACTER D5〜D7 に基づく。おまかせの操作と読取りは OMAKASE D2、D6（v0.3.0）に基づく。 |
 
 | 操作（`src/api.js`） | 内容と仕様の論理操作（18.2） |
 |---|---|
@@ -335,6 +338,7 @@ idの接頭辞（重ならない。数字は1からの連番）:
 | `game.save()` | 保存の文字列。エラーの状態のゲームは `RefusedError`（`BROKEN`）。読込みと同じ検査（D10）を通らない状態は保存せず、`RefusedError`（`INVALID_STATE`）を投げてゲームを止める。saveRun |
 | `loadGame({ params, text })` | `{ ok: true, game }` か `{ ok: false, reason, detail }`。例外は投げない。loadRun |
 | `createSession(game, { speed })` | D7の停止の制御。`startRun`・`loadGame` が返した窓口だけを受け付ける |
+| `game.act('core.omakase', { on })` | 重大な選択のおまかせの入り切り（核が持つ利用者の操作。RUNNING・CHOICE の間）。今と同じ値なら `NO_CHANGE`、引数が `{ on: 真偽 }` でなければ `BAD_ARGS`。入れる前に来ていた選択待ちは決めない（OMAKASE D2） |
 | `RefusedError`、`LOAD_REASONS`、`PAUSE_REASONS` | 利用者の操作の拒否（`code`）、読込みの拒否の理由の一覧、停止の理由の一覧 |
 
 核の読取り（画面の設計 UI.md の「核と他の領域に求めること」の形。日付は `YYYY-MM-DD`）:
@@ -344,9 +348,10 @@ idの接頭辞（重ならない。数字は1からの連番）:
 | `header` | 日付、日番号、暦月、週、経過月、経過日数、開始と終わりの日、実年齢、計算の状態、今の名義（id、テストID、状態、liveMode、形式、由来、デビューの日、チャンネル）、名義の数、登録者数（準備中でチャンネルがなければ null） |
 | `weeks({ channelId, fromIndex, toIndex })` | `{ channelId, label, openedDate, closedDate, rows }`。`channelId` を省けば今の名義のチャンネル（準備中なら最後に開いたチャンネル）。行は weekIndex、startDate、endDate（週の最後の日を含む表示用の日）、partial、subscribers（S）、subscribersStart、newSubscribers（G）、unsubscribers（U）、averageConcurrent（C。配信なしは null）、specialPeakConcurrent（なければ null）、videoViews、liveChatCount、workCommentCount、eventIds |
 | `currentWeek({ channelId })` | 進行中の週の確定した期間の分を同じ行の形で（なければ null） |
-| `events({ track, visibility, beforeId, afterId, limit })` | 新しい順。行は id、date、day、weekIndex、category、track、visibility、area、defId、text、releaseId（対象の最初の公開物id）、targetIds、optionId と optionText（選んだ選択肢の文）、supportCard、lineNo と line（発言の番号と一言。記録の日に今の名義だった名義の声で、文の領域の `line` が作る。語尾 `ending` は `lineNo` を `lines.catchphraseEvery` で割った余りが1で声に口癖があれば口癖の `kind`、それ以外は声の `style`。声がなければ null） |
+| `events({ track, visibility, beforeId, afterId, limit })` | 新しい順。行は id、date、day、weekIndex、category、track、visibility、area、defId、text、releaseId（対象の最初の公開物id）、targetIds、optionId と optionText（選んだ選択肢の文）、decidedBy（選択の記録なら `player`・`omakase`、ほかは null）と because（おまかせの理由の文の並び）、supportCard、lineNo と line（発言の番号と一言。記録の日に今の名義だった名義の声で、文の領域の `line` が作る。語尾 `ending` は `lineNo` を `lines.catchphraseEvery` で割った余りが1で声に口癖があれば口癖の `kind`、それ以外は声の `style`。声がなければ null） |
 | `personas` | 全部の名義を作った順に: id、テストID、状態と表示名、チャンネル、由来と表示名、前の名義、作った日、デビューの日（まだなら null）、予定のデビューの日、終わりの日、形式、liveMode |
-| `pending` | decisionId、choiceId、date、title、situation（文か null）、facts（文の列）、options（id、label、facts）、supportCard |
+| `pending` | decisionId、choiceId、date、title、situation（文か null）、facts（文の列）、options（id、label、facts）、supportCard、omakaseNote（おまかせが入っているのに止まった理由の文: 対象外、入れる前に来た選択、決めきれない。切ってあれば null） |
+| `omakase` | on、since（入れた日 `YYYY-MM-DD` か null）、decided（おまかせで決めた数） |
 | `epilogue` | kind、reason、date、cards（id、when、text） |
 | `summary` | `{ sections: [{ id, area, title, blocks }] }`（D2の節の形を文にしたもの） |
 | `skills` | axes（8軸のidの順）、current、debut（軸のidをキーにした値） |
@@ -356,7 +361,7 @@ idの接頭辞（重ならない。数字は1からの連番）:
 
 - 窓口（`src/core/facade.js`）: 画面に渡すゲームは凍結した窓口で、`status`、`error`、`advance`、`choose`、`endObservation`、`finishEpilogue`、`act`、`alternateEraSetup`、`view`、`views`、`save` だけを持つ。状態そのもの（`state`）、次の境界の日、登録の表、調整値は見せない（D7、7.4）。試験は核の関数（`test/helpers`）から中のゲームを使う。`quickStart` は人物の結果に、渡したシードを必ず入れて返す（人物の領域は `seeds` を返さなくてよい）。
 - 読取りの引数は検査し、違えば `RangeError`（知らないチャンネル、整数でない番号、1未満の `limit`、`track`・`visibility` の知らない値、文字列でない id）。領域の読取りが JSON でない値（`NaN`、`Infinity`、`undefined`）を返したら `TypeError`（黙って `null` に変えない）。出来事の `releaseId` は、対象のうち器に実際にある最初の公開物の id。
-- 18.2の論理操作のうち、夢の操作（setDream、holdDream）は領域の `operation` と `game.act`、recordAchievements は夢の領域の処理で行う。人生の位置の計算（computeLifePosition）は人生の位置の作業が `src/api.js` に足す。RP・公開表現・印象・おまかせは範囲外で、追加するときに同じ表に足す。方針の変更（queuePolicyChange）は、範囲に入れる領域が出たときに「次の月初の計画で反映する」形で核に足す（4.4）。
+- 18.2の論理操作のうち、夢の操作（setDream、holdDream）は領域の `operation` と `game.act`、recordAchievements は夢の領域の処理で行う。人生の位置の計算（computeLifePosition）は人生の位置の作業が `src/api.js` に足す。RP・公開表現・印象は範囲外で、追加するときに同じ表に足す。おまかせは上の表の `game.act('core.omakase')` と読取り（OMAKASE.md）。方針の変更（queuePolicyChange）は、範囲に入れる領域が出たときに「次の月初の計画で反映する」形で核に足す（4.4）。
 
 ### D10: 保存は版付きの1つのJSON文字列とし、版が1つでも違えば読み込まない
 
@@ -365,12 +370,12 @@ idの接頭辞（重ならない。数字は1からの連番）:
 | 決めたこと | 保存の形は `{ kind: 'vtuber-life-save', saveFormat, game, versions, paramsHash, checksum, state }`。`saveFormat` は核の整数、`game` はゲームの版（v0.1.0 なら `0.1.0`）、`versions` は核と各領域の `version`、`paramsHash` は全調整値の正規化JSONのハッシュ、`checksum` は `state` の正規化JSONのハッシュ。読込みは、JSONとして解釈し（コードとして実行しない）、`kind`・`saveFormat`・`game`・`versions`・`paramsHash` が今のものと完全に一致し、`checksum` が合い、核と各領域の検査（17.4）を通ったときだけゲームを作る。どれかが違えば理由を返して何も作らない。古い保存の移行・変換・二重の形は作らない。 |
 | 理由 | 利用者の決まり（2026-11-15、古い版は移行しない）を最も単純に守れる。調整値や計算が変わった保存を続けて動かすと、同じ版での再現（18.1）の約束が保てない。ハッシュで比べるので、版の上げ忘れでも違いを見落とさない。 |
 | 検討した他の案 | 保存形式の版だけを比べ、計算と調整値の違いは知らせて続ける案: 違う規則で途中から進む人生ができ、再現の試験の意味が曖昧になる。操作の列だけを保存して読込みで再計算する案: 版が変わると再計算の結果も変わり、読込みが重くなる。 |
-| 決めた人・日付 | Claude（vtl-core）、2026-11-18。仕様17.2〜17.4、AT19、利用者の決まり（2026-11-15）に基づく。v0.2.0 の保存の形の版（2）と検査は3つの設計の全体構成の変更に基づく。 |
+| 決めた人・日付 | Claude（vtl-core）、2026-11-18。仕様17.2〜17.4、AT19、利用者の決まり（2026-11-15）に基づく。v0.2.0 の保存の形の版（2）と検査は3つの設計の全体構成の変更に基づく。保存の形の版3とおまかせの検査は OMAKASE D7（v0.3.0）に基づく。 |
 
 - 保存と読込みは同じ検査（`checkState` = 下の形の検査 + 各領域の `slice.validate`）を使う。どの境界・回答の後に書いた保存も読み込める（試験で毎境界の保存を読み込んで確かめる）。`loadGame` は例外を投げず、形の壊れた保存（配列でない欄、入れ子の壊れ、領域の検査の例外）は `invalid_state`、中の版の欄が読めないものは `corrupt` にする。
 - 拒否の理由: `not_a_save`（JSONでない・種類が違う。保存の印を含むのに解釈できない文字列は `corrupt`）、`corrupt`（途中で切れた・checksumの不一致・中の版の食い違い）、`other_version`（`saveFormat`・ゲームの版・核と領域の版・調整値のハッシュのどれかの違い）、`invalid_state`（検査の失敗、領域の `slice.validate` の失敗を含む）。画面は日本語の文に直して示す。拒否したときは何も作らず、渡された文字列も変えない。保存→読込み→保存は同じ文字列になる。
-- 今の版は `saveFormat` 2、ゲームの版 `0.2.0`。
-- 検査（17.4）: idの重複と参照先、数が有限で非負（人数・再生・金額）、整数であるべき値（円、人数）、日付が `[startDate, endDate]` にある、文字列の長さ、配列の数の上限（D11の `limits.*`）、週の番号がチャンネルごとに開いた日の週から連続し `S = 前週のS + G − U`、名義の欄（由来と前の名義の対応、前の名義は終わっている、終わっていない名義は1つまで、チャンネルを持つ名義は準備中でなく、準備中か準備中のまま終わった名義だけがチャンネルを持たない、作った日とデビューの日、観察の途中で準備中の名義のデビューの日が観察の中ならその核の予定 `debut` があり、予定 `debut` は準備中の名義を指す）、発言の番号（1以上で記録の順に増え、最後の番号が `run.lineCount`、発言を書いた名義 `lineBy` がある）、操作の列の `act` が登録済みの操作で、`args` が大きさの上限の中の JSON、台帳の `txId` が一意で、記入から計算した資金が `cash` と一致し、確保の合計が資金以下、文字列に制御文字がない、選択待ち・予定の定義が登録済み、計算の状態と終わり・選択待ち・進行中の週の有無が合う、後日談が終わりの理由と日に合う（走っている人生は持たない）、結果の節が D2 の形（結果の前は持たない）、閉じた月だけが合計を持つ、操作の列と選択の記録の形。最上位と入れ子の欄が配列・オブジェクトであることを先に確かめ、違えば中を読まない。領域は自分の `areas.<id>` を `slice.validate` で検査する（読込みでも呼ぶ）。
+- 今の版は `saveFormat` 3、ゲームの版 `0.2.0`。`saveFormat` は v0.3.0 で1度だけ上げ、先に入った核の作業が3にし、後の核の作業は3のまま形の検査を足す。
+- 検査（17.4）: idの重複と参照先、数が有限で非負（人数・再生・金額）、整数であるべき値（円、人数）、日付が `[startDate, endDate]` にある、文字列の長さ、配列の数の上限（D11の `limits.*`）、週の番号がチャンネルごとに開いた日の週から連続し `S = 前週のS + G − U`、名義の欄（由来と前の名義の対応、前の名義は終わっている、終わっていない名義は1つまで、チャンネルを持つ名義は準備中でなく、準備中か準備中のまま終わった名義だけがチャンネルを持たない、作った日とデビューの日、観察の途中で準備中の名義のデビューの日が観察の中ならその核の予定 `debut` があり、予定 `debut` は準備中の名義を指す）、発言の番号（1以上で記録の順に増え、最後の番号が `run.lineCount`、発言を書いた名義 `lineBy` がある）、操作の列の `act` が登録済みの操作で、`args` が大きさの上限の中の JSON、台帳の `txId` が一意で、記入から計算した資金が `cash` と一致し、確保の合計が資金以下、文字列に制御文字がない、選択待ち・予定の定義が登録済み、計算の状態と終わり・選択待ち・進行中の週の有無が合う、後日談が終わりの理由と日に合う（走っている人生は持たない）、結果の節が D2 の形（結果の前は持たない）、閉じた月だけが合計を持つ、操作の列と選択の記録の形、おまかせ（`state.omakase` が操作の列の最後の入り切りと合う、回答の行の `by` と `step`、おまかせの回答はその `step` より小さい step の最後の入り切りが「入」、プレイヤーの回答は操作の列に同じ decisionId の回答がある、選択の記録の `by` と `because` の形と行数、選択待ちの `undecided` は true だけ。OMAKASE D7）。最上位と入れ子の欄が配列・オブジェクトであることを先に確かめ、違えば中を読まない。領域は自分の `areas.<id>` を `slice.validate` で検査する（読込みでも呼ぶ）。
 - 版の上げ方: 状態の形（器・記録）を変えたら核の `saveFormat`、領域の状態の形や計算を変えたらその領域の `version` を上げる。調整値の違いは `paramsHash` が自動で拾う。
 - 保存先（ブラウザの保存、ファイルの書出し・読込み）、壊れた保存で原本を上書きしないこと、保存の頻度は画面が持つ（17.2。画面の設計 UI D11）。保存の大きさを通しの試験で測って記録する（18.4）。仮の領域の180暦月の人生は約54万文字（work 3 の試験）、実際の3領域では0.65〜2.4MB（統括の試しの統合、5人生）。正規化JSONは場所の文字列を誤りのときだけ作り、JSONかどうかの検査（`checkJson`）は並べ替えずに行う。公開物は id の番号の位置で引く（数千件でも一定の手間）。
 
@@ -396,6 +401,7 @@ idの接頭辞（重ならない。数字は1からの連番）:
 | `choices.maxMajorPerMonth` | 1 | 仕様7.3「1件程度」・仮置き（暫定） |
 | `limits.weeks`、`limits.events`、`limits.releases`、`limits.textLength` | 800、20000、5000、400 | 設計（D10の検査）・ゲーム設定。180暦月の週は最大783 |
 | `lines.catchphraseEvery` | 3 | P-17b 口癖の出現（連続3枚で最大1回）、CHARACTER D3・仮置き（暫定）。1以上の整数でなければ調整値の読込みで拒む |
+| `omakase.leanMax`、`omakase.reasonMin`、`omakase.reasonAxes`、`omakase.distanceReason`、`omakase.becauseMax` | 0.6、0.15、2、1.2、3 | OMAKASE D3・ゲーム設定（暫定）。気質の軸1つの強さの上限、理由の行に出す寄与の下限と軸の数、距離感を理由に出す倍率の下限、1つの決定の理由の行の上限。範囲の外なら調整値の読込みで拒む |
 
 ### D12: 試験は `node --test` で、ATを領域ごとに受け持ち、画面なしの人生の通し試験に時間の上限を置く
 
@@ -404,7 +410,7 @@ idの接頭辞（重ならない。数字は1からの連番）:
 | 決めたこと | 試験は repo の直下で `node --test`。ファイルは `test/<持ち主>/*.test.js`。仕様のATに対応する試験は名前を `ATnn: …` で始める（ATの一部だけを確かめるときは `ATnn（一部）: …`）。それ以外は `<領域>: …`。下の表で、v0.1.0の範囲に入るATを1つの領域に割り当てる。核は共通の補助（`test/helpers/`）を用意する。画面なしの通し試験は、動画だけの人生と配信の人生を最後（RESULT）まで動かし、1つの人生を10秒以内（目標2秒）に終える。 |
 | 理由 | AGENTS.md の決まり（AT番号、実装していないATを合格と言わない）を、並行作業で取りこぼさず重ねない形にする。時間の上限は18.4の「UIなしで多数の人生を実行できる」と、調整用の一括試行（20.3）の前提。 |
 | 検討した他の案 | ATごとに複数の領域が試験を書く案: 同じATの合否の判断が分かれる。通し試験を各領域が書く案: 全領域がそろうまで通らず、誰の作業かが曖昧になる（核の統合の作業にまとめる）。 |
-| 決めた人・日付 | Claude（vtl-core）、2026-11-18。AGENTS.md、仕様21.2、22章、v0.1.0の範囲（利用者、2026-11-18）に基づく。v0.2.0 の割り当ては ERA D16、DREAM D18、CHARACTER D13 に基づく。 |
+| 決めた人・日付 | Claude（vtl-core）、2026-11-18。AGENTS.md、仕様21.2、22章、v0.1.0の範囲（利用者、2026-11-18）に基づく。v0.2.0 の割り当ては ERA D16、DREAM D18、CHARACTER D13 に基づく。v0.3.0 の割り当ては OMAKASE D10 に基づく。 |
 
 共通の補助（核が作る）: `loadParams()`（`params/*.json` を読む）、`makeGame({ seed, areas, setup })`（実際の領域か、試験用の仮の領域で作る）、`runToEnd(game, answer)`（回答の決まりを渡して最後まで進める）、`stateHash(state)`、`withPeriodSlot(欄, 値か関数)`（D2の受け渡し欄に値を入れる仮の領域を返す）、回答の決まり `answerKeyed(seed)`（選択ごとに決まった乱数で選ぶ）・`answerWith(表)`・`answerFirst`、`replayOps({ setup, opLog })`（開始設定と操作の列からやり直す。AT14）、核の試験用の仮の領域（`test/helpers/stubAreas.js`）。
 
@@ -435,7 +441,16 @@ v0.2.0 のATの割り当て（正は各設計の表。ここは持ち主ごと�
 | 人生の位置 | AT118〜AT125（CHARACTER） |
 | 画面 | AT13（一部: 置換の表示）、AT40（一部: 別の版の人生と比べない。ERA）、AT92、AT96〜AT98（一部）、AT121〜AT125（一部）、AT127（一部）、AT133（一部。CHARACTER）、AT42（一部）、AT51（一部。DREAM）、AT18（一部: 共有の文は画像を使わない。CONTENT） |
 
-- 範囲外（試験しない）: AT18（AI画像を持たない。共有の文に画像を使わないことだけを画面が確かめる）、AT61、AT71（古い版の保存は読まない（D10）ので旧保存の夢の移行は起きない）、AT73、AT74、AT76〜AT78、AT79（未公開の収録・私的会話から印象・コメントを作らないこと。切り抜きの元は活動の行で確かめる）、AT80〜AT86、AT90（RP・公開表現・印象、21.7）、AT102〜AT104、AT106（おまかせなど、21.8の3つ目のうち後の版）、AT113、AT115、AT117（段階Dの追加候補）、AT126（v0.4の保存）、AT134（仕様の文書どうしの照合で、ゲームの試験ではない）。
+v0.3.0 のATの割り当て（正は各設計の表。ここは持ち主ごとの一覧）:
+
+| 持ち主 | AT |
+|---|---|
+| 核 | AT103（一部: おまかせの仕組み。仮の領域）、AT104（一部: 仮の領域での一致）、AT14（一部: 入り切りを含む操作の列のやり直しと、おまかせが入ったままの保存と読込み）（OMAKASE） |
+| 核（統合） | AT103、AT104、AT106（一部）、AT14（一部）とおまかせの止まる回数の測定（OMAKASE） |
+| 活動 | AT106（一部: 調整値の候補 id、設定を生かした企画の効果）（OMAKASE） |
+| 画面 | AT103（一部: 切替えと記録の表示）（OMAKASE） |
+
+- 範囲外（試験しない）: AT18（AI画像を持たない。共有の文に画像を使わないことだけを画面が確かめる）、AT61、AT71（古い版の保存は読まない（D10）ので旧保存の夢の移行は起きない）、AT73、AT74、AT76〜AT78、AT79（未公開の収録・私的会話から印象・コメントを作らないこと。切り抜きの元は活動の行で確かめる）、AT80〜AT86、AT90（RP・公開表現・印象、21.7）、AT102（開始後のキャラ設定の変更）、AT113、AT115、AT117（段階Dの追加候補）、AT126（v0.4の保存）、AT134（仕様の文書どうしの照合で、ゲームの試験ではない）。
 - 画面なしの通し試験（核の統合の作業、`test/integration/lives.test.js`、補助 `test/integration/support.js`）: 実際の人物・活動・生活で、QS1の開始設定（`quickStartWith`）から結果まで動かす。人物は開始設定の条件で seed を1から順に調べて選ぶ（動画で liveMode が off の最初の seed、配信の最初の seed、会社員か交代勤務の最初の seed）。回答の決まりは「いつも最初の選択肢」にしない（全員が休止と上京に進むため）。選択ごとに決まった乱数で選ぶ `answerKeyed` と、固定の方針 `videoOnly`（配信を始めず形式を変えない、活動を終えない、休止から戻る）・`keepGoing`（活動を終えない、休止から戻る）・`takeRest`（休養の相談では休む）・`careers`（事務所に入り、オーディションに応募し、独立し、解散の後は別の名義で始め直す）・`reborn`（活動の区切りでは別の名義で始め直す）を使い、書いていない選択は `answerKeyed` に任せる（方針の値が配列なら、出ている最初の選択肢）。休止・仕事の変更・低い知名度の人生は、固定の seed の並びから条件に合う最初の人生を使う。確かめること: AT26（動画の人生の同接が全週 `null`、liveMode が変わらない、作品コメントは出る）、配信の人生で配信した週にだけ同接が出る、AT03（止まるのは重大選択だけ）、AT91（画面の入口と停止の制御だけで結果まで進み、普通の繰り返しと同じ保存の文字列になる）、AT75、AT14（`opLog` からのやり直しと、選択待ち・週の途中での保存と読込みの後の続きが同じ）、AT20、AT72（一部）、1人生の時間・保存の大きさ・最大の保存の読込みの時間・重大選択の数を出力する。
 - 年代の通し試験（`test/integration/era.test.js`。補助 `alternateLife`・`runSetup`）: 同じ人物を2017年と2024年に置いた2つの人生（人物の固定の値・Vの設定・能力の初期値・事務所の年表が同じ、置換の記録、元の人生の id。AT12（一部）、AT146）、転生の人生（名義ごとのチャンネル、終わった名義の後ろを0で埋めない、転生の前後で基本気質が同じ。AT08、AT72（一部））、合格・独立・解散で名義が替わる人生（方針 `careers`）、名義の交代の後の準備中とデビューの後の途中での保存と読込みの後の続きが同じこと、核の世界の値の覚え書き（D2 の `world`）が覚えずに作った値と同じこと。
 - 一括の測定（`test/integration/batch.js`、`VTL_BATCH=1` のときだけ登録。既定100人生）: 合否に使わず、時間・保存の大きさ・一周の重大選択の数の分布を出す。v0.1.0の実測（100人生、`answerKeyed`）: 1人生の時間は中央0.21秒・90%点0.61秒・最大1.98秒（目標2秒、上限10秒の内）、保存は中央1.34MB・90%点2.47MB・最大5.91MB（書出し0.31秒以内、最大の保存の読込み約0.2秒。画面の読込みの上限20MBの内）、一周の重大選択は平均5.20回（最少0、最多11。動画5.66、Shorts 5.85、楽曲5.21、配信4.29）。重大選択の数は利用者の判断（遊んでから決める）でこのままにし、調整しない。時間のかかる人生の主な部分は活動の計算（視聴者と寄与）で、核の検査とハッシュは15%程度。v0.2.0 の実測（100人生、`answerKeyed`。年代・キャラ設定の作業の後）: 1人生の時間は中央0.30秒・90%点0.68秒・最大2.10秒（上限10秒の内）、保存は中央1.22MB・90%点2.59MB・最大5.42MB、一周の重大選択は平均5.32回（最少1、最多11）。選択ごとの1人生あたりの数は、配信を始めるか1.27、形式の見直し0.98、上京0.36、休止明け0.34、休養0.31、告白0.28、子ども0.22、活動の区切り0.22、オーディション0.21、事務所からの声0.21、資金不足0.20、将来0.19、最初の仕事0.18、解散の後0.15、家族の事情からの復帰0.10、独立0.09、専業0.01。所属の出来事の重大選択は平均0.66回（ERA D7 の目安0.5程度）。名義の交代は100人生で18回（合格5、独立3、解散5、転生5）。年代の測定は `batch.js` の2つ目の試験が出す（開始年ごとの初期の所属・モデルの方式・形式の分布）。世界の値の読取りは、核が見え方の写しと日・名義ごとの値を覚えて使い回す（D2 の `world`）。覚えない作りでは1人生の時間が年代の作業の前の約1.8倍だった。
