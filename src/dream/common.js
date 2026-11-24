@@ -2,7 +2,7 @@
 
 // 領域の中だけで使う id の接頭辞（頭文字 d。核と他の領域の接頭辞と重ねない）。
 export const ID_PREFIX = Object.freeze({
-  dream: 'dm', achievement: 'da', presentation: 'dq', 'performance': 'dv', credit: 'dc', game: 'dg',
+  dream: 'dm', achievement: 'da', presentation: 'dq', 'performance': 'dv', credit: 'dc', game: 'dg', project: 'dp',
 });
 
 export const CREDIT_KINDS = Object.freeze(['anime_op', 'anime_ed', 'anime_insert', 'voice_role']);

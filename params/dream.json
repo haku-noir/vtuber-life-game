@@ -75,8 +75,306 @@
       "provisional": false,
       "note": "名義が替わり得る重大選択。チャンネルの夢に「新しいチャンネルで目指す」を出す"
     },
+    "venues": {
+      "value": {
+        "livehouse": {"capacity": [150, 600], "prepMonths": 3, "weeklyHours": 4, "ticketYen": 4000, "budgetYen": [200000, 500000], "feeYen": [30000, 80000], "hostWeights": {"self": 0.4, "shared": 0.3, "organizer": 0.3}},
+        "hall": {"capacity": [800, 3000], "prepMonths": 4, "weeklyHours": 6, "ticketYen": 6000, "budgetYen": [1500000, 3000000], "feeYen": [100000, 300000], "hostWeights": {"self": 0.2, "shared": 0.4, "organizer": 0.4}},
+        "arena": {"capacity": [6000, 15000], "prepMonths": 6, "weeklyHours": 8, "ticketYen": 8000, "budgetYen": [6000000, 12000000], "feeYen": [500000, 1000000], "hostWeights": {"self": 0, "shared": 0.3, "organizer": 0.7}},
+        "symbolic": {"capacity": [8000, 12000], "prepMonths": 8, "weeklyHours": 8, "ticketYen": 9000, "budgetYen": [8000000, 15000000], "feeYen": [800000, 1500000], "hostWeights": {"self": 0, "shared": 0.3, "organizer": 0.7}},
+        "dome": {"capacity": [30000, 50000], "prepMonths": 10, "weeklyHours": 10, "ticketYen": 10000, "budgetYen": [30000000, 60000000], "feeYen": [2000000, 4000000], "hostWeights": {"self": 0, "shared": 0.3, "organizer": 0.7}}
+      },
+      "from": "DREAM D11（会場の種類の表）。アリーナ以上の予算（budgetYen）は共同の主催で半分を負担するときの仮置き（自主の重みは0）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "offers.live": {
+      "value": {"minMonths": 12, "minSubscribers": 1000, "minSongs": 3, "chance": 0.002, "renotifyMonths": 24},
+      "from": "DREAM D9（公演の提案）。確率は一周の平均の提案の重大選択を1回未満にするため、40人の測定（平均1.18回）の後に下げた値",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "offers.guest": {
+      "value": {"minMonths": 6, "minSongs": 1, "minSinging": 30, "chance": 0.008, "renotifyMonths": 12},
+      "from": "DREAM D8、D9（ゲスト出演。自動で引き受ける）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "offers.song": {
+      "value": {"minMonths": 6, "formats": ["music", "mixed"], "minCovers": 3, "minSinging": 40, "chance": 0.003, "renotifyMonths": 24},
+      "from": "DREAM D9（オリジナル曲の提案）。確率は一周の平均の提案の重大選択を1回未満にするため、40人の測定（平均1.18回）の後に下げた値",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "offers.anime": {
+      "value": {"minMonths": 18, "minSongs": 3, "minSinging": 35, "chance": 0.0015, "renotifyMonths": 36},
+      "from": "DREAM D9（アニメの主題歌の提案）。確率は一周の平均の提案の重大選択を1回未満にするため、40人の測定（平均1.18回）の後に下げた値",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "offers.voice": {
+      "value": {"minMonths": 12, "minTalk": 40, "formats": ["audio"], "chance": 0.001, "renotifyMonths": 36},
+      "from": "DREAM D9（声の仕事の提案）。確率は一周の平均の提案の重大選択を1回未満にするため、40人の測定（平均1.18回）の後に下げた値",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "offers.game": {
+      "value": {"minMonths": 24, "minSubscribers": 100000, "minViews": 1000000, "chance": 0.002, "renotifyMonths": 60},
+      "from": "DREAM D9（ゲーム化の提案）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "offers.fangame": {
+      "value": {"minSubscribers": 10000, "chance": 0.003},
+      "from": "DREAM D8、D9（ファンゲーム。出来事だけ。一周1回まで）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "offers.queueMax": {
+      "value": 3,
+      "from": "DREAM D9（待ちの列の上限）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "offers.queueMonths": {
+      "value": 3,
+      "from": "DREAM D9（待ちの列から消えるまでの月数）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "offers.order": {
+      "value": ["live", "song", "anime", "game", "voice"],
+      "from": "DREAM D9（同じ月に重なった提案を出す決まった順）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "offers.dreamKinds": {
+      "value": {"performance": ["live"], "credit": ["anime"], "song": ["song", "anime"], "game": ["game"], "subscribers": []},
+      "from": "DREAM D9（今の夢の種類ごとに先に出す企画の種類）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "live.demand": {
+      "value": {"subsRate": 0.02, "liveRate": 3, "musicRate": 0.0002, "recentWeeks": 13},
+      "from": "DREAM D11（28.3）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "live.fit": {
+      "value": 1.0,
+      "from": "DREAM D11",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "live.largestWeight": {
+      "value": 0.6,
+      "from": "DREAM D11",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "live.attendance": {
+      "value": [0.6, 1.1],
+      "from": "DREAM D11",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "live.minReadiness": {
+      "value": 0.6,
+      "from": "DREAM D11",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "live.risk": {
+      "value": {"postponeChance": 0.05, "cancelChance": 0.02, "postponeMonths": [2, 4]},
+      "from": "DREAM D11（EV41）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "live.external": {
+      "value": {"chance": 0.5, "ratio": [0.5, 2]},
+      "from": "DREAM D11（6.7）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "live.receiptShare": {
+      "value": 0.85,
+      "from": "DREAM D11",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "live.cancelSpendShare": {
+      "value": 0.3,
+      "from": "DREAM D10、D11",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "live.digestDelayDays": {
+      "value": 7,
+      "from": "DREAM D11（記録の動画を公開するまでの日数）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "live.announceMonths": {
+      "value": 2,
+      "from": "DREAM D8、D11",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "live.unitWeight": {
+      "value": 0.3,
+      "from": "DREAM D11",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "live.weights": {
+      "value": {"singing": 0.4, "dance": 0.3, "collaboration": 0.1, "planning": 0.2},
+      "from": "DREAM D10",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "guest": {
+      "value": {
+        "feeYen": [10000, 30000],
+        "weeklyHours": 2,
+        "leadMonths": [1, 2],
+        "venueWeights": {"livehouse": 0.7, "hall": 0.3}
+      },
+      "from": "DREAM D8（28.6）。会場の種類の重みは仮置き",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "song": {
+      "value": {
+        "costYen": [150000, 400000],
+        "hours": [120, 200],
+        "months": [3, 5],
+        "cheaper": {"cost": 0.4, "hours": 0.6},
+        "announceDays": 14,
+        "weights": {"singing": 0.6, "planning": 0.2, "editing": 0.2}
+      },
+      "from": "DREAM D8、D12（EV08）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "anime": {
+      "value": {
+        "slotWeights": {"op": 0.4, "ed": 0.4, "insert": 0.2},
+        "routeWeights": {"audition": 0.5, "intro": 0.3, "request": 0.2},
+        "selectChance": {"audition": 0.25, "intro": 0.5, "request": 0.8},
+        "resultMonths": 1,
+        "announceMonths": 2,
+        "airMonths": 6,
+        "recordHours": 30,
+        "feeYen": [100000, 500000],
+        "weights": {"singing": 0.7, "collaboration": 0.1, "planning": 0.2}
+      },
+      "from": "DREAM D12（EV42〜EV44）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "voice": {
+      "value": {
+        "kindWeights": {"anime": 0.5, "drama": 0.3, "game": 0.2},
+        "roleWeights": {"lead": 0.2, "support": 0.8},
+        "hours": 20,
+        "months": 3,
+        "feeYen": [20000, 80000],
+        "weights": {"talk": 0.7, "collaboration": 0.3}
+      },
+      "from": "DREAM D12（EV45、EV46）。役の大きさの重みは仮置き",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "game": {
+      "value": {
+        "devMonths": [12, 24],
+        "announceMonths": 4,
+        "weeklyHours": 2,
+        "recordHours": 10,
+        "licenseFeeYen": [200000, 1000000],
+        "royaltyShare": 0.05,
+        "priceYen": 2000,
+        "salesPerSubscriber": 0.01,
+        "salesDecayMonths": 4,
+        "salesVariation": [0.3, 2],
+        "royaltyMonths": 12,
+        "risk": {"delay": 0.25, "delayMonths": [3, 9], "cancel": 0.1},
+        "weights": {"planning": 0.5, "talk": 0.3, "collaboration": 0.2}
+      },
+      "from": "DREAM D12（EV47、EV48）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "names.venues": {
+      "value": [
+        {"id": "NA_VN01", "value": "VN-01"},
+        {"id": "NA_VN02", "value": "VN-02"},
+        {"id": "NA_VN03", "value": "VN-03"},
+        {"id": "NA_VN04", "value": "VN-04"},
+        {"id": "NA_VN05", "value": "VN-05"},
+        {"id": "NA_VN06", "value": "VN-06"},
+        {"id": "NA_VN07", "value": "VN-07"},
+        {"id": "NA_VN08", "value": "VN-08"},
+        {"id": "NA_VN09", "value": "VN-09"},
+        {"id": "NA_VN10", "value": "VN-10"}
+      ],
+      "from": "DREAM D2、D17（会場の仮の名前。テスト用のID。名前の台帳に DRAFT で記録）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "names.anime": {
+      "value": [
+        {"id": "NA_AN01", "value": "AN-01"},
+        {"id": "NA_AN02", "value": "AN-02"},
+        {"id": "NA_AN03", "value": "AN-03"},
+        {"id": "NA_AN04", "value": "AN-04"},
+        {"id": "NA_AN05", "value": "AN-05"},
+        {"id": "NA_AN06", "value": "AN-06"}
+      ],
+      "from": "DREAM D2、D17（アニメ作品の仮の名前。テスト用のID）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "names.games": {
+      "value": [
+        {"id": "NA_GM01", "value": "GM-01"},
+        {"id": "NA_GM02", "value": "GM-02"},
+        {"id": "NA_GM03", "value": "GM-03"},
+        {"id": "NA_GM04", "value": "GM-04"},
+        {"id": "NA_GM05", "value": "GM-05"},
+        {"id": "NA_GM06", "value": "GM-06"}
+      ],
+      "from": "DREAM D2、D17（ゲームの仮の名前。テスト用のID）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "names.voiceWorks": {
+      "value": [
+        {"id": "NA_VW01", "value": "VW-01"},
+        {"id": "NA_VW02", "value": "VW-02"},
+        {"id": "NA_VW03", "value": "VW-03"},
+        {"id": "NA_VW04", "value": "VW-04"},
+        {"id": "NA_VW05", "value": "VW-05"},
+        {"id": "NA_VW06", "value": "VW-06"}
+      ],
+      "from": "DREAM D2、D17（声の仕事の作品の仮の名前。テスト用のID）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "names.organizers": {
+      "value": [
+        {"id": "NA_OR01", "value": "OR-01"},
+        {"id": "NA_OR02", "value": "OR-02"},
+        {"id": "NA_OR03", "value": "OR-03"},
+        {"id": "NA_OR04", "value": "OR-04"},
+        {"id": "NA_OR05", "value": "OR-05"},
+        {"id": "NA_OR06", "value": "OR-06"}
+      ],
+      "from": "DREAM D2、D17（主催者の仮の名前。テスト用のID）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
     "limits": {
-      "value": { "dreams": 200, "achievements": 200, "presentations": 200, "performances": 300, "credits": 100, "games": 20 },
+      "value": {"dreams": 200, "achievements": 200, "presentations": 200, "performances": 300, "credits": 100, "games": 20, "projects": 300},
       "from": "DREAM D14",
       "class": "ゲーム設定",
       "provisional": false,

@@ -64,7 +64,7 @@ function collect(ctx, d, day) {
     const p = d.performances[i];
     add({
       conditionId: 'performance', key: `performance|v1|${p.venueClass}|${p.role}`, subjectId: p.id, threshold: null, role: p.role, venueClass: p.venueClass,
-      observedValue: p.attendance, evidence: { kind: 'record', recordId: p.id, eventIds: p.eventId ? [p.eventId] : [] },
+      observedValue: p.attendance, evidence: { kind: 'record', recordId: p.id, eventIds: p.eventId ? [p.eventId] : [], projectEventIds: projectEvents(d, p) },
     });
   }
   d.scan.performances = d.performances.length;
@@ -73,7 +73,7 @@ function collect(ctx, d, day) {
     if (c.kind !== 'anime_op') continue;
     add({
       conditionId: 'anime_op', key: `anime_op|v1|${c.id}|vocal`, subjectId: c.id, threshold: null, role: null, venueClass: null,
-      observedValue: null, evidence: { kind: 'record', recordId: c.id, eventIds: c.eventId ? [c.eventId] : [] },
+      observedValue: null, evidence: { kind: 'record', recordId: c.id, eventIds: c.eventId ? [c.eventId] : [], projectEventIds: projectEvents(d, c) },
     });
   }
   d.scan.credits = d.credits.length;
@@ -82,11 +82,17 @@ function collect(ctx, d, day) {
     if (!(g.official && g.central && g.complete)) continue;
     add({
       conditionId: 'official_game', key: `official_game|v1|${g.id}|central`, subjectId: g.id, threshold: null, role: null, venueClass: null,
-      observedValue: null, evidence: { kind: 'record', recordId: g.id, eventIds: g.eventId ? [g.eventId] : [] },
+      observedValue: null, evidence: { kind: 'record', recordId: g.id, eventIds: g.eventId ? [g.eventId] : [], projectEventIds: projectEvents(d, g) },
     });
   }
   d.scan.games = d.games.length;
   return found;
+}
+
+// 記録の企画の公開の出来事（告知など。証拠の出来事を除く）。回想に使う（D7）。
+function projectEvents(d, rec) {
+  const p = rec.projectId ? (d.projects ?? []).find((x) => x.id === rec.projectId) : null;
+  return p ? p.eventIds.filter((id) => id !== rec.eventId) : [];
 }
 
 // 回想の出来事（D7）: 証拠の出来事、企画の出来事、届いた日に最も近い公開の節目の順に、届いた日以前の記録から最大 max 件。

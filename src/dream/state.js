@@ -5,6 +5,7 @@ import {
 } from './defs.js';
 import { CREDIT_KINDS, ID_PREFIX } from './common.js';
 import { createDream } from './dreams.js';
+import { OPEN_STATUSES, PROJECT_KINDS, PROJECT_STATUSES } from './projects.js';
 
 export function emptySlice() {
   return {
@@ -17,7 +18,9 @@ export function emptySlice() {
     games: [],
     songIds: [],
     scan: { releases: 0, performances: 0, credits: 0, games: 0 },
-    nextIds: { dream: 1, achievement: 1, presentation: 1, 'performance': 1, credit: 1, game: 1 },
+    projects: [],
+    offers: { queue: [], last: {}, fangame: false },
+    nextIds: { dream: 1, achievement: 1, presentation: 1, 'performance': 1, credit: 1, game: 1, project: 1 },
   };
 }
 
@@ -53,15 +56,43 @@ function idsOk(out, list, prefix, name) {
   return seen;
 }
 
+// 企画と提案の待ちの列の問題（D14）。確保のキーは台帳の確保と一致する（観察の終わりの後は確保がなくてよい）。
+function projectProblems(state, params, d, dayOk) {
+  const out = [];
+  const optDay = (v) => v === null || dayOk(v) || (isDay(v) && v >= state.run.startDate);
+  const ended = !['RUNNING', 'CHOICE'].includes(state.run.status);
+  const reserves = state.ledger.reserves;
+  const keys = new Set();
+  for (const p of d.projects) {
+    if (!PROJECT_KINDS.includes(p.kind) || !PROJECT_STATUSES.includes(p.status)) out.push(`project ${p.id} kind or status is invalid`);
+    if (!Array.isArray(p.history) || p.history.length === 0 || p.history[p.history.length - 1].to !== p.status) out.push(`project ${p.id} history does not end in its status`);
+    if (!isObj(p.terms) || !dayOk(p.offeredDay)) out.push(`project ${p.id} terms or offer day are invalid`);
+    for (const k of ['budgetYen', 'spentYen', 'receivedYen']) if (!isCount(p[k])) out.push(`project ${p.id}.${k} must be a non-negative integer`);
+    if (p.spentYen > p.budgetYen) out.push(`project ${p.id} spent more than its budget`);
+    for (const k of ['weeklyHours', 'hoursNeeded', 'hoursDone']) if (!(Number.isFinite(p[k]) && p[k] >= 0)) out.push(`project ${p.id}.${k} must be non-negative`);
+    for (const k of ['startDay', 'checkDay', 'announceDay', 'dueDay', 'videoDay']) if (!optDay(p[k])) out.push(`project ${p.id}.${k} is not a day`);
+    if (p.reserveKey !== null) {
+      keys.add(`dream|${p.reserveKey}`);
+      if (!OPEN_STATUSES.includes(p.status)) out.push(`project ${p.id} keeps a reserve after it ended`);
+      if (!ended && reserves[`dream|${p.reserveKey}`] !== p.budgetYen) out.push(`project ${p.id} reserve does not match the ledger`);
+    }
+  }
+  for (const k of Object.keys(reserves)) if (k.startsWith('dream|') && !keys.has(k)) out.push(`ledger reserve ${k} has no project`);
+  const o = d.offers;
+  if (!Array.isArray(o.queue) || o.queue.length > params.offers.queueMax || !o.queue.every((q) => PROJECT_KINDS.includes(q.kind) && isDay(q.day))) out.push('offers.queue is invalid');
+  if (!isObj(o.last) || !Object.values(o.last).every(isDay) || typeof o.fangame !== 'boolean') out.push('offers.last or offers.fangame is invalid');
+  return out;
+}
+
 // 状態の問題の一覧（空なら正しい）。読込みでも呼ばれる。
 export function validateSlice(state, params) {
   const out = [];
   const d = state.areas.dream;
   if (!isObj(d)) return ['dream slice is missing'];
-  for (const key of ['dreams', 'achievements', 'presentations', 'performances', 'credits', 'games', 'songIds']) {
+  for (const key of ['dreams', 'achievements', 'presentations', 'performances', 'credits', 'games', 'songIds', 'projects']) {
     if (!Array.isArray(d[key])) return [`dream.${key} must be a list`];
   }
-  if (!isObj(d.scan) || !isObj(d.nextIds)) return ['dream.scan and dream.nextIds must be objects'];
+  if (!isObj(d.scan) || !isObj(d.nextIds) || !isObj(d.offers)) return ['dream.scan, dream.nextIds and dream.offers must be objects'];
   out.push(...setupDreamProblems(params, state.setup.runSetup.dream ?? null));
   const lim = params.limits;
   for (const [key, max] of Object.entries(lim)) {
@@ -73,6 +104,7 @@ export function validateSlice(state, params) {
   const perfIds = idsOk(out, d.performances, ID_PREFIX['performance'], 'performance');
   const creditIds = idsOk(out, d.credits, ID_PREFIX.credit, 'credit');
   const gameIds = idsOk(out, d.games, ID_PREFIX.game, 'game');
+  const projectIds = idsOk(out, d.projects, ID_PREFIX.project, 'project');
   const channelIds = new Set(state.channels.map((c) => c.id));
   const releaseIds = new Set(state.releases.map((r) => r.id));
   const eventIds = new Set(state.events.map((e) => e.id));
@@ -125,15 +157,21 @@ export function validateSlice(state, params) {
     for (const e of p.recallEventIds) if (!eventIds.has(e)) out.push(`presentation ${p.id} refers to an unknown event`);
     if (!dayOk(p.date)) out.push(`presentation ${p.id} date is invalid`);
   }
+  // 記録の企画・公開物は、企画の作業が作ったものだけが持つ（試験で直接作った記録は持たない）。
+  const refOk = (v, set) => v === undefined || v === null || set.has(v);
   for (const p of d.performances) {
     if (!VENUE_CLASSES.includes(p.venueClass) || !PERFORMANCE_ROLES.includes(p.role) || !dayOk(p.day) || !isCount(p.attendance)) out.push(`stage record ${p.id} is invalid`);
+    if (!refOk(p.projectId, projectIds) || !refOk(p.releaseId, releaseIds) || !(p.externalViewers === undefined || p.externalViewers === null || isCount(p.externalViewers))) out.push(`stage record ${p.id} refers to an unknown project or release`);
   }
   for (const c of d.credits) {
     if (!CREDIT_KINDS.includes(c.kind) || !dayOk(c.day)) out.push(`credit ${c.id} is invalid`);
+    if (!refOk(c.projectId, projectIds) || !refOk(c.releaseId, releaseIds)) out.push(`credit ${c.id} refers to an unknown project or release`);
   }
   for (const g of d.games) {
     if (!['official', 'central', 'complete'].every((k) => typeof g[k] === 'boolean') || !dayOk(g.day)) out.push(`game ${g.id} is invalid`);
+    if (!refOk(g.projectId, projectIds) || !(g.sales === undefined || (Array.isArray(g.sales) && g.sales.every((s) => isCount(s.units) && isCount(s.yen))))) out.push(`game ${g.id} sales are invalid`);
   }
+  out.push(...projectProblems(state, params, d, dayOk));
   for (const id of d.songIds) if (!releaseIds.has(id)) out.push(`songIds refers to an unknown release ${id}`);
   const scan = d.scan;
   if (!(isCount(scan.releases) && scan.releases <= state.releases.length)) out.push('scan.releases is out of range');

@@ -191,7 +191,9 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 - 断っても罰を与えない。断った企画も記録に残す（`declined`）。重大選択が核の月の上限や条件の不成立で取り消されたら（核の `state.decisions` の取り消し）、企画を `cancelled`（理由 `not_presented`）にする。
 - 小さなゲスト出演（28.6「少人数でも会えた公演」）は重大選択にせず、条件が合えば自動で引き受ける（費用0、週2時間、謝礼あり）。種類 `live`、役割 `guest`、主催の形 `organizer` の企画として同じ表で動き、公演の記録を作る。
 - 非公認のファンゲーム（28.5）は企画にせず、公開の出来事「ファンが小さなゲームを作った」だけを記録する（D6の `official_game` の記録を作らない。AT54）。
-- 企画の文章・名前はテスト用のID（D2）と役割の言葉だけで書く。作品名・役名・スタッフ名を作らない（28.4）。
+- 企画の文章・名前はテスト用のID（D2）と役割の言葉だけで書く。作品名・役名・スタッフ名を作らない（28.4）。名前は調整値 `names.*` の値（名前の台帳で確かめる語）を企画の条件と出来事の引数に写して使う。
+- 条件の固定: 提案の条件（会場の種類・仮の名前・収容・主催の形・役割・予算・出演料・謝礼・作品の仮の名前・費用・時間・期間など）は、提案を予定にした月初に企画のキー（`dream|project|<projectId>|<用途>`）で引いて企画に固定する。重大選択の `build` は固定した条件と、今の資金で確保できる案だけを示す。確保できる案が1つもなければ選択に出さず（`eligible` が偽）、企画は `not_presented` になる。開催・公開の日は `apply` の日（承認の日）から数える。
+- その期間の節目は、全部の企画の分を日の順に処理する（同じ日は企画の id の順）。
 
 ### D9: 企画の提案は種類ごとに月ごとの抽選で起こし、夢は同じ月に重なった提案の順番だけを変える
 
@@ -214,11 +216,11 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 
 | 種類 | 条件（名義が活動中であることは全部に共通） | 月ごとの確率 | 再提案の間隔 |
 |---|---|---|---|
-| `live` | デビューから12か月以上。登録者1,000人以上か、公開した楽曲（`music`・`music_original`）が3件以上 | 0.003 | 24か月 |
+| `live` | デビューから12か月以上。登録者1,000人以上か、公開した楽曲（`music`・`music_original`）が3件以上 | 0.002 | 24か月 |
 | ゲスト出演（自動） | デビューから6か月以上。公開した楽曲が1件以上か歌唱の能力30以上 | 0.008 | 12か月 |
-| `song` | デビューから6か月以上。形式が `music`・`mixed` か、公開したカバーが3件以上か、歌唱の能力40以上。進行中の `song` がない | 0.005 | 24か月 |
-| `anime` | デビューから18か月以上。公開した楽曲が3件以上、歌唱の能力35以上 | 0.002 | 36か月 |
-| `voice` | デビューから12か月以上。トークの能力40以上か形式 `audio` | 0.0015 | 36か月 |
+| `song` | デビューから6か月以上。形式が `music`・`mixed` か、公開したカバーが3件以上か、歌唱の能力40以上。進行中の `song` がない | 0.003 | 24か月 |
+| `anime` | デビューから18か月以上。公開した楽曲が3件以上、歌唱の能力35以上 | 0.0015 | 36か月 |
+| `voice` | デビューから12か月以上。トークの能力40以上か形式 `audio` | 0.001 | 36か月 |
 | `game` | デビューから24か月以上。登録者100,000人以上か、累計再生1,000,000以上の公開物がある | 0.002 | 60か月 |
 | ファンゲーム（出来事だけ） | 登録者10,000人以上。一周1回まで | 0.003 | — |
 
@@ -258,6 +260,9 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 - お金: 自主はチケットの売上（来場者 × 単価）を活動売上に、`floor(売上 × 0.85)` を本人受取に、予算を開催の日に確保から払う。共同は予算の半分を確保して払い、受取は `floor(売上 × 0.5 × 0.85)`。主催者は出演料だけを本人受取にする。
 - 公演の記録（PerformanceRecord）: id、企画、会場の種類と仮の名前、収容、役割、主催の形、開催の日、来場者、外部配信の視聴者（なければ null）、公開範囲（公開）、記録の動画の公開物 id。
 - 歌以外の公演（トーク・朗読）は v0.2.0 では作らない。作るときも歌の公演の夢には数えない（28.3。未決事項）。
+- アリーナ・象徴の会場・ドームの予算（`venues.*.budgetYen`）は、共同の主催で半分を負担するときに使う（自主の主催の重みは0）。
+- ゲスト出演の会場の種類は `guest.venueWeights`（ライブハウス0.7、ホール0.3）で、来場者は `収容 × 一様[0.6, 1.1]`（収容が上限）。主催者の公演なので記録の動画は作らない。
+- 延期の後でまだ告知していなければ、新しい日の約2か月前に告知する。
 
 ### D12: アニメの主題歌・声の仕事・ゲーム化・オリジナル曲は、選考・クレジット・公開物・販売を別々の記録にし、人気だけで採用を確約しない
 
@@ -270,6 +275,7 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 
 - 夢の領域が公開する `music_original` は `data` に `{ source: 'dream', projectId, eventId, official: true, fullLength: true, mainVocal: true }` を持つ。主題歌のフル尺も本人の公式のオリジナル曲として D09〜D11 の対象になる。
 - ゲームの販売本数は月ごとに `floor(game.salesPerSubscriber × 公開の日の登録者 × e^(−経過月 ÷ game.salesDecayMonths) × 偶然の幅)`、分配の受取は `floor(本数 × game.priceYen × game.royaltyShare)`。販売本数は関連のカード（D15）だけに出し、週グラフと再生の欄に入れない（6.7）。
+- 主題歌は、選ばれたら放送の1か月前までに、声の仕事は出演の公開の2週間前までに収録を済ませる計画で時間を求める（放送・公開の日の判断は、前の期間までに受け取った時間を使う）。オリジナル曲は、制作の時間が済んだ期間（か、期限の `song.announceDays` 日前）に告知し、その14日後（期限が上限）に公開する。声の仕事の役の大きさは `voice.roleWeights`（主要な役0.2、脇役0.8）。主題歌のフル尺の公開物の題は「<作品の仮の名前> OP」の形。
 - 観察の終わりの時点で準備・開発中の企画は、そのまま残し、読取りと結果の節で「準備中のまま活動を終えた」「開発中のまま観察を終えた」と示す。後日談で発売・開催を作らない（15.6、28.5、AT67）。
 
 ### D13: 録音ASMRと音声作品は、活動の新しい形式 `audio` で作り、作品の再生・試聴の再生・販売本数を別の値で持つ（活動の変更）
@@ -309,9 +315,9 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 | `dreams` | 夢（DreamInstance）: id、定義の id と版、`origin`（initial・set）、決めた日、状態、役割、対象、`followNext`、公開の範囲と宣言の日、届いた日、保留・区切った後に条件に届いた日（`laterReachedDay`）、到達の id、`alreadyReached`、履歴（日、前、後、理由） |
 | `achievements` | 到達の記録（D6） |
 | `presentations` | 演出の項目: id、日、夢の id、夢に届いた到達の id、同じ検査で届いたほかの到達の id（`alsoIds`）、回想の出来事の id |
-| `projects` | 企画（D8。企画の作業で足す）: id、種類、状態、前の状態、履歴、提案の日と選択の id、固定した条件、承認の内容（予算、週の時間、役割、会場、日）、確保のキー、払った額、必要な時間と済んだ時間、予定の日、延期の回数、固定した外の事情、結果の参照、提案の時の夢の id |
+| `projects` | 企画（D8）: id、種類、ゲスト出演の印、状態、前の状態、履歴、提案の日と選択の id、選んだ案、提案の時の夢の id と名義の id、固定した条件 `terms`、確保のキーと予算・払った額・受け取った額、週の時間と能力の重み・必要な時間と済んだ時間、始めた日・選考の日・告知の日・予定の日・記録の動画の日、延期の回数、固定した外の事情（延期・中止・遅れの月数と使ったかどうか）、企画の公開の出来事の id、結果の参照（記録・公開物の id） |
 | `performances`、`credits`、`games` | D11、D12 の記録 |
-| `offers` | 待ちの列（種類、当たった月）、種類ごとの最後の提案の日、ファンゲームの印（企画の作業で足す） |
+| `offers` | 待ちの列（種類、当たった月の月初の日）、種類ごとの最後の提案の日、ファンゲームの印 |
 | `songIds`、`scan` | 種類が `music_original` の公開物の id の一覧と、到達の検査を済ませた位置（公開物・公演・クレジット・ゲーム。新しいものだけを見る） |
 | `nextIds` | 領域の中の id の連番 |
 
@@ -370,7 +376,8 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 | `dreams` | D2の表（id、版1、表示名、種類、閾値・会場の種類） | P-05、27.1〜27.3、DREAM D2 | false |
 | `roles` | `solo`→[`solo_headliner`]、`unit`→[`unit_lead`]、`appear`→[`solo_headliner`, `unit_lead`, `guest`] | 27.2、DREAM D2 | false |
 | `achievements.subscribers`、`achievements.originalViews` | [100000, 500000, 1000000]、[1000000, 5000000, 10000000] | P-05 D06〜D11 | false |
-| `venues.<種類>` | D11の表 | DREAM D11 | true |
+| `venues` | D11の表（種類ごとに収容、準備の月数、週の準備時間、チケット、予算、出演料、主催の形の重み） | DREAM D11 | true |
+| `offers.dreamKinds` | `performance`→[live]、`credit`→[anime]、`song`→[song, anime]、`game`→[game]、`subscribers`→[] | DREAM D9 | false |
 | `offers.<種類>` | D9の表（条件の値、月ごとの確率、再提案の間隔） | DREAM D9 | true |
 | `offers.queueMax`、`queueMonths`、`order` | 3、3、[live, song, anime, game, voice] | DREAM D9 | false |
 | `live.demand` | `subsRate` 0.02、`liveRate` 3、`musicRate` 0.0002、`recentWeeks` 13 | DREAM D11（28.3） | true |
@@ -379,18 +386,18 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 | `live.external` | `chance` 0.5、`ratio` [0.5, 2] | DREAM D11（6.7） | true |
 | `live.receiptShare`、`cancelSpendShare`、`digestDelayDays`、`announceMonths`、`unitWeight` | 0.85、0.3、7、2、0.3 | DREAM D11 | true |
 | `live.weights` | 歌唱0.4、身体0.3、掛け合い0.1、企画0.2 | DREAM D10 | true |
-| `guest` | `feeYen` [10000, 30000]、`weeklyHours` 2、`leadMonths` [1, 2] | DREAM D8（28.6） | true |
-| `song` | `costYen` [150000, 400000]、`hours` [120, 200]、`months` [3, 5]、`cheaper` { cost 0.4, hours 0.6 }、`weights` 歌唱0.6・企画0.2・編集0.2 | DREAM D12（EV08） | true |
+| `guest` | `feeYen` [10000, 30000]、`weeklyHours` 2、`leadMonths` [1, 2]、`venueWeights` { livehouse 0.7, hall 0.3 } | DREAM D8（28.6） | true |
+| `song` | `costYen` [150000, 400000]、`hours` [120, 200]、`months` [3, 5]、`cheaper` { cost 0.4, hours 0.6 }、`announceDays` 14、`weights` 歌唱0.6・企画0.2・編集0.2 | DREAM D12（EV08） | true |
 | `anime` | `slotWeights` { op 0.4, ed 0.4, insert 0.2 }、`routeWeights` { audition 0.5, intro 0.3, request 0.2 }、`selectChance` { audition 0.25, intro 0.5, request 0.8 }、`resultMonths` 1、`announceMonths` 2、`airMonths` 6、`recordHours` 30、`feeYen` [100000, 500000]、`weights` 歌唱0.7・掛け合い0.1・企画0.2 | DREAM D12（EV42〜EV44） | true |
-| `voice` | `kindWeights` { anime 0.5, drama 0.3, game 0.2 }、`hours` 20、`months` 3、`feeYen` [20000, 80000]、`weights` トーク0.7・掛け合い0.3 | DREAM D12（EV45、EV46） | true |
+| `voice` | `kindWeights` { anime 0.5, drama 0.3, game 0.2 }、`roleWeights` { lead 0.2, support 0.8 }、`hours` 20、`months` 3、`feeYen` [20000, 80000]、`weights` トーク0.7・掛け合い0.3 | DREAM D12（EV45、EV46） | true |
 | `game` | `devMonths` [12, 24]、`announceMonths` 4、`weeklyHours` 2、`recordHours` 10、`licenseFeeYen` [200000, 1000000]、`royaltyShare` 0.05、`priceYen` 2000、`salesPerSubscriber` 0.01、`salesDecayMonths` 4、`salesVariation` [0.3, 2]、`royaltyMonths` 12、`risk` { delay 0.25, delayMonths [3, 9], cancel 0.1 }、`weights` 企画0.5・トーク0.3・掛け合い0.2 | DREAM D12（EV47、EV48） | true |
 | `card.reachedShowWeeks` | 26 | DREAM D7 | true |
 | `review.choiceIds`、`review.followChoiceIds` | D5 | DREAM D5（14.4、15.6） | false |
 | `presentation.recallMax` | 3 | 26.5、DREAM D7 | false |
-| `names` | 会場 `VN`、アニメ `AN`、ゲーム `GM`、声の仕事 `VW`、主催 `OR`（2桁の番号） | 24章、DREAM D2 | false |
+| `names.venues`、`names.anime`、`names.games`、`names.voiceWorks`、`names.organizers` | `{ id, value }` の行。会場 `VN-01`〜`VN-10`、アニメ `AN-01`〜`AN-06`、ゲーム `GM-01`〜`GM-06`、声の仕事 `VW-01`〜`VW-06`、主催 `OR-01`〜`OR-06`。名前の台帳 `names/ledger.json` に下書き（DRAFT、テスト用のID）で記録する | 24章、DREAM D2 | false |
 | `limits` | D14（1つの表の値） | DREAM D14 | false |
 
-- 一周の重大選択への影響: 利用者の決定（「まれに」）のとおり、企画の提案の重大選択は一周で平均1回未満を目標にする。上の確率の見込みは平均0.9回前後（条件を満たす月の数で変わる）。核の通しの一括の測定（AT70）で、夢の有無・配信の有無・主な形式ごとに測って報告し、平均1回以上なら確率を下げる。
+- 一周の重大選択への影響: 利用者の決定（「まれに」）のとおり、企画の提案の重大選択は一周で平均1回未満を目標にする。おまかせで始めた40人の人生（提案は全部引き受ける）で測ると、最初の確率（公演0.003、オリジナル曲0.005、主題歌0.002、声の仕事0.0015）では平均1.18回だったので、D9 の表の値（公演0.002、オリジナル曲0.003、主題歌0.0015、声の仕事0.001）に下げた。上の確率の見込みは平均0.9回前後（条件を満たす月の数で変わる）。核の通しの一括の測定（AT70）で、夢の有無・配信の有無・主な形式ごとに測って報告し、平均1回以上なら確率を下げる。
 
 ### D18: 夢の領域の試験は AT41〜AT70 の受け持ちの分を計算と読取りで確かめ、活動・人物・核・画面の変更の試験はそれぞれの持ち主の試験に足す
 
