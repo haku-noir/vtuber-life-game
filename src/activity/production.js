@@ -53,6 +53,7 @@ export function publishWork(ctx, a, { id, kind, theme, no, day, debut = false })
     args: { kind, theme, themeLabel: themeLabel(P, kind, theme), no },
     targetIds: [id],
     date: day,
+    ...(debut ? { line: true } : {}),
   });
   a.works.push({
     id,

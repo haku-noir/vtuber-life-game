@@ -91,6 +91,14 @@ function rowById(rows, id, key) {
   return row;
 }
 
+// 開始時の夢（DREAM D4、D5）: 固定した v.dream の候補の規則の形（{ definitionId, role, target }）。固定がなければ未設定。
+// 乱数を使わないので、夢を選んでもほかのVの項目は変わらない。
+export function dreamOf(params, fixed) {
+  const f = fixed.get('v.dream');
+  if (!f) return null;
+  return JSON.parse(JSON.stringify(rowById(params.v.dreams, f.id, 'v.dream').dream));
+}
+
 // 開始年と経歴で選べる主活動の候補（重みつき。開始年に成り立たない形式は出さない）。
 export function activityCandidates(params, person) {
   return params.v.mainActivity
@@ -175,7 +183,7 @@ export function generateV(params, vSeed, person, fixed = new Map()) {
     policy: { id: policyRow.id, distance: policyRow.value.distance, voiceTraining: policyRow.value.voiceTraining },
     topics: { main: v.topicsDefault.main, secondary: v.topicsDefault.secondary },
     characterProfile,
-    dream: null,
+    dream: dreamOf(params, fixed),
     omakase: false,
   };
 }

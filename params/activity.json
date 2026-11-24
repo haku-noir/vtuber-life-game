@@ -259,6 +259,18 @@
       "class": "ゲーム設定",
       "provisional": false
     },
+    "comments.voiceMax": {
+      "value": 1,
+      "from": "CHARACTER D4 声の候補の表示の上限（表示する数のうち）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "comments.voiceShare": {
+      "value": 0.5,
+      "from": "CHARACTER D4 声の候補を出す割合（表示用の乱数）",
+      "class": "仮置き",
+      "provisional": true
+    },
     "discovery.dailyReach": {
       "value": 55,
       "from": "P-22 discovery.dailyReach",

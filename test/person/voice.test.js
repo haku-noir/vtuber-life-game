@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as api from '../../src/api.js';
-import { SETUP_KEYS } from '../../src/person/items.js';
+import { SETUP_KEYS, UNGROUPED_KEYS } from '../../src/person/items.js';
 import { buildVoice, ENDINGS, titleOf, viewerCallOf } from '../../src/person/voice.js';
 import { runCheck } from '../../tools/check-names.js';
 import { loadParamFiles } from '../helpers/params.js';
@@ -95,7 +95,7 @@ test('person: 声は文に使う語だけを持ち、中の人の言い回し・
 
 test('person: 語の表とロックの組とたねの世界の項目の候補が、項目の一覧と年代の候補にそろっている', () => {
   const grouped = value('v.groups').flatMap((g) => g.items);
-  assert.deepEqual([...grouped].sort(), [...SETUP_KEYS].sort());
+  assert.deepEqual([...grouped, ...UNGROUPED_KEYS].sort(), [...SETUP_KEYS].sort());
   assert.equal(new Set(grouped).size, grouped.length);
   for (const row of [...v.species, ...v.occupations, ...v.statuses, ...v.firstPerson]) assert.ok(typeof row.word === 'string' && row.word.length > 0, row.id);
   for (const row of v.statuses) assert.ok(row.prefix === null || row.prefix === row.word, row.id);

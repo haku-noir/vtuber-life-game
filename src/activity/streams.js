@@ -91,11 +91,13 @@ export function runStreams(ctx, a, from, to, plan) {
     out.supportYen += r.supportYen;
     if (s.kind === 'debut') {
       st.debutPending = false;
-      ctx.events.record({ category: 'milestone', track: 'v', textKey: 'activity.debut', visibility: 'public', args: { kind: 'stream' }, targetIds: [a.channelId], date: s.day });
+      ctx.events.record({ category: 'milestone', track: 'v', textKey: 'activity.debut', visibility: 'public', args: { kind: 'stream' }, targetIds: [a.channelId], date: s.day, line: true });
     } else if (s.kind === 'trial') {
-      ctx.events.record({ category: 'milestone', track: 'v', textKey: 'activity.stream.trial', visibility: 'public', args: { done: true }, targetIds: [a.channelId], date: s.day });
+      // この名義の試しの配信（単発の配信にした回数）の何回目か。発言の「はじめて」に使う（CHARACTER D3）。
+      const trials = persona.history.filter((h) => h.field === 'liveMode' && h.to === 'one_off').length;
+      ctx.events.record({ category: 'milestone', track: 'v', textKey: 'activity.stream.trial', visibility: 'public', args: { done: true, first: trials <= 1 }, targetIds: [a.channelId], date: s.day, line: true });
     } else if (s.kind === 'milestone') {
-      ctx.events.record({ category: 'milestone', track: 'v', textKey: 'activity.stream.special', visibility: 'public', args: {}, targetIds: [a.channelId], date: s.day });
+      ctx.events.record({ category: 'milestone', track: 'v', textKey: 'activity.stream.special', visibility: 'public', args: {}, targetIds: [a.channelId], date: s.day, line: true });
     }
   }
   if (plan.trialDue) {

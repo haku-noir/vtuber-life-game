@@ -47,7 +47,7 @@ export function runResults(ctx) {
   const subs = P.milestones.subscribers;
   while (a.audience.nextSubMilestone < subs.length && a.audience.subscribers >= subs[a.audience.nextSubMilestone]) {
     const count = subs[a.audience.nextSubMilestone];
-    ctx.events.record({ category: 'milestone', track: 'v', textKey: 'activity.milestone.subscribers', visibility: 'public', args: { count }, targetIds: [a.channelId], date: day });
+    ctx.events.record({ category: 'milestone', track: 'v', textKey: 'activity.milestone.subscribers', visibility: 'public', args: { count }, targetIds: [a.channelId], date: day, line: true });
     a.audience.nextSubMilestone += 1;
     if (persona.liveMode === 'regular') a.streams.specialNext = true;
   }
@@ -55,9 +55,12 @@ export function runResults(ctx) {
   for (const w of a.works) {
     if (w.ch !== a.channelId) continue;
     while (w.vm < rv.length && Math.floor(w.vx) >= rv[w.vm]) {
+      // 発言は、そのチャンネルで最初にこの再生数に届いた作品だけに付ける（目立つ節目。CHARACTER D3）。
+      const first = !a.works.some((x) => x !== w && x.ch === w.ch && x.vm > w.vm);
       ctx.events.record({
         category: 'milestone', track: 'v', textKey: 'activity.milestone.views', visibility: 'public',
         args: { kind: w.kind, theme: w.theme, themeLabel: themeLabel(P, w.kind, w.theme), no: w.no, views: rv[w.vm] }, targetIds: [w.id], date: day,
+        ...(first ? { line: true } : {}),
       });
       w.vm += 1;
     }
