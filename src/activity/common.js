@@ -6,7 +6,8 @@ import { SKILL_AXES } from '../core/state.js';
 export { SKILL_AXES };
 
 // 公開物の種類（ACTIVITY D1）と形式。
-export const KIND_ORDER = Object.freeze(['video', 'shorts', 'music', 'stream_video']);
+// short_video は Shorts のない日に短尺の志向で作る短い動画（ERA D3）。
+export const KIND_ORDER = Object.freeze(['video', 'shorts', 'music', 'stream_video', 'short_video']);
 export const FORMATS = Object.freeze(['video', 'shorts', 'music', 'stream', 'mixed']);
 
 // 再生と登録の源（ACTIVITY D4、D5）。最大剰余法の同点はこの順。

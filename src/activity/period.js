@@ -6,6 +6,8 @@ import { advanceProduction } from './production.js';
 import { runStreams } from './streams.js';
 import { runAudience } from './audience.js';
 import { applyGrowth } from './growth.js';
+import { syncPersona } from './persona.js';
+import { shortsAvailable } from './formats.js';
 
 const ZERO_HOURS = Object.freeze({ total: 0, production: 0, stream: 0, practice: 0, lesson: 0 });
 
@@ -29,6 +31,13 @@ export function runPeriod(ctx) {
   const from = ctx.from;
   const to = ctx.to;
   const n = to - from;
+  syncPersona(ctx, a);
+  // 後継の名義の準備中（まだチャンネルがない）は活動せず、疲れが休みで減る（ERA D8）。
+  if (a.channelId === null) {
+    a.fatigue = clamp(a.fatigue - P.time.recoveryPerDay * n, 0, P.time.fatigueLimit);
+    ctx.period.activityHours = { ...ZERO_HOURS };
+    return;
+  }
   const channel = ctx.channel.get(a.channelId);
   if (channel.closedDate !== null) {
     ctx.period.activityHours = { ...ZERO_HOURS };
@@ -83,7 +92,7 @@ export function runPeriod(ctx) {
 
   // 能力（D8）。
   const producedHours = Object.values(kindHours).reduce((x, y) => x + y, 0);
-  if (active) applyGrowth(ctx, a, { kindHours, streamHours: streamHours + trialHours, practiceHours, lessonHours }, persona.format, from);
+  if (active) applyGrowth(ctx, a, { kindHours, streamHours: streamHours + trialHours, practiceHours, lessonHours }, persona.format, shortsAvailable(ctx, from));
 
   // 疲労と使った時間（D2）。
   const used = active ? H + trialHours : 0;

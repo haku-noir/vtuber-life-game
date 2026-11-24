@@ -41,6 +41,7 @@ function workCard(params, state, w, topics) {
   const situation = releaseSituation(params, w, state.run.date);
   return {
     id: w.id,
+    channelId: w.ch,
     kind: w.kind,
     kindLabel: kindLabel(w.kind),
     theme: w.theme,
@@ -65,6 +66,7 @@ function productionCard(params, a) {
   const label = themeLabel(params, cur.kind, cur.theme);
   return {
     id: cur.releaseId,
+    channelId: a.channelId,
     kind: cur.kind,
     kindLabel: kindLabel(cur.kind),
     theme: cur.theme,
@@ -84,27 +86,31 @@ function productionCard(params, a) {
   };
 }
 
-// activity.works: 作品カード。recent は制作中の1件を先頭に新しい順、top は再生の多い順（公開済みだけ）。
+// activity.works: 作品カード（名義のチャンネルごと。既定は今のチャンネル。ERA D8）。
+// recent は制作中の1件を先頭に新しい順、top は再生の多い順（公開済みだけ）。
 function works({ state, params, args }) {
   const a = act(state);
   const sort = args.sort ?? 'recent';
   if (!['recent', 'top'].includes(sort)) throw new RangeError('activity.works: sort must be recent or top');
   const limit = intArg(args, 'limit', { min: 1, max: 50, fallback: 12 });
   const offset = intArg(args, 'offset', { min: 0, max: Number.MAX_SAFE_INTEGER, fallback: 0 });
+  const channelId = args.channelId ?? a.channelId;
+  if (args.channelId !== undefined && !state.channels.some((c) => c.id === args.channelId)) throw new RangeError(`activity.works: no such channel ${args.channelId}`);
   const topics = topicsIndex(state);
+  const own = a.works.filter((w) => w.ch === channelId);
   let list;
   if (sort === 'recent') {
-    list = a.works.slice().reverse();
+    list = own.reverse();
   } else {
-    list = a.works.slice().sort((x, y) => (y.vx - x.vx) || (x.id < y.id ? -1 : 1));
+    list = own.sort((x, y) => (y.vx - x.vx) || (x.id < y.id ? -1 : 1));
   }
-  const lead = sort === 'recent' && a.production.current ? 1 : 0;
+  const lead = sort === 'recent' && a.production.current && channelId === a.channelId ? 1 : 0;
   const total = list.length + lead;
   const items = [];
   for (let i = offset; i < Math.min(total, offset + limit); i += 1) {
     items.push(i < lead ? productionCard(params, a) : workCard(params, state, list[i - lead], topics));
   }
-  return { sort, total, offset, limit, items };
+  return { sort, channelId, total, offset, limit, items };
 }
 
 // activity.work: 1件の詳細。

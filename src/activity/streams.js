@@ -26,7 +26,8 @@ function runSession(ctx, a, s, perDay) {
   const special = s.kind === 'debut' || s.kind === 'milestone';
   const sp = P.stream.special;
   const att = special ? A.attendanceMax : A.attendanceMin + (A.attendanceMax - A.attendanceMin) * ctx.rng.uniform('streamAtt', s.day, idx);
-  let walkIn = Math.floor(ctx.rng.uniform('streamWalk', s.day, idx) * (A.walkInMax + 1));
+  // 配信の通りすがりに年代の倍率を掛ける（ライブ型の入口。ERA D2）。
+  let walkIn = Math.floor(ctx.rng.uniform('streamWalk', s.day, idx) * (A.walkInMax + 1) * ctx.world.at(s.day, a.personaId).spread.walkIn);
   let pull = P.stream.viewerPull * au.recentSubViews;
   if (special) {
     walkIn *= sp.walkInMultiplier;

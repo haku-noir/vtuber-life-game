@@ -1,6 +1,6 @@
 // 活動の出来事・選択・結果の振り返りの文章（ARCHITECTURE D1、ACTIVITY D11、D13、D14）。保存には引数だけを入れ、表示のときにここで作る。
 
-const KIND = Object.freeze({ video: '動画', shorts: 'ショート動画', music: '歌ってみた', stream_video: '配信の企画動画' });
+const KIND = Object.freeze({ video: '動画', shorts: 'ショート動画', music: '歌ってみた', stream_video: '配信の企画動画', short_video: '短い動画' });
 const FORMAT = Object.freeze({ video: '動画', shorts: 'ショート動画', music: '音楽', stream: '配信', mixed: '複合型' });
 const LIVE = Object.freeze({ off: '配信なし', one_off: '一度だけ配信する予定', regular: '定期配信あり' });
 const DISTANCE = Object.freeze({ hobby: '趣味', balanced: '本業と両立', career: '将来は専業志向' });
@@ -118,6 +118,8 @@ const RENDER = {
   'activity.summary.works': () => '公開した作品',
   'activity.summary.streams': () => '配信の回数',
   'activity.summary.peakSubscribers': () => 'いちばん多かった登録者（人）',
+  'activity.summary.personaPeak': (a) => `${a.label}のチャンネルのいちばん多かった登録者（人）`,
+  'activity.model3d.skipped': (a) => `3Dモデルの維持の費用（${a.costYen}円）を払えず、今月は更新を見送った。`,
   'activity.summary.subscribers': () => '最後の登録者（人）',
   'activity.summary.views': () => '作品の再生の合計（回）',
   'activity.summary.sales': () => '活動の売上の合計（円）',
