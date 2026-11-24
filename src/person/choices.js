@@ -3,7 +3,7 @@
 // 世界の項目（world.avatar.mode）は核が年代に渡す。人物は choices.worldFixed に写しを持ち、由来の vChoices に残す。
 
 import { RefusedError } from '../core/engine.js';
-import { CUSTOM, SETUP_ITEMS, WORLD_PREFIX, setupItem } from './items.js';
+import { CUSTOM, SETUP_ITEMS, UNGROUPED_KEYS, WORLD_PREFIX, setupItem } from './items.js';
 import { ITEM_LABELS } from './text.js';
 import { activityCandidates, fixedId, neverPair } from './vsetup.js';
 
@@ -133,6 +133,11 @@ export function fixedErrors(params, person, choices) {
       if (item.key !== 'v.characterProfile.formerTitle') out.push(err(item.key, 'blank_not_allowed', `${label}は空欄にできません`));
       continue;
     }
+    // 夢はいつも利用者が選んだ項目（未設定に戻すときは固定を消す）。
+    if (item.key === 'v.dream' && f.how === 'kept') {
+      out.push(err(item.key, 'how', `${label}の決め方が正しくありません`));
+      continue;
+    }
     if (f.text !== undefined) {
       if (!item.limit) {
         out.push(err(item.key, 'free_not_allowed', `${label}は候補から選んでください`));
@@ -200,6 +205,11 @@ export function currentValue(setup, key) {
   if (key === 'v.mainActivity') return { id: rs.mainActivityId };
   if (key === 'v.policy') return { id: rs.policy.id };
   if (key === 'v.persona.label') return rs.persona.nameId === null || rs.persona.nameId === undefined ? { text: rs.persona.label } : { id: rs.persona.nameId };
+  if (key === 'v.dream') {
+    // 夢は固定した項目からだけ決まる（未設定なら固定はない）。
+    const f = choicesOfSetup(setup).fixed.find((x) => x.key === key);
+    return f && rs.dream !== null ? { id: f.id } : null;
+  }
   const item = setupItem(key);
   const value = cp[item.field];
   if (value === CUSTOM) return { text: cp.custom[item.field] };
@@ -238,7 +248,8 @@ export function rerollSetup({ params, setup, locks = [] }) {
   if (groups.every((g) => locks.includes(g))) throw new RefusedError('all_locked', '3つの組がすべてロックされているので、ランダムに変えられません');
   const c = choicesOfSetup(setup);
   const all = [...c.fixed, ...c.worldFixed];
-  const fixed = all.filter((f) => locks.includes(groupOf(params, f.key)));
+  // ロックした組の項目と、組に入らない項目（夢）はそのまま残す。
+  const fixed = all.filter((f) => locks.includes(groupOf(params, f.key)) || UNGROUPED_KEYS.includes(f.key));
   for (const item of SETUP_ITEMS) {
     if (!locks.includes(groupOf(params, item.key)) || fixed.some((f) => f.key === item.key)) continue;
     const kept = keptEntry(setup, item.key);
@@ -277,7 +288,8 @@ export function pickSetupItem({ params, setup, key, id, text, blank }) {
   }
   const c = choicesOfSetup(setup);
   const fixed = [...c.fixed, ...c.worldFixed].filter((f) => f.key !== key);
-  fixed.push(entry);
+  // 夢の空欄は「未設定」に戻すこと（自動の値なので固定を残さない）。
+  if (!(key === 'v.dream' && entry.how === 'blank')) fixed.push(entry);
   for (const dep of DEPENDENTS[key] ?? []) {
     if (fixed.some((f) => f.key === dep)) continue;
     const kept = keptEntry(setup, dep);
@@ -302,7 +314,7 @@ export function setupOptions({ params, setup }) {
       text: value && value.text !== undefined ? value.text : null,
       candidates: candidatesOf(params, item, setup.person),
       free: item.limit ? { limit: params.v.limits[item.limit], parts: item.parts ? [...item.parts] : null } : null,
-      blank: item.key === 'v.characterProfile.formerTitle',
+      blank: item.key === 'v.characterProfile.formerTitle' || item.key === 'v.dream',
       applicable: item.key !== 'v.characterProfile.formerTitle' || Boolean(status && status.requiresFormerTitle),
     });
   }

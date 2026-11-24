@@ -25,6 +25,7 @@ function itemValue(setup, key) {
   if (key === 'v.mainActivity') return rs.mainActivityId;
   if (key === 'v.policy') return rs.policy.id;
   if (key === 'v.persona.label') return rs.persona.label;
+  if (key === 'v.dream') return JSON.stringify(rs.dream);
   const field = key.slice('v.characterProfile.'.length);
   return JSON.stringify([rs.characterProfile[field], (rs.characterProfile.custom ?? {})[field] ?? null]);
 }

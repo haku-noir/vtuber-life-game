@@ -1439,6 +1439,33 @@
       "class": "仮置き",
       "provisional": true
     },
+    "v.dreams": {
+      "value": [
+        {"id": "D01.solo", "label": "オフラインライブを開く（自分のソロ公演）", "dream": {"definitionId": "D01", "role": "solo", "target": {"performance": true}}},
+        {"id": "D01.unit", "label": "オフラインライブを開く（所属ユニットの主役の公演）", "dream": {"definitionId": "D01", "role": "unit", "target": {"performance": true}}},
+        {"id": "D01.appear", "label": "オフラインライブを開く（出演すること自体）", "dream": {"definitionId": "D01", "role": "appear", "target": {"performance": true}}},
+        {"id": "D02.solo", "label": "アリーナライブを開く（自分のソロ公演）", "dream": {"definitionId": "D02", "role": "solo", "target": {"performance": true}}},
+        {"id": "D02.unit", "label": "アリーナライブを開く（所属ユニットの主役の公演）", "dream": {"definitionId": "D02", "role": "unit", "target": {"performance": true}}},
+        {"id": "D02.appear", "label": "アリーナライブを開く（出演すること自体）", "dream": {"definitionId": "D02", "role": "appear", "target": {"performance": true}}},
+        {"id": "D03.solo", "label": "象徴の会場でライブを開く（自分のソロ公演）", "dream": {"definitionId": "D03", "role": "solo", "target": {"performance": true}}},
+        {"id": "D03.unit", "label": "象徴の会場でライブを開く（所属ユニットの主役の公演）", "dream": {"definitionId": "D03", "role": "unit", "target": {"performance": true}}},
+        {"id": "D03.appear", "label": "象徴の会場でライブを開く（出演すること自体）", "dream": {"definitionId": "D03", "role": "appear", "target": {"performance": true}}},
+        {"id": "D04.solo", "label": "ドームライブを開く（自分のソロ公演）", "dream": {"definitionId": "D04", "role": "solo", "target": {"performance": true}}},
+        {"id": "D04.unit", "label": "ドームライブを開く（所属ユニットの主役の公演）", "dream": {"definitionId": "D04", "role": "unit", "target": {"performance": true}}},
+        {"id": "D04.appear", "label": "ドームライブを開く（出演すること自体）", "dream": {"definitionId": "D04", "role": "appear", "target": {"performance": true}}},
+        {"id": "D05", "label": "アニメOPを歌う", "dream": {"definitionId": "D05", "role": null, "target": {"credit": "anime_op"}}},
+        {"id": "D06", "label": "登録者10万人", "dream": {"definitionId": "D06", "role": null, "target": {"channel": "first"}}},
+        {"id": "D07", "label": "登録者50万人", "dream": {"definitionId": "D07", "role": null, "target": {"channel": "first"}}},
+        {"id": "D08", "label": "登録者100万人", "dream": {"definitionId": "D08", "role": null, "target": {"channel": "first"}}},
+        {"id": "D09", "label": "オリジナル曲100万再生", "dream": {"definitionId": "D09", "role": null, "target": {"song": "any_own_original"}}},
+        {"id": "D10", "label": "オリジナル曲500万再生", "dream": {"definitionId": "D10", "role": null, "target": {"song": "any_own_original"}}},
+        {"id": "D11", "label": "オリジナル曲1000万再生", "dream": {"definitionId": "D11", "role": null, "target": {"song": "any_own_original"}}},
+        {"id": "D13", "label": "自分のVTuberがゲーム化", "dream": {"definitionId": "D13", "role": null, "target": {"game": "official_central"}}}
+      ],
+      "from": "DREAM D2、D4 の夢の候補の写し（夢と公演の役割の組ごとに1つ。並びはたねコードの候補の番号。題・役割の名前・開始設定の規則は params/dream.json と夢の領域にそろえ、試験で照合する）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
     "v.family": {
       "value": [
         {

@@ -80,7 +80,7 @@ export const ITEMS = Object.freeze([
   cs('occupation', 'random_consistent', ['v.occupations', 'v.compat.species', 'v.compat.levels']),
   cs('status', 'random_consistent', ['v.statuses', 'v.compat.species', 'v.compat.statusOccupation', 'v.compat.levels']),
   cs('formerTitle', 'uniform', ['v.occupations', 'v.statuses']),
-  item('v.dream', V, ['dream'], 'default', 'ゲーム設定', [], '26.1、33.3'),
+  item('v.dream', V, ['dream'], 'default', 'ゲーム設定', ['v.dreams'], '26.1、26.2、33.3、DREAM D4'),
   item('v.omakase', V, ['omakase'], 'default', 'ゲーム設定', [], '33.3、33.7'),
 ]);
 
@@ -116,9 +116,13 @@ export const SETUP_ITEMS = Object.freeze([
   si('v.characterProfile.formerTitle', null, 'formerTitle', 'formerTitle'),
   si('v.mainActivity', 'v.mainActivity', null, null),
   si('v.policy', 'v.policy', null, null),
+  si('v.dream', 'v.dreams', null, null),
 ]);
 
 export const SETUP_KEYS = Object.freeze(SETUP_ITEMS.map((i) => i.key));
+// ロックの組に入らない項目（DREAM D5）。夢は自動の値が「未設定」なので、ランダム変更では変えず、選んだ夢をそのまま残す。
+// 候補は夢と公演の役割の組（v.dreams。並びはたねコードの番号）で、「未設定」に戻すのは空欄（blank）の指定。
+export const UNGROUPED_KEYS = Object.freeze(['v.dream']);
 export const WORLD_PREFIX = 'world.';
 // 自由入力の値を置く候補IDの印（characterProfile の欄の値。語は characterProfile.custom にある）。
 export const CUSTOM = 'custom';
