@@ -105,7 +105,7 @@ test('受入条件2行目: 5種類の企画が、提案→承認→準備→告�
   }
 });
 
-test('受入条件2行目: 延期から再開して開催し、外の事情の中止では承認の範囲の中だけで精算する（AT68）', () => {
+test('AT68: 延期から再開して開催し、外の事情の中止では承認の範囲の中だけで精算する（受入条件2行目）', () => {
   const postpone = gameOf('live', { changes: { 'live.risk': (v) => ({ ...v, postponeChance: 1, cancelChance: 0 }), venues: (v) => ({ ...v, livehouse: { ...v.livehouse, hostWeights: { self: 1, shared: 0, organizer: 0 } } }) }, subs: 3000 });
   runToEnd(postpone, answerOffers((ids) => (ids.includes('accept') ? 'accept' : ids[0])));
   const p = firstOf(postpone, 'live');
