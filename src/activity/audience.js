@@ -106,7 +106,7 @@ function workViews(ctx, a, w, from, to, spillIn, spillFactor) {
       bz.spillTo = topOther(a, w.id);
       bz.eventId = ctx.events.record({
         category: 'milestone', track: 'v', textKey: 'activity.buzz', visibility: 'public',
-        args: { kind: w.kind, theme: w.theme, themeLabel: themeLabel(P, w.kind, w.theme), no: w.no }, targetIds: [w.id], date: bz.start,
+        args: { kind: w.kind, theme: w.theme, themeLabel: themeLabel(P, w.kind, w.theme), no: w.no }, targetIds: [w.id], date: bz.start, line: true,
       });
     }
     const bs = Math.max(s, bz.start);

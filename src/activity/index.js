@@ -4,13 +4,14 @@ import { initSlice, validateSlice } from './state.js';
 import { runPeriod } from './period.js';
 import { closeMonthStep, closeWeek, openLesson, openModel, openMonth, runResults } from './steps.js';
 import { registerChoices } from './choices.js';
+import { line } from './lines.js';
 import { render } from './text.js';
 import { VIEWS } from './views.js';
 import { buildSummary } from './summary.js';
 
 export default {
   id: 'activity',
-  version: '3',
+  version: '4',
   register(reg) {
     reg.slice({ init: initSlice, validate: validateSlice });
     reg.planner({ id: 'budget', order: 30, run: openMonth });
@@ -23,6 +24,6 @@ export default {
     registerChoices(reg);
     for (const [name, build] of Object.entries(VIEWS)) reg.view({ name, build });
     reg.summary({ id: 'activity', order: 10, build: buildSummary });
-    reg.text({ prefix: 'activity.', render });
+    reg.text({ prefix: 'activity.', render, line });
   },
 };

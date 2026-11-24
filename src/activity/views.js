@@ -148,7 +148,18 @@ function streams({ state }) {
 }
 
 // activity.comments: 代表コメント（配信コメントと作品コメントを分ける）。
-function comments({ state, params, args, displayRng }) {
+// 公開物の名義: 作品はチャンネルの名義、配信はその日までにデビューした最後の名義（CHARACTER D4）。
+function personaOfChannel(state, channelId) {
+  const ch = state.channels.find((c) => c.id === channelId);
+  return ch ? ch.personaId : null;
+}
+
+function personaOn(state, day) {
+  const debuted = state.personas.filter((p) => Number.isSafeInteger(p.debutDay) && p.debutDay <= day);
+  return (debuted[debuted.length - 1] ?? state.personas[0]).id;
+}
+
+function comments({ state, params, args, displayRng, voiceOf }) {
   const a = act(state);
   if (args.target === 'stream') {
     const recent = a.streams.recent;
@@ -156,14 +167,15 @@ function comments({ state, params, args, displayRng }) {
     if (recent.length === 0) return { label: '配信コメント', total: 0, shown: [], more: 0 };
     if (index >= recent.length) throw new RangeError(`activity.comments: no stream at index ${index}`);
     const session = recent[recent.length - 1 - index];
-    return streamComments({ params, displayRng }, session, a.streams.count - index);
+    return streamComments({ params, displayRng }, session, a.streams.count - index, voiceOf ? voiceOf(personaOn(state, session.day)) : null);
   }
   if (args.target === 'release') {
     const cur = a.production.current;
     if (cur && cur.releaseId === args.id) return { label: '作品コメント', total: 0, shown: [], more: 0 };
     const w = a.works.find((x) => x.id === args.id);
     if (!w) throw new RangeError(`activity.comments: no such work ${args.id}`);
-    return releaseComments({ params, displayRng }, w, themeLabel(params, w.kind, w.theme), state.run.date);
+    const pid = personaOfChannel(state, w.ch);
+    return releaseComments({ params, displayRng }, w, themeLabel(params, w.kind, w.theme), state.run.date, voiceOf && pid ? voiceOf(pid) : null);
   }
   throw new RangeError('activity.comments: target must be stream or release');
 }

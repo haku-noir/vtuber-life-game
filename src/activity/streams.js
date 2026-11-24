@@ -91,11 +91,11 @@ export function runStreams(ctx, a, from, to, plan) {
     out.supportYen += r.supportYen;
     if (s.kind === 'debut') {
       st.debutPending = false;
-      ctx.events.record({ category: 'milestone', track: 'v', textKey: 'activity.debut', visibility: 'public', args: { kind: 'stream' }, targetIds: [a.channelId], date: s.day });
+      ctx.events.record({ category: 'milestone', track: 'v', textKey: 'activity.debut', visibility: 'public', args: { kind: 'stream' }, targetIds: [a.channelId], date: s.day, line: true });
     } else if (s.kind === 'trial') {
-      ctx.events.record({ category: 'milestone', track: 'v', textKey: 'activity.stream.trial', visibility: 'public', args: { done: true }, targetIds: [a.channelId], date: s.day });
+      ctx.events.record({ category: 'milestone', track: 'v', textKey: 'activity.stream.trial', visibility: 'public', args: { done: true }, targetIds: [a.channelId], date: s.day, line: true });
     } else if (s.kind === 'milestone') {
-      ctx.events.record({ category: 'milestone', track: 'v', textKey: 'activity.stream.special', visibility: 'public', args: {}, targetIds: [a.channelId], date: s.day });
+      ctx.events.record({ category: 'milestone', track: 'v', textKey: 'activity.stream.special', visibility: 'public', args: {}, targetIds: [a.channelId], date: s.day, line: true });
     }
   }
   if (plan.trialDue) {
