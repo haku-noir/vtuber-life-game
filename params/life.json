@@ -324,8 +324,8 @@
     "family.crisis": {
       "value": {
         "monthly": 0.3,
-        "minHints": 2,
-        "minTension": 70,
+        "minHints": 3,
+        "minTension": 40,
         "talkPace": 0.8,
         "talkPaceMonths": 6,
         "distanceGoodDrop": 10,
@@ -388,9 +388,11 @@
               0.25
             ]
           }
-        }
+        },
+        "maxPerRun": 1,
+        "intervalMonths": 36
       },
-      "from": "P-21 EV95（条件・月0.30・結果の確率を緊張度70〜100で線形、別れた後の本人の分担0.6〜1.0）。ペース0.8・6か月、距離を置く結果の値は LIFE D9",
+      "from": "P-21 EV95（月0.30・結果の確率を緊張度70〜100で線形、別れた後の本人の分担0.6〜1.0）。ペース0.8・6か月、距離を置く結果の値は LIFE D9。出る条件（予兆3回以上・緊張度40以上）と一周1回まで・36か月あけるは遊んだ後の調整の利用者の決定（LIFE D9）",
       "class": "仮置き",
       "provisional": true
     },
@@ -747,10 +749,10 @@
       "provisional": true
     },
     "tension.hintChance": {
-      "value": 0.25,
-      "from": "P-21 EV94（条件を満たした週に0.25）",
-      "class": "仮置き",
-      "provisional": true
+      "value": 0.05,
+      "from": "P-21 EV94（条件を満たした週の確率。仕様の0.25を0.05に）。遊んだ後の調整の利用者の決定（LIFE D9。すれ違い・破局を「もう少し起こす」）",
+      "class": "ゲーム設定",
+      "provisional": false
     },
     "tension.hintThreshold": {
       "value": 40,
@@ -765,10 +767,10 @@
       "provisional": true
     },
     "tension.lowPrivateHours": {
-      "value": 10,
-      "from": "P-21 緊張度の係数（私生活の時間が週10時間未満）",
-      "class": "仮置き",
-      "provisional": true
+      "value": 12,
+      "from": "P-21 緊張度の係数（私生活の時間の不足の基準。仕様の週10時間を12時間に）。遊んだ後の調整の利用者の決定（LIFE D9。すれ違い・破局を「もう少し起こす」）",
+      "class": "ゲーム設定",
+      "provisional": false
     },
     "tension.neglectAdd": {
       "value": 2,
@@ -789,10 +791,10 @@
       "provisional": true
     },
     "tension.over45Hours": {
-      "value": 45,
-      "from": "P-21 緊張度の係数（週の活動時間が45時間超）",
-      "class": "仮置き",
-      "provisional": true
+      "value": 30,
+      "from": "P-21 緊張度の係数（週の活動時間がこの時間を超えた週。仕様の45時間を30時間に）。遊んだ後の調整の利用者の決定（LIFE D9。すれ違い・破局を「もう少し起こす」）",
+      "class": "ゲーム設定",
+      "provisional": false
     },
     "tension.restDays": {
       "value": 4,
@@ -819,16 +821,16 @@
       "provisional": true
     },
     "tension.talkSub": {
-      "value": 15,
-      "from": "P-21 緊張度の係数（話し合い −15）",
-      "class": "仮置き",
-      "provisional": true
+      "value": 8,
+      "from": "P-21 緊張度の係数（話し合い。仕様の−15を−8に）。遊んだ後の調整の利用者の決定（LIFE D9。すれ違い・破局を「もう少し起こす」）",
+      "class": "ゲーム設定",
+      "provisional": false
     },
     "tension.togetherHours": {
-      "value": 8,
-      "from": "LIFE D9（十分な時間を過ごした週の私生活の時間）",
+      "value": 12,
+      "from": "LIFE D9（十分な時間を過ごした週の私生活の時間）。遊んだ後の調整の利用者の決定（LIFE D9。すれ違い・破局を「もう少し起こす」）",
       "class": "ゲーム設定",
-      "provisional": true
+      "provisional": false
     },
     "tension.togetherHoursPerWeek": {
       "value": 4,

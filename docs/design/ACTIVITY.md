@@ -49,7 +49,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | 種類 | 制作時間 | 制作費 | 到達の倍率 | 能力の重み（歌唱・画力・身体・ゲーム・トーク・掛け合い・企画・編集） | 由来 |
 |---|---|---|---|---|---|
 | `video` | 24時間 | 1,000円 | 1 | 0, 0.1, 0, 0.1, 0.1, 0, 0.3, 0.4 | P-22 formats.video |
-| `shorts` | 8時間 | 200円 | 2 | 0, 0.1, 0.1, 0.1, 0.2, 0, 0.2, 0.3 | P-22 formats.shorts |
+| `shorts` | 8時間 | 200円 | 1.2 | 0, 0.1, 0.1, 0.1, 0.2, 0, 0.2, 0.3 | P-22 formats.shorts（到達の倍率は遊んだ後の調整の利用者の決定。下の項目） |
 | `music` | 160時間 | 5,000円 | 2 | 0.5, 0, 0, 0, 0, 0, 0.2, 0.3 | P-22 formats.music |
 | `stream_video` | 40時間 | 500円 | 0.6 | 0, 0, 0, 0.2, 0.4, 0.2, 0.1, 0.1 | P-22 formats.stream（配信者が作る企画・まとめの動画と解釈） |
 | `short_video` | 8時間 | 200円 | 1 | 0, 0.1, 0.1, 0.1, 0.2, 0, 0.2, 0.3 | ERA D3（時間・費用・能力の重みは shorts、発見は通常の動画） |
@@ -60,6 +60,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 
 - 公開物の種類はこの表の9つで、核の器はこの値を受け付ける（ARCHITECTURE D3）。
 - Shorts は年代の機能の解禁の日（`ctx.world.at(日).unlocked.shorts`。ERA D3）から作る。解禁の前は、形式の shorts の重みを `short_video`（通常の公開先に出す短い動画）に移す。`shorts` 形式の人も解禁の前は短い動画を作り、解禁の日から Shorts を作る。形式（志向）は変えない。
+- Shorts の到達の倍率1.2は、遊んだ後の調整の利用者の決定（2026-11-24。Shorts中心の人生の最後の登録者の中央値を、動画中心の人生の約4倍にする）。おまかせで始めた200人生（`answerKeyed`）で、Shorts中心の人生の最後の登録者の中央値は動画中心の約3.5倍（P-22 の倍率2では約11倍）。Shorts中心の人生は200人のうち26人と少なく、測る人数で倍率が3.5〜4.7倍ほど揺れる。
 - 配信1回は、`stream` 形式なら本番2時間＋準備1時間、他の形式なら本番3時間＋準備1時間（P-22の streamSessionHours、streamPreparationHours）。配信の能力の重みは `stream_video` と同じ行（P-22 formats.stream）を使う。
 - 楽曲は自動ではカバー（歌ってみた）だけを作る。オリジナル曲（`music_original`）は夢の領域の企画が作って公開し、活動が取り込む（D18）。
 - 公開物ごとに題材（`theme`）を種類の候補から活動の乱数で一様に1つ選んで持つ（例: video はゲーム実況・雑談・お絵かき・企画・解説）。題材は作品カードとコメントの文面だけに使い、数値に効かせない。
@@ -242,7 +243,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | `video`・`shorts`・`music`・`mixed`・`audio`（regular） | 「配信をやめて投稿に戻る」（liveMode=off、形式はそのまま）、「配信を中心にする」（`stream`）、上の行の行き先（liveMode=regular のまま。`audio` に移った人はASMRの配信になる） |
 | `stream`（regular） | 「動画も作る」（`mixed`、regular のまま）、「配信をやめて動画に戻る」（`video`、off） |
 
-- 2つの選択は、一周の重大選択の数（P-17a「一周3～5回程度」。生活の選択と合わせた全体の数）に入る。全体の数は核の統合の作業が測って報告し、活動は自分の月ごとの確率と再通知の間隔で調整する。
+- 2つの選択は、一周の重大選択の数（P-17a「一周3～5回程度」。生活の選択と合わせた全体の数）に入る。全体の数は核の統合の作業が測って報告し、活動は自分の月ごとの確率と再通知の間隔で調整する。全体の数は、遊んだ後の調整の利用者の決定で今のまま（全部を入れた後で平均約11.6回。CONTENT の背景）にする。
 - 方針の画面から配信開始を検討する経路（4.4）と、日常の方針の変更（queuePolicyChange）は、画面の操作が要るので後の版にする（ARCHITECTURE D9）。
 
 ### D11: 活動の出来事は、デビュー・公開・バズ・再発見・節目・成長・負荷を事実として記録し、注記と履歴に使う
@@ -359,9 +360,9 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | 名前 | 値 | 由来 | 暫定 |
 |---|---|---|---|
 | `formats.<形式>` | D1の表（作る種類の重み、制作・配信・練習の割合） | P-22 formats.*（`mixed` は ACTIVITY D1、`audio` は DREAM D13） | true |
-| `kinds.<種類>` | D1の表（制作時間、制作費、到達の倍率、能力の重み。能力の重みは軸のidをキーにしたオブジェクトで、8軸すべてを書く） | P-22 formats.*（`short_video` は ERA D3、`asmr`・`voice_product`・`voice_trial`・`music_original` は DREAM D13） | true |
+| `kinds.<種類>` | D1の表（制作時間、制作費、到達の倍率、能力の重み。能力の重みは軸のidをキーにしたオブジェクトで、8軸すべてを書く） | P-22 formats.*（`short_video` は ERA D3、`asmr`・`voice_product`・`voice_trial`・`music_original` は DREAM D13。`shorts` の到達の倍率は遊んだ後の調整の利用者の決定。D1） | true |
 | `audio.asmrFirst`、`audio.retake` | 5、`{ works: 3, chance: 0.3, extraHours: 4 }` | DREAM D13 | false、true |
-| `sales.dailyBase`、`decayDays`、`tailRatio`、`priceYen`、`receiptShare` | 2、30、0.02、1100、0.6 | DREAM D13 | true |
+| `sales.dailyBase`、`decayDays`、`tailRatio`、`priceYen`、`receiptShare` | 0.25、30、0.02、1100、0.6 | DREAM D13（`dailyBase` は遊んだ後の調整の利用者の決定） | `dailyBase` は false、ほかは true |
 | `chat.participationByFormat` | `{ audio: 0.1 }` | DREAM D13（19.6、AT64） | true |
 | `model3d.production` | `{ kinds: ['video', 'stream_video'], hoursFactor: 1.2, useCostYen: 3000 }` | ERA D4、仕様9.5 | true |
 | `model3d.maintenanceYen` | 5000 | ERA D4、仕様9.5 | true |

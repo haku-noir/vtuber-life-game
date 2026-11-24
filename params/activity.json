@@ -585,7 +585,7 @@
       "value": {
         "productionHours": 8,
         "productionCostYen": 200,
-        "reachMultiplier": 2,
+        "reachMultiplier": 1.2,
         "abilityWeights": {
           "singing": 0,
           "drawing": 0.1,
@@ -597,7 +597,7 @@
           "editing": 0.3
         }
       },
-      "from": "P-22 formats.shorts。解禁の日は年代の機能の台帳（ERA D3）",
+      "from": "P-22 formats.shorts。解禁の日は年代の機能の台帳（ERA D3）。到達の倍率1.2は遊んだ後の調整の利用者の決定（ACTIVITY D1。Shorts中心の人生の最後の登録者の中央値を動画の約4倍に）",
       "class": "仮置き",
       "provisional": true
     },
@@ -942,10 +942,10 @@
       "provisional": true
     },
     "sales.dailyBase": {
-      "value": 2,
-      "from": "DREAM D13（有料の音声作品の日ごとの販売本数の基準。品質・偶然の幅・支持を掛ける）",
-      "class": "仮置き",
-      "provisional": true
+      "value": 0.25,
+      "from": "DREAM D13（有料の音声作品の日ごとの販売本数の基準。品質・偶然の幅・支持を掛ける）。0.25は遊んだ後の調整の利用者の決定（音声作品の収入を1/8に）",
+      "class": "ゲーム設定",
+      "provisional": false
     },
     "sales.decayDays": {
       "value": 30,

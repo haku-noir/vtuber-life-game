@@ -145,21 +145,22 @@ test('life: 先送りすると1〜2年後にもう一度話し合いが出て、
   assert.equal(game.state.decisions.filter((d) => d.choiceId === 'life.family.child_wish' && d.status === 'answered').length, 2);
 });
 
-test('AT142: EV95はEV94の予兆が2回以上ない限り起こらず、緊張度70以上が要る', () => {
+test('AT142: EV95はEV94の予兆が規定回数以上ない限り起こらず、緊張度の閾値以上が要る', () => {
+  const c = params.family.crisis;
   const game = lifeGame({ setup: lifeSetup({ household: familyHousehold([]) }) });
   game.advance();
   const ctx = { state: game.state, params, date: game.state.run.date };
   const partner = game.state.areas.life.people.find((x) => x.id === 'np1');
   partner.tension = 80;
-  partner.hintCount = 1;
+  partner.hintCount = c.minHints - 1;
   assert.equal(crisisOpen(ctx), false);
-  partner.hintCount = 2;
+  partner.hintCount = c.minHints;
   assert.equal(crisisOpen(ctx), true);
-  partner.tension = 69;
+  partner.tension = c.minTension - 1;
   assert.equal(crisisOpen(ctx), false);
 });
 
-test('AT142: 活動のしすぎが続くと予兆（EV94）が先に出て、次の月初に会う時間を作り、破局の選択は予兆2回の後', () => {
+test('AT142: 活動のしすぎが続くと予兆（EV94）が先に出て、次の月初に会う時間を作り、破局の選択は予兆が規定回数に達した後', () => {
   const game = lifeGame({ setup: lifeSetup({ household: familyHousehold([]) }), hours: (ctx) => ctx.period.timeBudget.freeHours });
   const p = advanceToChoice(game, 'life.rel.crisis', { maxSteps: 4000 });
   const s = game.state;
@@ -169,7 +170,7 @@ test('AT142: 活動のしすぎが続くと予兆（EV94）が先に出て、次
   assert.ok(p, 'EV95 appears after sustained overwork');
   const target = p.instance.args.personId;
   const before = hints.filter((e) => e.targetIds.includes(target) && e.date <= p.date);
-  assert.ok(before.length >= 2, 'at least two hints with the same person before EV95');
+  assert.ok(before.length >= params.family.crisis.minHints, 'the required number of hints with the same person before EV95');
 });
 
 test('AT143: EV95の結果に「話し合いで続く」「疎遠」「別れる」が現れ得て、誰も責めず、支援の案内が付く', () => {
