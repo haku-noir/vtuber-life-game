@@ -385,7 +385,7 @@ test('画面: 観察を終えると確かめた後に観察の終わりの時点
   await env.ctrl.idle();
   assert.equal(env.backend.slots.current.status, 'RESULT');
   assert.ok(Array.isArray(env.ctrl.screen.summary.sections));
-  assert.deepEqual(env.ctrl.actions(), ['nextLife', 'anotherEra', 'exportSave', 'toTitle']);
+  assert.deepEqual(env.ctrl.actions(), ['nextLife', 'anotherEra', 'openLifePosition', 'exportSave', 'toTitle']);
 });
 
 test('画面: 生まれるから操作なしで観察の上限まで進み、選択に答えると結果に届く', { timeout: 120000 }, async () => {

@@ -58,7 +58,9 @@ test('画面: 画面の調整値が入れ子の値になり、設計の値を持
 
 test('画面: 設定は検査して入れ、壊れた保存や知らない値は既定に戻す', () => {
   const s0 = defaultSettings(ui);
-  assert.deepEqual(s0, { textScale: 1, density: 'normal', motion: 'system', speed: 1, graphRange: 52 });
+  assert.deepEqual(s0, { textScale: 1, density: 'normal', motion: 'system', speed: 1, graphRange: 52, lifePosition: true });
+  assert.equal(applySetting(s0, 'lifePosition', false, ui).lifePosition, false);
+  assert.equal(applySetting(s0, 'lifePosition', 'no', ui).lifePosition, true);
   assert.equal(applySetting(s0, 'textScale', 1.4, ui).textScale, 1.4);
   assert.equal(applySetting(s0, 'textScale', 3, ui).textScale, 1);
   assert.equal(applySetting(s0, 'density', 'few', ui).density, 'few');
