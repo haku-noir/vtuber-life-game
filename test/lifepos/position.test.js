@@ -87,6 +87,12 @@ test('lifepos: 分布の版が今のゲームと違えば比較を出さず、�
   const early = L.computeLifePosition({ runs, stats: null, versions, life: { ...life, date: '2019-05-20' } });
   assert.equal(early.inGame.status, 'too_early');
   assert.equal(pos.disclaimer, L.DISCLAIMER);
+  // どの周回も届いていない値は「最も多い範囲」ではなく、周回の数の分解能の上限で示す。
+  const beyond = L.computeLifePosition({ runs, stats: null, versions, life: { ...life, rowsList: [[row('2021-11-04', 5000000)]] } });
+  assert.equal(beyond.inGame.share.kind, 'top');
+  assert.equal(beyond.inGame.share.bound, 'upper');
+  assert.equal(beyond.inGame.share.text, '上位0.1%未満（約1,000人に1人より少ない）');
+  assert.throws(() => L.describeShare({ p: 0, bound: null }, { evidenceClass: 'placeholder' }), RangeError);
 });
 
 test('lifepos: 統計の系列は引用条件を確かめた出典だけを使い、推定は式から計算し直す', () => {
@@ -107,6 +113,8 @@ test('lifepos: 統計の系列は引用条件を確かめた出典だけを使�
   assert.deepEqual(pos.real.sources.map((s) => s.bundled), [true, false]);
   assert.ok(L.checkStats({ ...stats, series: [{ ...stats.series[0], sourceIds: ['S2'] }] }).length > 0);
   assert.ok(L.checkStats({ ...stats, series: [{ ...stats.series[0], seriesId: 'LP04' }] }).length > 0);
+  assert.ok(L.checkStats({ ...stats, series: [{ ...stats.series[0], inputs: { count: 0, denominator: 6000 } }] }).length > 0);
+  assert.ok(L.checkStats({ ...stats, series: [{ ...stats.series[0], inputs: { count: 35, denominator: 10 } }] }).length > 0);
 });
 
 test('AT121: 同梱のデータに範囲外の指標と参考調査の出典がなく、試験用の区間も置かない', () => {
@@ -120,6 +128,21 @@ test('AT121: 同梱のデータに範囲外の指標と参考調査の出典が�
   assert.ok(!/ユーザーローカル|userlocal/i.test(text));
   assert.ok(stats.series.every((s) => L.BUNDLE_SERIES.includes(s.seriesId) && !('bins' in s)));
   assert.deepEqual(readdirSync(join(repoRoot, 'data')).sort(), ['lifepos-runs.json', 'stats.json']);
+});
+
+test('lifepos: 同梱の数値は論文M24のLP05だけで、「≈上位0.6%未満（約170人に1人より少ない）」と推定の印で出る', () => {
+  const stats = JSON.parse(readFileSync(join(repoRoot, 'data', 'stats.json'), 'utf8'));
+  assert.deepEqual(stats.series.map((s) => s.seriesId), ['LP05']);
+  const pos = L.computeLifePosition({ runs: null, stats, versions: {}, life: { startDate: '2019-05-10', date: '2019-08-10', rowsList: [] } });
+  assert.equal(pos.real.status, 'ok');
+  assert.equal(pos.real.items[0].text, '≈上位0.6%未満（約170人に1人より少ない）');
+  assert.equal(pos.real.items[0].evidenceClass, 'estimate');
+  assert.deepEqual(pos.real.items[0].sourceIds, ['M24']);
+  assert.deepEqual(pos.real.sources.filter((s) => s.bundled).map((s) => s.sourceId), ['M24']);
+  const m24 = pos.real.sources.find((s) => s.sourceId === 'M24');
+  assert.ok(m24.license.startsWith('CC BY-SA 4.0'));
+  assert.ok(m24.credit.includes('arXiv:2502.01553'));
+  for (const s of pos.real.sources.filter((x) => !x.bundled)) assert.ok(s.notes.startsWith('同梱しない'), s.sourceId);
 });
 
 test('lifepos: 置いてある周回の分布は形が正しい（版の一致は tools/lifepos-build.js --check で確かめる）', () => {

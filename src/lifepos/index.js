@@ -59,7 +59,7 @@ export function checkStats(stats) {
     if (series.formula !== undefined) {
       if (series.formula !== 'threshold_share_with_lower_bound_denominator' && series.formula !== 'threshold_share') out.push(`series.${series.seriesId}.formula`);
       const inp = series.inputs;
-      if (!isObj(inp) || !Number.isFinite(inp.count) || !Number.isFinite(inp.denominator)) out.push(`series.${series.seriesId}.inputs`);
+      if (!isObj(inp) || !Number.isFinite(inp.count) || !Number.isFinite(inp.denominator) || !(inp.count > 0) || inp.denominator < inp.count) out.push(`series.${series.seriesId}.inputs`);
     } else if (!Number.isFinite(series.value) && !Array.isArray(series.range)) {
       out.push(`series.${series.seriesId}.value`);
     }
@@ -103,7 +103,12 @@ function inGamePart(runs, versions, year, months, value) {
   if (!YEARS.includes(year)) return { ...base, status: 'missing' };
   if (months < 1) return { ...base, status: 'too_early' };
   const counts = countsFor(runs, year, months);
-  const shown = describeShare(intervalShare(binsFromCounts(counts), value), { evidenceClass: 'placeholder' });
+  const total = counts.reduce((a, b) => a + b, 0);
+  let share = intervalShare(binsFromCounts(counts), value);
+  // 周回の数より細かい割合は言えないので、1周回分（1／周回の数）に届かなければ「それより少ない」とする。
+  // どの周回もこの値に届いていないとき（割合0）も同じ。
+  if (!share.lowest && share.p < 1 / total) share = { ...share, p: 1 / total, bound: 'upper' };
+  const shown = describeShare(share, { evidenceClass: 'placeholder' });
   const h = histogram(counts, value);
   return { ...base, status: 'ok', share: shown, histogram: { bars: h.bars, marker: h.marker, labels: HISTOGRAM_LABELS } };
 }

@@ -115,7 +115,8 @@ export function describeShare(shareResult, { evidenceClass, rangeLabel = null } 
   if (p > 0.5 || shareResult.lowest) {
     return { kind: 'most_common', text: rangeLabel ? `最も多い範囲（${rangeLabel}）` : '最も多い範囲' };
   }
-  if (!(p > 0)) return { kind: 'most_common', text: rangeLabel ? `最も多い範囲（${rangeLabel}）` : '最も多い範囲' };
+  // 割合0（どの人もこの値に届いていない）は、呼ぶ側が数えた人数の分解能で上限にしてから渡す。
+  if (!(p > 0)) throw new RangeError('share must be > 0; give an upper bound instead');
   const pct = percentText(p, bound === 'upper');
   const upper = bound === 'upper' || pct.tiny;
   const n = oneInN(p);
