@@ -32,7 +32,12 @@ test('AT10: 登録者増減を伴わない本業・友人・交際などの出�
 
 test('life: 生活の記録は既定で非公開で、公開は休止と活動の終わりの告知だけ（LIFE D5、10.3、31.5）', () => {
   const game = lifeGame({ setup: lifeSetup({ seed: 9, household: familyHousehold([40]) }), hours: (ctx) => ctx.period.timeBudget.availableHours * 0.6 });
-  advanceMonths(game, 96);
+  // 重大選択（重い出来事を含む）には最初の選択肢で答えながら96か月進める。
+  const target = game.state.run.startDate + 96 * 30;
+  for (let i = 0; i < 5000 && (game.status === 'RUNNING' || game.status === 'CHOICE') && game.state.run.date < target; i += 1) {
+    if (game.status === 'CHOICE') game.choose(game.state.pending.decisionId, game.state.pending.instance.options[0].id);
+    else game.advance();
+  }
   const life = game.state.events.filter((e) => e.area === 'life');
   assert.ok(life.length > 20);
   for (const e of life) {
@@ -45,7 +50,7 @@ test('life: 生活の記録は既定で非公開で、公開は休止と活動�
 test('life: 出来事の文は名前・地名・性別を決め付ける語・評価の言葉を使わない（LIFE D5、12.4、37.1）', () => {
   const optionIds = ['keep', 'reduce', 'quit', 'extra_work', 'less_activity', 'continue', 'start', 'friends', 'marry', 'live_together', 'as_is',
     'move', 'move_family', 'move_alone', 'commute', 'stay', 'rest', 'back', 'back_slow', 'end', 'leave', 'not_now', 'keep_going', 'later',
-    'back_changed', 'extend', 'talk', 'time_apart', 'accept', 'consult', 'think', 'consider_end', 'reborn'];
+    'back_changed', 'extend', 'talk', 'time_apart', 'accept', 'consult', 'think', 'consider_end', 'reborn', 'hide', 'report', 'safety', 'pause'];
   const variants = [];
   for (const optionId of optionIds) {
     for (const who of ['old', 'work', 'hobby', 'met']) {

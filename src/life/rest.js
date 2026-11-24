@@ -7,6 +7,8 @@ import { endHiatus, extendHiatus, finalEnd, startHiatus } from './ending.js';
 const fact = (kind, args = {}) => ({ textKey: `life.fact.${kind}`, args });
 const CONSIDER = 'life.rest.consider';
 const RETURN = 'life.rest.return';
+// 休止明けの選択の id（重い出来事 EV87 の休止もこの選択につなぐ。LIFE D15）。
+export const REST_RETURN = RETURN;
 
 function recentActivityHours(life, weeks) {
   const list = life.recentWeeks.slice(-weeks);
