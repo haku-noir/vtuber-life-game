@@ -1,6 +1,7 @@
 // 確認カードと人物ダイジェスト（UI D2）。人物と年代の領域が作った文だけを出す（AT96）。
 // 別年代の人生では、年代の欄に「同じ人を○年に置きます」と置換の行を出す（ERA D10、AT13（一部））。
-// 人物の引き直し・ランダム変更・ロック・編集の操作は置かない（AT92、AT127）。
+// 止めたときは「このまま始める」と「Vの設定を少し変える」（CHARACTER D8）。人物の引き直しの操作は置かない（AT92、AT127）。
+// たねコードから始めたときは、読込みの知らせ（自由入力の除外、名前の置換）を添えて、自動で閉じない。
 
 import { h, button, fill, textBlock } from './h.js';
 import { createRadar } from './radar.js';
@@ -55,8 +56,11 @@ export function createCard(ctrl) {
       body,
       worldBlock(s.world),
       s.traits && s.traits.length ? h('ul', { class: 'traits' }, s.traits.map((t) => h('li', null, String(t)))) : null,
+      s.notices && s.notices.length ? h('ul', { class: 'notices', role: 'status' }, s.notices.map((t) => h('li', null, String(t)))) : null,
       s.held
-        ? h('div', { class: 'card-actions' }, button('このまま始める', () => ctrl.dispatch('startAsIs'), { class: 'primary', dataset: { focusKey: 'startAsIs' } }))
+        ? h('div', { class: 'card-actions' },
+          button('Vの設定を少し変える', () => ctrl.dispatch('adjust'), { dataset: { focusKey: 'adjust' } }),
+          button('このまま始める', () => ctrl.dispatch('startAsIs'), { class: 'primary', dataset: { focusKey: 'startAsIs' } }))
         : h('div', { class: 'card-actions' },
           h('p', { class: 'soon', role: 'status' }, 'まもなく始まります…'),
           button('止める', () => ctrl.dispatch('hold'), { dataset: { focusKey: 'hold' } })),

@@ -88,13 +88,14 @@ test('AT92（一部）: 確認カードは約3秒で自動で閉じ、ランダ�
   assert.equal(env.ctrl.screen.name, 'digest');
 });
 
-test('AT92（一部）: 確認カードを止めると閉じず、「このまま始める」だけが出る', async () => {
+test('AT92（一部）: 確認カードを止めると閉じず、「このまま始める」と「Vの設定を少し変える」が出る', async () => {
   const env = make({ api: withDescribe });
   await env.ctrl.init();
   await env.ctrl.dispatch('born');
   env.step(1000);
   await env.ctrl.dispatch('hold');
-  assert.deepEqual(env.ctrl.actions(), ['startAsIs']);
+  // 止めた後は「このまま始める」と「Vの設定を少し変える」だけ（ランダム変更・人物の操作はない。CHARACTER D8）。
+  assert.deepEqual(env.ctrl.actions(), ['startAsIs', 'adjust']);
   env.step(60000);
   assert.equal(env.ctrl.screen.name, 'card');
   await env.ctrl.dispatch('startAsIs');
@@ -106,7 +107,7 @@ test('AT96: 開始前の画面は人物の文だけを出し、希少度・総�
   await env.ctrl.init();
   await env.ctrl.dispatch('born');
   const card = env.ctrl.screen;
-  assert.deepEqual(Object.keys(card).sort(), ['card', 'elapsed', 'held', 'name', 'seq', 'traits', 'world']);
+  assert.deepEqual(Object.keys(card).sort(), ['card', 'elapsed', 'held', 'name', 'notices', 'seq', 'traits', 'world']);
   assert.deepEqual(card.traits, SAMPLE_DESCRIBE.traits);
   assert.equal(card.world, null);
   env.step(ui.confirmCard.autoCloseMs);

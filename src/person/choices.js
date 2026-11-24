@@ -4,7 +4,7 @@
 
 import { RefusedError } from '../core/engine.js';
 import { CUSTOM, SETUP_ITEMS, UNGROUPED_KEYS, WORLD_PREFIX, setupItem } from './items.js';
-import { ITEM_LABELS } from './text.js';
+import { ITEM_LABELS, appearanceLine, distanceLabel, formatLine } from './text.js';
 import { activityCandidates, fixedId, neverPair } from './vsetup.js';
 
 export const ENTRIES = Object.freeze(['QS1', 'QS2', 'QS3', 'SEED']);
@@ -64,12 +64,32 @@ export function sanitizeItem(params, item, text) {
 }
 
 // 項目の候補（id と表示の文字）。世界の項目は v.seedWorldItems の順の id だけ（表示名は年代の項目にある）。
+// 組の値の候補の表示名（見た目、モチーフ、主活動、挨拶、設定の誕生日、タグ、活動の方針）。
+function objectText(key, value) {
+  if (!value || typeof value !== 'object') return null;
+  switch (key) {
+    case 'v.appearance': return appearanceLine(value);
+    case 'v.characterProfile.motif': return `${value.motif}・${value.color}`;
+    case 'v.mainActivity': return formatLine(value);
+    case 'v.characterProfile.greeting': return `「${value.opening}」「${value.closing}」`;
+    case 'v.characterProfile.profile': {
+      const [mm, dd] = String(value.birthday).split('-').map(Number);
+      return `${mm}月${dd}日・${value.age}・${value.heightCm}cm`;
+    }
+    case 'v.characterProfile.tags': return value.activity || value.fanArt ? [value.activity, value.fanArt].filter(Boolean).join('、') : 'なし';
+    case 'v.policy': return `${distanceLabel(value.distance)}${value.voiceTraining ? '、ボイトレを続ける' : ''}`;
+    default: return null;
+  }
+}
+
 export function candidatesOf(params, item, person = null) {
   const v = params.v;
+  // 候補の表示名（設定の画面に出す。値が組のときは組から文を作る。CHARACTER D8）。
   const text = (row) => {
     if (typeof row.label === 'string') return row.label;
+    if (typeof row.text === 'string') return row.text;
     if (typeof row.value === 'string') return row.value;
-    return null;
+    return objectText(item.key, row.value);
   };
   let rows;
   switch (item.key) {

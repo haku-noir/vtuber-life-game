@@ -392,3 +392,26 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
     transition: none !important; animation: none !important; scroll-behavior: auto !important;
   }
 }
+
+/* 開始前のVの設定の画面（CHARACTER D8）。狭い画面では縦一列にし、「始める」を画面の下に固定する。 */
+.setup-screen { padding-bottom: 5rem; }
+.setup-person, .setup-locks, .setup-main, .setup-details { margin-top: 1rem; }
+.locks { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.setup-item { padding: 0.5rem 0; border-top: 1px solid var(--surface-2); }
+.setup-item-head { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.setup-label { flex: 0 0 9rem; font-weight: 600; }
+.setup-item select { flex: 1 1 12rem; min-height: 44px; font-size: 1rem; max-width: 100%; }
+.setup-notes { margin: 0.25rem 0 0; color: var(--muted); font-size: 0.875rem; }
+.free { margin-top: 0.25rem; }
+.free summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--accent); }
+.free form { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.free-input, .seed-input { min-height: 44px; font-size: 1rem; flex: 1 1 12rem; max-width: 100%; box-sizing: border-box; }
+.seed-form { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.seed-code code { font-size: 1rem; word-break: break-all; }
+.setup-actions { position: sticky; bottom: 0; background: var(--bg); padding: 0.5rem 0; border-top: 1px solid var(--border); }
+.notices { background: var(--notice-bg); color: var(--notice-text); padding: 0.5rem 0.5rem 0.5rem 1.5rem; border-radius: var(--radius); }
+/* 出来事の代表の発言（CHARACTER D3）。 */
+.event-line { flex: 1 1 100%; margin: 0.15rem 0 0; color: var(--text); }
+@media (max-width: 480px) {
+  .setup-label { flex: 1 1 100%; }
+}

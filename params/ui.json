@@ -92,6 +92,12 @@
       "class": "ゲーム設定",
       "provisional": true
     },
+    "setup.historySize": {
+      "value": 10,
+      "from": "P-17b 履歴（開始前のVの設定の、ひとつ前に戻る件数。CHARACTER D8、D12）",
+      "class": "仮置き",
+      "provisional": true
+    },
     "text.scales": {
       "value": [1, 1.2, 1.4],
       "from": "UI D13、仕様5.4（文字の大きさ: 標準・大・特大）",

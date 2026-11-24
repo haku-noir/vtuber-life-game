@@ -10,7 +10,8 @@ import { spawn } from 'node:child_process';
 
 export const HOST = '127.0.0.1';
 export const DEFAULT_PORT = 48160;
-export const ALLOWED_DIRS = Object.freeze(['ui', 'src', 'params']);
+// data（人生の位置の同梱のデータ）と names（名前の台帳。たねコードの読込みで名前の状態を見る）も配る（CHARACTER D7、D9）。
+export const ALLOWED_DIRS = Object.freeze(['ui', 'src', 'params', 'data', 'names']);
 
 export const CONTENT_TYPES = Object.freeze({
   '.html': 'text/html; charset=utf-8',

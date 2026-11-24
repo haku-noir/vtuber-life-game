@@ -18,6 +18,7 @@ import { applySetting } from './settings.js';
 import { exportFileName } from './format.js';
 import { buildGraphModel, isMarkerEvent, lastIndexOf, spanFor, toMarker } from './graph-model.js';
 import { SIDES, buildCompare, canCompare, readLife } from './compare-model.js';
+import { SEED_REASON, buildSetupScreen, nextCandidate, pushHistory, setupActions, withoutBlankFormer } from './setup-model.js';
 
 const SCREENS_WITH_GAME = new Set(['card', 'digest', 'observe', 'epilogue', 'result', 'compare']);
 
@@ -28,7 +29,7 @@ function paramValue(params, area, name) {
   return entry ? entry.value : null;
 }
 
-export function createController({ api, params, ui, store, settings, persistSettings = () => {}, random, now = () => new Date() }) {
+export function createController({ api, params, ui, store, settings, persistSettings = () => {}, random, now = () => new Date(), nameStatus = null }) {
   const listeners = new Set();
   const announcements = [];
   let screen = { name: 'boot' };
@@ -44,6 +45,9 @@ export function createController({ api, params, ui, store, settings, persistSett
   let titleInfo = null;
   let titleMessage = null;
   let described = null;
+  // 今のゲームの開始設定（たねコードと「Vの設定を少し変える」に使う。読み込んだゲームでは保存から読む）。
+  let currentSetup = null;
+  let seedMemo = { game: null, value: null };
   let visible = true;
   let lastFrame = null;
   let dirty = false;
@@ -107,6 +111,34 @@ export function createController({ api, params, ui, store, settings, persistSett
     obs = null;
     viewNames = new Set();
     described = null;
+    currentSetup = null;
+  }
+
+  // 今のゲームの開始設定。新しく始めた人生は手元の写し、読み込んだ人生は保存の写しから読む。
+  function setupOfGame() {
+    if (currentSetup) return currentSetup;
+    if (!game) return null;
+    try {
+      currentSetup = JSON.parse(game.save()).state.setup;
+    } catch {
+      currentSetup = null;
+    }
+    return currentSetup;
+  }
+
+  // 今のゲームのたねコード { code, notice }（CHARACTER D7）。作れなければ null。
+  function seedCodeOfGame() {
+    if (!game) return null;
+    if (seedMemo.game === game) return seedMemo.value;
+    let value = null;
+    try {
+      const setup = setupOfGame();
+      value = setup ? api.encodeSetupSeed({ params, setup }) : null;
+    } catch {
+      value = null;
+    }
+    seedMemo = { game, value };
+    return value;
   }
 
   function errorState() {
@@ -317,9 +349,171 @@ export function createController({ api, params, ui, store, settings, persistSett
     emit();
   }
 
-  function goCard() {
+  // 確認カード。たねコードから始めたときは自動で閉じず（held）、読込みの知らせを添える（CHARACTER D8）。
+  function goCard({ held = false, notices = [] } = {}) {
     session.setManual(true);
-    setScreen({ name: 'card', card: described ? described.card : null, traits: described ? described.traits ?? [] : [], world: described ? described.world ?? null : null, held: false, elapsed: 0 });
+    setScreen({ name: 'card', card: described ? described.card : null, traits: described ? described.traits ?? [] : [], world: described ? described.world ?? null : null, held, elapsed: 0, notices: [...notices] });
+  }
+
+  // ---------------- 開始前のVの設定（CHARACTER D5〜D8） ----------------
+
+  function newQuickSetup() {
+    const seeds = api.seedsFromMaster(random() >>> 0);
+    return api.quickStart({ params, seeds });
+  }
+
+  function refusedText(error) {
+    if (error && Array.isArray(error.errors) && error.errors.length) return error.errors.map((e) => e.text).join(' ');
+    return error && error.message ? error.message : String(error);
+  }
+
+  // 設定の画面を開く（今のゲームは捨てる）。history・locks などは画面の状態に持つだけで保存しない。
+  function goSetup(setup, keep = {}) {
+    detachGame();
+    dialog = null;
+    const shown = api.describeSetup({ params, setup });
+    setScreen(buildSetupScreen({ api, params, setup, described: shown, ...keep }));
+  }
+
+  function keepOf(s, extra = {}) {
+    return { locks: s.locks, history: s.history, detailsOpen: s.detailsOpen, profileOpen: s.profileOpen, ...extra };
+  }
+
+  // 新しい開始設定にする（今のものを履歴に足す）。
+  function changeSetup(make) {
+    const s = screen;
+    let next;
+    try {
+      next = make(s.setup);
+    } catch (error) {
+      if (error && error.name === 'RefusedError') {
+        screen = { ...s, message: refusedText(error) };
+        return;
+      }
+      throw error;
+    }
+    goSetup(next, keepOf(s, { history: pushHistory(s.history, s.setup, ui.setup.historySize) }));
+  }
+
+  // 設定の画面から始める。誤りがあれば始めず、確かめることがあれば聞く。確認カードは出さずダイジェストへ（CHARACTER D8）。
+  async function startFromSetup(setup, { confirmed = false } = {}) {
+    const s = screen;
+    const check = api.checkSetup({ params, setup });
+    if (check.errors.length) {
+      screen = { ...s, message: check.errors.map((e) => e.text).join(' ') };
+      emit();
+      return;
+    }
+    if (check.confirms.length && !confirmed) {
+      dialog = { kind: 'setupConfirm', confirm: check.confirms[0], setup };
+      emit();
+      return;
+    }
+    const vc = setup.provenance.vChoices;
+    const choices = { entry: s.detailsOpen ? 'QS3' : 'QS2', roll: vc.roll, fixed: vc.fixed, worldFixed: vc.fixed.filter((f) => f.key.startsWith('world.')) };
+    let started;
+    let g;
+    try {
+      started = api.quickStart({ params, seeds: setup.seeds, choices });
+      described = api.describeSetup({ params, setup: started });
+      g = api.startRun({ params, setup: started });
+    } catch (error) {
+      screen = { ...s, message: refusedText(error) };
+      emit();
+      return;
+    }
+    const keep = described;
+    attachGame(g);
+    described = keep;
+    currentSetup = started;
+    dialog = null;
+    goDigest();
+    emit();
+    await requestSave();
+  }
+
+  // 「たねコードから始める」で読み込む。読めたら確認カードを自動で閉じずに出す（CHARACTER D8）。
+  async function startFromSeed(code) {
+    const r = api.decodeSetupSeed({ params, code, nameStatus });
+    if (!r.ok) {
+      screen = { ...screen, message: SEED_REASON[r.reason] ?? SEED_REASON.unreadable, code };
+      emit();
+      return;
+    }
+    let g;
+    try {
+      described = api.describeSetup({ params, setup: r.setup });
+      g = api.startRun({ params, setup: r.setup });
+    } catch (error) {
+      screen = { ...screen, message: refusedText(error), code };
+      emit();
+      return;
+    }
+    const keep = described;
+    attachGame(g);
+    described = keep;
+    currentSetup = r.setup;
+    goCard({ held: true, notices: r.notices });
+    emit();
+    await requestSave();
+  }
+
+  function setupItem(key) {
+    return [...screen.main, ...screen.details].find((i) => i.key === key) ?? null;
+  }
+
+  async function setupAction(type, payload) {
+    const s = screen;
+    switch (type) {
+      case 'setupPick':
+        if (payload && setupItem(payload.key)) changeSetup((setup) => api.pickSetupItem({ params, setup, key: payload.key, id: payload.id }));
+        break;
+      case 'setupNext': {
+        const item = payload ? setupItem(payload.key) : null;
+        const id = item ? nextCandidate(item) : null;
+        if (id !== null) changeSetup((setup) => api.pickSetupItem({ params, setup, key: item.key, id }));
+        break;
+      }
+      case 'setupFree':
+        if (payload && setupItem(payload.key)) changeSetup((setup) => api.pickSetupItem({ params, setup, key: payload.key, text: payload.text }));
+        break;
+      case 'setupBlank':
+        if (payload && setupItem(payload.key) && setupItem(payload.key).blank) changeSetup((setup) => api.pickSetupItem({ params, setup, key: payload.key, blank: true }));
+        break;
+      case 'toggleLock': {
+        if (!s.groups.some((g) => g.id === payload)) break;
+        const locks = s.locks.includes(payload) ? s.locks.filter((l) => l !== payload) : [...s.locks, payload];
+        goSetup(s.setup, keepOf(s, { locks }));
+        break;
+      }
+      case 'reroll':
+        if (!s.allLocked) changeSetup((setup) => api.rerollSetup({ params, setup, locks: s.locks }));
+        break;
+      case 'undo':
+        if (s.history.length) goSetup(s.history[s.history.length - 1], keepOf(s, { history: s.history.slice(0, -1) }));
+        break;
+      case 'toggleDetails':
+        screen = { ...s, detailsOpen: !s.detailsOpen };
+        break;
+      case 'toggleSetupProfile':
+        screen = { ...s, profileOpen: !s.profileOpen };
+        break;
+      case 'toggleSetupRadar':
+        screen = { ...s, radarOpen: !s.radarOpen };
+        break;
+      case 'showSeed':
+        screen = { ...s, seedCode: api.encodeSetupSeed({ params, setup: s.setup }) };
+        break;
+      case 'startSetup':
+        await startFromSetup(s.setup);
+        return;
+      case 'backToTitle':
+        await goTitle();
+        return;
+      default:
+        return;
+    }
+    emit();
   }
 
   function goDigest() {
@@ -446,6 +640,7 @@ export function createController({ api, params, ui, store, settings, persistSett
     }
     attachGame(g);
     described = next;
+    currentSetup = setup;
     notice = kept.ok ? null : { kind: 'info', text: COMPARE_BASE_FAILED };
     goCard();
     announce(`同じ人を${startYear}年に置きます`);
@@ -516,12 +711,14 @@ export function createController({ api, params, ui, store, settings, persistSett
   async function startNew() {
     dialog = null;
     let g;
+    let startedSetup = null;
     try {
       const master = random() >>> 0;
       const seeds = api.seedsFromMaster(master);
       const setup = api.quickStart({ params, seeds });
       described = api.describeSetup({ params, setup });
       g = api.startRun({ params, setup });
+      startedSetup = setup;
     } catch (error) {
       detachGame();
       setScreen({ name: 'error', errorText: error && error.message ? error.message : String(error), startFailed: true });
@@ -531,6 +728,7 @@ export function createController({ api, params, ui, store, settings, persistSett
     const keep = described;
     attachGame(g);
     described = keep;
+    currentSetup = startedSetup;
     goCard();
     emit();
     await requestSave();
@@ -789,16 +987,25 @@ export function createController({ api, params, ui, store, settings, persistSett
   // 今の画面で押せる操作の名前（描画と試験が使う）。人物の引き直し・ロック・編集の操作はどこにもない（AT127）。
   function actions() {
     if (dialog && dialog.kind === 'anotherEra') return ['selectYear', 'cancelDialog'].concat(dialog.selected ? ['confirmDialog'] : []);
+    if (dialog && dialog.kind === 'setupConfirm') return ['chooseConfirm', 'cancelDialog'];
     if (dialog) return ['confirmDialog', 'cancelDialog'].concat(dialog.kind === 'confirmNew' ? ['exportSave'] : []);
     const list = [];
     switch (screen.name) {
       case 'title':
-        list.push('born');
+        list.push('born', 'pickStart', 'seedStart');
         if (titleInfo) list.push('continue', 'exportSave');
         list.push('importFile', 'openSettings');
         break;
       case 'card':
-        list.push(screen.held ? 'startAsIs' : 'hold');
+        // 止めたときだけ「Vの設定を少し変える」と「このまま始める」（AT92）。ランダム変更はここにない。
+        if (screen.held) list.push('startAsIs', 'adjust');
+        else list.push('hold');
+        break;
+      case 'setup':
+        list.push(...setupActions(screen), 'toggleSetupRadar');
+        break;
+      case 'seed':
+        list.push('seedSubmit', 'backToTitle');
         break;
       case 'digest':
         list.push('next', screen.held ? 'start' : 'skip', 'toggleRadar');
@@ -873,9 +1080,26 @@ export function createController({ api, params, ui, store, settings, persistSett
           dialog = { ...dialog, selected: payload };
           emit();
         }
+      } else if (type === 'chooseConfirm' && dialog.kind === 'setupConfirm') {
+        // 前の肩書きの空欄（AT133）: 自動の候補を入れるか、空欄のまま始める。
+        const d = dialog;
+        dialog = null;
+        if (payload === 'auto') {
+          const auto = api.quickStart({ params, seeds: d.setup.seeds, choices: withoutBlankFormer(d.setup) });
+          goSetup(auto, keepOf(screen, { history: pushHistory(screen.history, d.setup, ui.setup.historySize) }));
+          await startFromSetup(auto);
+        } else if (payload === 'blank') await startFromSetup(d.setup, { confirmed: true });
+        else emit();
       } else if (type === 'confirmDialog') {
         if (dialog.kind === 'anotherEra') {
           if (dialog.selected !== null) await startAnotherEra(dialog.selected);
+        } else if (dialog.kind === 'confirmNew' && dialog.target === 'setup') {
+          goSetup(newQuickSetup());
+          emit();
+        } else if (dialog.kind === 'confirmNew' && dialog.target === 'seed') {
+          dialog = null;
+          setScreen({ name: 'seed', message: null, code: '' });
+          emit();
         } else if (dialog.kind === 'confirmNew') await startNew();
         else if (dialog.kind === 'confirmReplace') await adoptImported(dialog.game);
         else if (dialog.kind === 'confirmEnd') {
@@ -892,6 +1116,13 @@ export function createController({ api, params, ui, store, settings, persistSett
             dialog = { kind: 'confirmNew', info: titleInfo };
             emit();
           } else await startNew();
+        } else if (type === 'pickStart' || type === 'seedStart') {
+          // 保存があるときは、「生まれる」と同じく前の人生が消えることを確かめる（CHARACTER D8、UI D1）。
+          const target = type === 'pickStart' ? 'setup' : 'seed';
+          if (titleInfo) dialog = { kind: 'confirmNew', info: titleInfo, target };
+          else if (target === 'setup') goSetup(newQuickSetup());
+          else setScreen({ name: 'seed', message: null, code: '' });
+          emit();
         } else if (type === 'continue' && titleInfo) await continueSaved();
         else if (type === 'importText') await importText(payload.text, payload.size);
         else if (type === 'exportSave') return exportData();
@@ -903,7 +1134,21 @@ export function createController({ api, params, ui, store, settings, persistSett
         } else if (type === 'startAsIs' && screen.held) {
           goDigest();
           emit();
+        } else if (type === 'adjust' && screen.held) {
+          // 作ったゲームを捨て、同じシードで設定の画面へ（人物は変わらない）。
+          const setup = setupOfGame();
+          if (setup) {
+            goSetup(setup);
+            emit();
+          }
         }
+        break;
+      case 'setup':
+        await setupAction(type, payload);
+        break;
+      case 'seed':
+        if (type === 'seedSubmit') await startFromSeed(typeof payload === 'string' ? payload : '');
+        else if (type === 'backToTitle') await goTitle();
         break;
       case 'digest':
         if (type === 'next') nextScene();
@@ -1177,5 +1422,7 @@ export function createController({ api, params, ui, store, settings, persistSett
     },
     hasView: has,
     tryView,
+    // 今の人生のたねコード（「この人について」と結果の画面。CHARACTER D7）。
+    seedCode: seedCodeOfGame,
   };
 }

@@ -1,4 +1,4 @@
-// タイトル（UI D1、D11）。範囲外の入口（少し選ぶ、たねコード、人生の記録）は置かない。
+// タイトル（UI D1、D11、CHARACTER D8）。「生まれる」「少し選んで始める」「たねコードから始める」の3つの入口と、続き・読込み・設定。
 
 import { h, button, fill } from './h.js';
 import { formatYmJa } from '../app/format.js';
@@ -34,6 +34,8 @@ export function createTitle(ctrl, env) {
       h('p', { class: 'lead' }, '一人のVTuberの人生を、デビューから活動の区切りと後日談まで観察します。'),
       h('div', { class: 'title-actions' },
         button('生まれる（おまかせで始める）', () => ctrl.dispatch('born'), { class: 'primary big', dataset: { focusKey: 'born' } }),
+        button('少し選んで始める', () => ctrl.dispatch('pickStart'), { dataset: { focusKey: 'pickStart' } }),
+        button('たねコードから始める', () => ctrl.dispatch('seedStart'), { dataset: { focusKey: 'seedStart' } }),
         info
           ? button(['続きから', h('span', { class: 'sub' }, `${info.label}・${formatYmJa(info.ym)}・${STATUS_TEXT[info.status] ?? ''}`)], () => ctrl.dispatch('continue'), { dataset: { focusKey: 'continue' } })
           : null,

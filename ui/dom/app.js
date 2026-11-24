@@ -7,6 +7,7 @@ import { createCard, createDigest } from './start.js';
 import { createObserve } from './observe.js';
 import { createEpilogue, createResult, createError } from './ending.js';
 import { createCompare } from './compare.js';
+import { createSeed, createSetup } from './setup.js';
 import { formatYmJa } from '../app/format.js';
 import { STORAGE_NOTE } from '../app/labels.js';
 
@@ -18,6 +19,8 @@ const SCREENS = {
   epilogue: createEpilogue,
   result: createResult,
   compare: createCompare,
+  setup: createSetup,
+  seed: createSeed,
   error: createError,
 };
 
@@ -126,8 +129,21 @@ export function mountApp({ root, overlay, announcer, controller: ctrl, ui }) {
           button('この年で始める', () => ctrl.dispatch('confirmDialog'), { class: 'primary', disabled: d.selected === null, dataset: { focusKey: 'dlg-ok' } }))));
   }
 
+  // 始める前に確かめること（CHARACTER D6。前の肩書きの空欄など）。選択肢は人物の領域の文。
+  function setupConfirmView(d) {
+    const c = d.confirm;
+    return h('div', { class: 'backdrop' },
+      h('section', { class: 'dialog', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'dlg-title', 'aria-describedby': 'dlg-text' },
+        h('h2', { id: 'dlg-title' }, '始める前に確かめます'),
+        h('p', { id: 'dlg-text' }, c.text),
+        h('div', { class: 'card-actions' },
+          button('やめる', () => ctrl.dispatch('cancelDialog'), { dataset: { focusKey: 'dlg-cancel' } }),
+          (c.options ?? []).map((o, i) => button(o.label, () => ctrl.dispatch('chooseConfirm', o.id), { class: i === 0 ? 'primary' : undefined, dataset: { focusKey: `dlg-${o.id}` } })))));
+  }
+
   function dialogView(d) {
     if (d.kind === 'anotherEra') return anotherEraView(d);
+    if (d.kind === 'setupConfirm') return setupConfirmView(d);
     let title;
     let text;
     let ok;

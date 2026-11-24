@@ -8,6 +8,8 @@ export function eventItem(e, supportCard) {
   return h('li', { class: 'event', dataset: { id: e.id } },
     h('time', { datetime: e.date }, formatDateJa(e.date)),
     h('span', { class: 'event-text' }, e.text),
+    // 代表の発言は出来事の文の下に引用の形で出す。読み上げでは「発言」と読む。反応の表示を少なめにしても出す（CHARACTER D3）。
+    e.line ? h('p', { class: 'event-line' }, h('span', { class: 'visually-hidden' }, '発言: '), `「${e.line}」`) : null,
     e.optionText ? h('span', { class: 'event-option' }, `（選んだこと: ${e.optionText}）`) : null,
     e.visibility === 'private' ? h('span', { class: 'badge' }, '非公開（視聴者は知らない）') : null,
     e.supportCard && supportCard ? supportBlock(supportCard) : null);
@@ -22,6 +24,17 @@ export function channelSwitch({ channels, selected, onPick, focusPrefix, label =
       'aria-pressed': c.channelId === selected ? 'true' : 'false',
       dataset: { focusKey: `${focusPrefix}-${c.channelId}` },
     })));
+}
+
+// たねコード（CHARACTER D7）。写せるように文字で出す。自由入力があれば共有されないことを添える。
+export function seedBlock(seed) {
+  if (!seed || typeof seed.code !== 'string') return null;
+  const copy = typeof navigator !== 'undefined' && navigator.clipboard
+    ? button('写す', () => navigator.clipboard.writeText(seed.code).catch(() => {}), { class: 'quiet', dataset: { focusKey: 'seed-copy' } })
+    : null;
+  return h('section', { class: 'seed-code', 'aria-label': 'たねコード' },
+    h('p', null, 'たねコード: ', h('code', null, seed.code), copy),
+    seed.notice ? h('p', { class: 'note' }, seed.notice) : null);
 }
 
 export function supportBlock(card) {

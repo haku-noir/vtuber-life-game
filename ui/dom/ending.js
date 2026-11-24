@@ -4,7 +4,7 @@ import { h, button, fill } from './h.js';
 import { createGraph } from './graph.js';
 import { createRadar } from './radar.js';
 import { workCard } from './works.js';
-import { channelSwitch } from './parts.js';
+import { seedBlock, channelSwitch } from './parts.js';
 import { formatDateJa, formatPeople, formatYmJa } from '../app/format.js';
 import { END_REASON } from '../app/labels.js';
 
@@ -90,6 +90,7 @@ export function createResult(ctrl, env) {
       cards.length ? h('section', { class: 'result-block', 'aria-labelledby': 'res-epilogue' },
         h('h2', { id: 'res-epilogue' }, s.epilogue.kind === 'afterword' ? '後日談' : '観察の終わりの時点'),
         cards.map((c) => (c.text ? h('p', null, c.text) : null))) : null,
+      seedBlock(ctrl.seedCode()),
       h('div', { class: 'card-actions' },
         button('次の人生へ', () => ctrl.dispatch('nextLife'), { class: 'primary', dataset: { focusKey: 'nextLife' } }),
         s.compare ? button('前の人生と比べる', () => ctrl.dispatch('compare'), { dataset: { focusKey: 'compare' } }) : null,

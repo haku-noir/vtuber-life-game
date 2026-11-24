@@ -7,10 +7,12 @@ import { ALLOWED_DIRS, contentTypeFor, createServer, DEFAULT_PORT, HOST, parseAr
 
 const root = resolve(repoRoot);
 
-test('画面: サーバーは自分のPCの決まったポートで待ち受け、ui・src・params だけを配る', () => {
+test('画面: サーバーは自分のPCの決まったポートで待ち受け、ui・src・params・data・names だけを配る', () => {
   assert.equal(HOST, '127.0.0.1');
   assert.equal(DEFAULT_PORT, 48160);
-  assert.deepEqual([...ALLOWED_DIRS], ['ui', 'src', 'params']);
+  assert.deepEqual([...ALLOWED_DIRS], ['ui', 'src', 'params', 'data', 'names']);
+  assert.equal(resolveSafe(root, '/names/ledger.json'), join(root, 'names', 'ledger.json'));
+  assert.equal(resolveSafe(root, '/data/stats.json'), join(root, 'data', 'stats.json'));
 });
 
 test('画面: サーバーのパスの解決は許した場所の外を null にする', () => {

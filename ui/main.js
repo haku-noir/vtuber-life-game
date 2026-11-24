@@ -7,6 +7,7 @@ import { createSaveStore } from './app/saves.js';
 import { openIdbBackend } from './app/idb.js';
 import { loadSettings, saveSettings } from './app/settings.js';
 import { mountApp } from './dom/app.js';
+import { nameStatusOf } from './app/setup-model.js';
 
 async function readJson(path) {
   const response = await fetch(path, { cache: 'no-store' });
@@ -30,6 +31,13 @@ async function boot() {
     const entries = await Promise.all(api.PARAM_FILES.map(async (name) => [name, await readJson(`../params/${name}.json`)]));
     const params = Object.fromEntries(entries);
     const ui = unwrapUiParams(await readJson('../params/ui.json'));
+    // 名前の台帳（たねコードの名前の候補の状態。読めなければ状態を確かめない。CHARACTER D7）。
+    let nameStatus = null;
+    try {
+      nameStatus = nameStatusOf(await readJson('../names/ledger.json'));
+    } catch {
+      nameStatus = null;
+    }
     let backend = null;
     try {
       backend = await openIdbBackend(window.indexedDB);
@@ -46,6 +54,7 @@ async function boot() {
       persistSettings: (s) => saveSettings(storage, s),
       random: () => window.crypto.getRandomValues(new Uint32Array(1))[0],
       now: () => new Date(),
+      nameStatus,
     });
     mountApp({ root, overlay: document.getElementById('overlay'), announcer: document.getElementById('announcer'), controller, ui });
     await controller.init();

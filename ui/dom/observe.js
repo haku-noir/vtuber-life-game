@@ -4,7 +4,7 @@
 // 生配信をしない人（liveMode が off）は作品の欄を先に置き、タブの初期を「作品」にする。
 
 import { h, button, clear, fill, textBlock } from './h.js';
-import { channelSwitch, eventItem, supportBlock } from './parts.js';
+import { channelSwitch, eventItem, seedBlock, supportBlock } from './parts.js';
 import { createGraph } from './graph.js';
 import { createRadar } from './radar.js';
 import { createStreamsSection, createWorksSection } from './works.js';
@@ -263,6 +263,7 @@ export function createObserve(ctrl, env) {
     fill(profile,
       h('h2', null, 'この人について'),
       p ? textBlock(p.kind === 'setup' ? { card: p.data.card, traits: p.data.traits } : p.data) : h('p', { class: 'empty' }, 'この人についての文はまだありません。'),
+      seedBlock(ctrl.seedCode()),
       button('閉じる', () => ctrl.dispatch('toggleProfile'), { dataset: { focusKey: 'profile-close' } }),
     );
   }
