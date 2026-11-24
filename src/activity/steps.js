@@ -1,7 +1,7 @@
 // 月初の計画・結果の反映・週末・月末の処理（ACTIVITY D13）と派生の出来事（ACTIVITY D11）。
 
 import { monthIndex } from '../core/calendar.js';
-import { SKILL_AXES, SUB_SOURCES, VIEW_SOURCES, slice } from './common.js';
+import { SKILL_AXES, SUB_SOURCES, VIEW_SOURCES, emptySales, slice } from './common.js';
 import { themeLabel } from './formats.js';
 import { ensureCurrent } from './production.js';
 import { planLesson, planModel, pushTotals, settleMonth } from './money.js';
@@ -16,7 +16,7 @@ function channelOpen(ctx, a) {
 export function openMonth(ctx) {
   const a = slice(ctx);
   if (a.month.ym !== ctx.ym) {
-    a.month = { ym: ctx.ym, sales: { ad: 0, support: 0 }, lesson: null, hoursUsed: 0, prevHoursUsed: a.month.ym === null ? null : a.month.hoursUsed };
+    a.month = { ym: ctx.ym, sales: emptySales(), lesson: null, hoursUsed: 0, prevHoursUsed: a.month.ym === null ? null : a.month.hoursUsed };
   }
   syncPersona(ctx, a);
   if (!channelOpen(ctx, a)) return;

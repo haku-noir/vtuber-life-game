@@ -3,9 +3,15 @@
 import { pow } from '../core/detmath.js';
 import { sessionHours } from './formats.js';
 
-// 配信コメントの期待量（19.5の概念式）。同じ条件なら同接に比例する（AT30）。
-export function expectedChat(params, concurrent, minutes) {
-  return concurrent * minutes * params.chat.participation * params.chat.postsPerMinute;
+// 形式ごとの配信コメントの参加率（ない形式は chat.participation。ASMRの配信は低い。DREAM D13、AT64）。
+export function participationOf(params, format) {
+  const by = params.chat.participationByFormat;
+  return by && Number.isFinite(by[format]) ? by[format] : params.chat.participation;
+}
+
+// 配信コメントの期待量（19.5の概念式）。同じ形式・条件なら同接に比例する（AT30、AT64）。
+export function expectedChat(params, concurrent, minutes, format = null) {
+  return concurrent * minutes * participationOf(params, format) * params.chat.postsPerMinute;
 }
 
 function pushRecent(ctx, a, entry) {
@@ -35,7 +41,7 @@ function runSession(ctx, a, s, perDay) {
   }
   const concurrent = au.regulars * att + pull + walkIn;
   const viewerMinutes = Math.round(concurrent * s.minutes);
-  const chat = Math.floor(expectedChat(P, concurrent, s.minutes) + ctx.rng.uniform('chat', s.day, idx));
+  const chat = Math.floor(expectedChat(P, concurrent, s.minutes, ctx.persona.get(a.personaId).format) + ctx.rng.uniform('chat', s.day, idx));
   const ch = a.channelId;
   let peak = null;
   if (special) {

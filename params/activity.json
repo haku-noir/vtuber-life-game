@@ -104,6 +104,22 @@
       "class": "仮置き",
       "provisional": true
     },
+    "audio.asmrFirst": {
+      "value": 5,
+      "from": "DREAM D13（公開した asmr がこの数に満たない間は asmr だけを作る）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "audio.retake": {
+      "value": {
+        "works": 3,
+        "chance": 0.3,
+        "extraHours": 4
+      },
+      "from": "DREAM D13（最初の3件の asmr の制作で、確率0.3で部屋の雑音に気づいて録り直す。制作時間+4時間。仕様29.2）",
+      "class": "仮置き",
+      "provisional": true
+    },
     "buzz.chance": {
       "value": 0.02,
       "from": "ACTIVITY D4（EV29）",
@@ -152,6 +168,14 @@
       "class": "仮置き",
       "provisional": true
     },
+    "chat.participationByFormat": {
+      "value": {
+        "audio": 0.1
+      },
+      "from": "DREAM D13（形式ごとの配信コメントの参加率。ない形式は chat.participation。ASMRの配信は低い。仕様19.6、AT64）",
+      "class": "仮置き",
+      "provisional": true
+    },
     "chat.postsPerMinute": {
       "value": 0.15,
       "from": "ACTIVITY D7（19.5の概念式の毎分投稿率）",
@@ -172,7 +196,8 @@
             "video": [
               "to_mixed",
               "to_music",
-              "to_shorts"
+              "to_shorts",
+              "to_audio"
             ],
             "shorts": [
               "to_video",
@@ -180,12 +205,18 @@
             ],
             "music": [
               "to_mixed",
-              "to_video"
+              "to_video",
+              "to_audio"
             ],
             "mixed": [
               "to_video",
               "to_music",
-              "to_shorts"
+              "to_shorts",
+              "to_audio"
+            ],
+            "audio": [
+              "to_video",
+              "to_mixed"
             ]
           },
           "regular": {
@@ -194,7 +225,8 @@
               "to_stream",
               "to_mixed",
               "to_music",
-              "to_shorts"
+              "to_shorts",
+              "to_audio"
             ],
             "shorts": [
               "stop_live",
@@ -206,23 +238,31 @@
               "stop_live",
               "to_stream",
               "to_mixed",
-              "to_video"
+              "to_video",
+              "to_audio"
             ],
             "mixed": [
               "stop_live",
               "to_stream",
               "to_video",
               "to_music",
-              "to_shorts"
+              "to_shorts",
+              "to_audio"
             ],
             "stream": [
               "to_mixed",
               "to_video"
+            ],
+            "audio": [
+              "stop_live",
+              "to_stream",
+              "to_video",
+              "to_mixed"
             ]
           }
         }
       },
-      "from": "ACTIVITY D10（EV33、9.1）",
+      "from": "ACTIVITY D10（EV33、9.1）。行き先の to_audio と audio からの行き先は DREAM D13",
       "class": "仮置き",
       "provisional": true
     },
@@ -349,6 +389,20 @@
       "class": "仮置き",
       "provisional": true
     },
+    "formats.audio": {
+      "value": {
+        "kinds": {
+          "asmr": 0.8,
+          "voice_product": 0.2
+        },
+        "production": 0.85,
+        "stream": 0,
+        "practice": 0.15
+      },
+      "from": "DREAM D13（録音の音声作品が中心の形式。時間の配分は video と同じ）",
+      "class": "仮置き",
+      "provisional": true
+    },
     "formats.mixed": {
       "value": {
         "kinds": {
@@ -416,6 +470,26 @@
       "class": "仮置き",
       "provisional": true
     },
+    "kinds.asmr": {
+      "value": {
+        "productionHours": 16,
+        "productionCostYen": 500,
+        "reachMultiplier": 0.8,
+        "abilityWeights": {
+          "singing": 0,
+          "drawing": 0,
+          "dance": 0,
+          "gaming": 0,
+          "talk": 0.3,
+          "collaboration": 0.05,
+          "planning": 0.2,
+          "editing": 0.45
+        }
+      },
+      "from": "DREAM D13（録音ASMRの作品。仕様29.1〜29.2）",
+      "class": "仮置き",
+      "provisional": true
+    },
     "kinds.music": {
       "value": {
         "productionHours": 160,
@@ -433,6 +507,26 @@
         }
       },
       "from": "P-22 formats.music",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "kinds.music_original": {
+      "value": {
+        "productionHours": 0,
+        "productionCostYen": 0,
+        "reachMultiplier": 2,
+        "abilityWeights": {
+          "singing": 0.5,
+          "drawing": 0,
+          "dance": 0,
+          "gaming": 0,
+          "talk": 0,
+          "collaboration": 0,
+          "planning": 0.2,
+          "editing": 0.3
+        }
+      },
+      "from": "DREAM D13（オリジナル曲。夢の領域が作って公開し、活動が取り込む。時間と予算は企画）",
       "class": "仮置き",
       "provisional": true
     },
@@ -516,6 +610,46 @@
       "class": "仮置き",
       "provisional": true
     },
+    "kinds.voice_product": {
+      "value": {
+        "productionHours": 60,
+        "productionCostYen": 20000,
+        "reachMultiplier": 0,
+        "abilityWeights": {
+          "singing": 0.05,
+          "drawing": 0,
+          "dance": 0,
+          "gaming": 0,
+          "talk": 0.45,
+          "collaboration": 0.05,
+          "planning": 0.2,
+          "editing": 0.25
+        }
+      },
+      "from": "DREAM D13（有料の音声作品。再生を計算せず販売本数を数える。仕様29.3、5.5）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "kinds.voice_trial": {
+      "value": {
+        "productionHours": 0,
+        "productionCostYen": 0,
+        "reachMultiplier": 0.5,
+        "abilityWeights": {
+          "singing": 0.05,
+          "drawing": 0,
+          "dance": 0,
+          "gaming": 0,
+          "talk": 0.45,
+          "collaboration": 0.05,
+          "planning": 0.2,
+          "editing": 0.25
+        }
+      },
+      "from": "DREAM D13（有料の音声作品の試聴。作品と同じ日に公開し、制作の時間と費用は作品に含む。品質も作品と同じ）",
+      "class": "仮置き",
+      "provisional": true
+    },
     "lesson.axis": {
       "value": "singing",
       "from": "P-22 lesson（ボイトレ）",
@@ -550,9 +684,11 @@
       "value": [
         10000,
         100000,
-        1000000
+        1000000,
+        5000000,
+        10000000
       ],
-      "from": "ACTIVITY D11（EV31）",
+      "from": "ACTIVITY D11（EV31）。50万人・500万回・1000万回は夢の到達の回想に使う公開の節目（DREAM D7、D13）",
       "class": "ゲーム設定",
       "provisional": false
     },
@@ -562,9 +698,10 @@
         1000,
         10000,
         100000,
+        500000,
         1000000
       ],
-      "from": "ACTIVITY D11（EV31）",
+      "from": "ACTIVITY D11（EV31）。50万人・500万回・1000万回は夢の到達の回想に使う公開の節目（DREAM D7、D13）",
       "class": "ゲーム設定",
       "provisional": false
     },
@@ -593,9 +730,12 @@
         "shorts": 0.015,
         "music": 0.15,
         "stream_video": 0.15,
-        "short_video": 0.05
+        "short_video": 0.05,
+        "asmr": 0.15,
+        "voice_trial": 0.15,
+        "music_original": 0.15
       },
-      "from": "P-22 money.adYenPerView（shorts は ACTIVITY D9）。short_video は ERA D3（短い動画は動画より小さいという向きだけの仮置き）",
+      "from": "P-22 money.adYenPerView（shorts は ACTIVITY D9）。short_video は ERA D3（短い動画は動画より小さいという向きだけの仮置き）。asmr・voice_trial・music_original は video と同じ（DREAM D13）",
       "class": "仮置き",
       "provisional": true
     },
@@ -608,6 +748,36 @@
     "money.supportYenPerViewerHour": {
       "value": 1.5,
       "from": "P-22 money.supportYenPerViewerHour",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "sales.dailyBase": {
+      "value": 2,
+      "from": "DREAM D13（有料の音声作品の日ごとの販売本数の基準。品質・偶然の幅・支持を掛ける）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "sales.decayDays": {
+      "value": 30,
+      "from": "DREAM D13（販売本数の減り方の日数）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "sales.priceYen": {
+      "value": 1100,
+      "from": "DREAM D13（有料の音声作品の1本の価格）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "sales.receiptShare": {
+      "value": 0.6,
+      "from": "DREAM D13（販売の売上のうち本人が受け取る割合）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "sales.tailRatio": {
+      "value": 0.02,
+      "from": "DREAM D13（販売本数の継続の割合）",
       "class": "仮置き",
       "provisional": true
     },
@@ -680,6 +850,29 @@
       "from": "ACTIVITY D5・D6",
       "class": "仮置き",
       "provisional": true
+    },
+    "themes.asmr": {
+      "value": [
+        [
+          "whisper",
+          "囁き"
+        ],
+        [
+          "ear",
+          "耳かき"
+        ],
+        [
+          "ambient",
+          "環境音"
+        ],
+        [
+          "sleep",
+          "寝かしつけ"
+        ]
+      ],
+      "from": "DREAM D13（録音ASMRの題材の例。仕様29.2）",
+      "class": "ゲーム設定",
+      "provisional": false
     },
     "themes.music": {
       "value": [
@@ -797,6 +990,25 @@
         ]
       ],
       "from": "ACTIVITY D1",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "themes.voice_product": {
+      "value": [
+        [
+          "drama",
+          "ボイスドラマ"
+        ],
+        [
+          "situation",
+          "シチュエーションボイス"
+        ],
+        [
+          "reading",
+          "朗読"
+        ]
+      ],
+      "from": "DREAM D13（有料の音声作品の題材の例。試聴も同じ題材。仕様29.3）",
       "class": "ゲーム設定",
       "provisional": false
     },

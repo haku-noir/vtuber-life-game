@@ -9,7 +9,7 @@ import { bindRng } from './rng.js';
 import { END_REASONS, PERSONA_ORIGINS, assertDay, assertJson, assertToken, createState, nextId, peekId } from './state.js';
 import { channelApi, currentPersona, findPersona, personaApi, releaseApi, skillsApi } from './entities.js';
 import { metricsApi, finalizeWeek, openChannelInWeek, openWeek } from './weeks.js';
-import { worldApi } from './world.js';
+import { worldApi, worldMemo } from './world.js';
 import { relocateWith } from './setup.js';
 import { closeMonth, depositOpening, isPlanned, ledgerApi, planMonth, shortenMonth } from './ledger.js';
 import {
@@ -62,6 +62,9 @@ function makeGame({ paramSet, areas, options, createFrom }) {
   }
   const dayWin = (area, phase, day, extra = {}) => win(area, phase, { from: day, to: day, date: day, dateMin: day, dateMax: day, minSchedule: day, ...extra });
 
+  // 世界の値の覚え書き（core/world.js）。読取りのたびに名義の器と年代の状態を比べて作り直す。
+  const worldCache = worldMemo();
+
   function makeCtx(area, w) {
     const ctx = {
       area,
@@ -83,7 +86,7 @@ function makeGame({ paramSet, areas, options, createFrom }) {
       ledger: ledgerApi(state, w),
       events: eventsApi(state, w, limits),
       schedule: scheduleApi(state, w, tables),
-      world: worldApi({ state, tables, paramSet, date: w.date, current: () => currentPersona(state) }),
+      world: worldApi({ state, tables, paramSet, date: w.date, current: () => currentPersona(state), memo: worldCache }),
       period: w.period,
       decision: w.decision,
       end(reason) {

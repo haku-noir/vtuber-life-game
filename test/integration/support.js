@@ -1,16 +1,17 @@
-// 通し試験の補助（核）: 実際の人物・活動・生活で、入力なしの開始（QS1）から結果まで動かす（ARCHITECTURE D12）。
+// 通し試験の補助（核）: 実際の人物・年代・活動・生活・夢で、入力なしの開始（QS1）から結果まで動かす（ARCHITECTURE D12）。
 // 回答は「いつも最初の選択肢」にしない。選択ごとに決まった乱数で選ぶ answerKeyed と、いくつかの固定の方針を使う。
+// 別年代の人生（ERA D10）と、名義の交代（転生・合格・独立・解散。ERA D8）の人生もここで作る。
 
 import { AREAS } from '../../src/areas.js';
 import { startRun } from '../../src/core/engine.js';
 import { seedsFromMaster } from '../../src/core/rng.js';
 import { quickStartWith } from '../../src/core/setup.js';
-import { answerKeyed, answerWith } from '../helpers/game.js';
+import { answerKeyed } from '../helpers/game.js';
 import { loadParamFiles } from '../helpers/params.js';
 
 export { AREAS };
 
-// 固定の方針（選択の id → 選ぶ選択肢）。書いていない選択は answerKeyed に任せる。
+// 固定の方針（選択の id → 選ぶ選択肢。配列なら出ている最初のもの）。書いていない選択は answerKeyed に任せる。
 export const POLICIES = Object.freeze({
   keyed: {},
   // 活動を終えず、休止からは戻る。
@@ -22,10 +23,23 @@ export const POLICIES = Object.freeze({
   },
   // 休養の相談では休み、休止からは戻る。
   takeRest: { 'life.rest.consider': 'rest', 'life.end.consider': 'continue', 'life.rest.return': 'back', 'life.family.return': 'back' },
+  // 所属の機会をいつも取る: 事務所に入り、オーディションに応募し、独立し、解散の後は別の名義で始め直す（ERA D7、D8）。
+  careers: {
+    'era.agency.offer': 'join', 'era.audition': 'apply', 'era.independence': 'leave', 'era.agency.dissolve': ['reborn', 'prep_quick'],
+    'life.end.consider': 'continue', 'life.rest.return': 'back', 'life.family.return': 'back',
+  },
+  // 活動の区切りでは別の名義で始め直す（転生。ERA D9）。
+  reborn: { 'life.end.consider': 'reborn', 'life.rest.return': 'back', 'life.family.return': 'back' },
 });
 
 export function answerFor(policyName, seed) {
-  return answerWith(POLICIES[policyName], answerKeyed(seed));
+  const map = POLICIES[policyName];
+  const keyed = answerKeyed(seed);
+  return (pending) => {
+    const ids = pending.instance.options.map((o) => o.id);
+    for (const pick of [].concat(map[pending.choiceId] ?? [])) if (ids.includes(pick)) return pick;
+    return keyed(pending);
+  };
 }
 
 export function setupFor(seed, params = loadParamFiles()) {
@@ -73,6 +87,24 @@ export function runLife(seed, policyName = 'keyed') {
   const life = { seed, policyName, setup, game, firstStatus, stops, inputs, runMs, saveMs, saveBytes: Buffer.byteLength(text, 'utf8'), text };
   cache.set(key, life);
   return life;
+}
+
+// 開始設定から結果まで動かす（別年代の人生のように、seed から作らない開始設定に使う）。
+export function runSetup(setup, answer, params = loadParamFiles()) {
+  const game = startRun({ params, setup, areas: AREAS, options: { strict: false } });
+  for (let i = 0; i < 20000 && (game.status === 'RUNNING' || game.status === 'CHOICE'); i += 1) {
+    if (game.status === 'CHOICE') game.choose(game.state.pending.decisionId, answer(game.state.pending));
+    else game.advance();
+  }
+  if (game.status === 'EPILOGUE') game.finishEpilogue();
+  return game;
+}
+
+// seed の人生を結果まで動かし、その結果から開始年だけを変えた別年代の人生を、同じ方針で結果まで動かす（ERA D10）。
+export function alternateLife(seed, startYear, policyName = 'keyed') {
+  const base = runLife(seed, policyName);
+  const setup = base.game.alternateEraSetup({ startYear });
+  return { base, setup, game: runSetup(setup, answerFor(policyName, seed)) };
 }
 
 // 名義の状態の区間（[from, to) と状態）。

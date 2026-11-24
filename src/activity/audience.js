@@ -73,11 +73,11 @@ function rediscoveryViews(ctx, w, from, to) {
   return parts;
 }
 
-// 公開物の中で累計再生が最も多い別の作品（同じなら id の小さいもの）。
+// 公開物の中で累計再生が最も多い別の作品（同じなら id の小さいもの。販売本数を数える作品は除く）。
 function topOther(a, id) {
   let best = null;
   for (const w of a.works) {
-    if (w.ch !== a.channelId) continue;
+    if (w.ch !== a.channelId || w.sale) continue;
     if (w.id === id) continue;
     if (!best || w.vx > best.vx || (w.vx === best.vx && w.id < best.id)) best = w;
   }
@@ -152,7 +152,8 @@ export function runAudience(ctx, a, from, to, streamWalkIns) {
   // バズの波及の割合に年代の倍率を掛ける（作品の拡散。ERA D2）。
   const spillFactor = ctx.world.at().spread.spill;
   for (const w of a.works) {
-    if (w.pub >= to || w.ch !== a.channelId) continue;
+    // 有料の音声作品は再生を計算しない（販売本数は sales.js。DREAM D13）。
+    if (w.pub >= to || w.ch !== a.channelId || w.sale) continue;
     if (tailOnly(P, w, from, to)) per.push({ w, real: null, ev: null, tail: w.b * D.tailRatio * (to - Math.max(from, w.pub)) });
     else {
       const r = workViews(ctx, a, w, from, to, spillIn, spillFactor);

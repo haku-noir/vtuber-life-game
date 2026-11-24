@@ -11,7 +11,7 @@ import { buildSummary } from './summary.js';
 
 export default {
   id: 'activity',
-  version: '4',
+  version: '5',
   register(reg) {
     reg.slice({ init: initSlice, validate: validateSlice });
     reg.planner({ id: 'budget', order: 30, run: openMonth });

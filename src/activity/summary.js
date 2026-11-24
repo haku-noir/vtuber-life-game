@@ -2,6 +2,7 @@
 
 import { KIND_ORDER, SKILL_AXES, slice } from './common.js';
 import { formatLabel, kindLabel, liveModeLabel } from './text.js';
+import { soldTotal } from './sales.js';
 
 const ROW_LIMIT = 12;
 
@@ -40,6 +41,8 @@ export function buildSummary(ctx) {
         { labelKey: 'activity.summary.peakSubscribers', value: peak },
         { labelKey: 'activity.summary.subscribers', value: a.audience.subscribers },
         { labelKey: 'activity.summary.views', value: views },
+        // 有料の音声作品の販売本数は再生と別の値（DREAM D13）。作ったことのある人生だけに出す。
+        ...(a.works.some((w) => w.sale) ? [{ labelKey: 'activity.summary.voiceSold', value: state.channels.reduce((x, c) => x + soldTotal(a, c.id), 0) }] : []),
         { labelKey: 'activity.summary.sales', value: sales },
         { labelKey: 'activity.summary.receipts', value: receipts },
         { labelKey: 'activity.summary.costs', value: costs },
