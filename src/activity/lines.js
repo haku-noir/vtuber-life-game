@@ -16,6 +16,8 @@ const FINALS = Object.freeze({
   watched: { polite: '見ていただいて、ありがとうございます', soft: '見てくれて、ありがとうね', casual: '見てくれてありがとう！', dayo: '見てくれてありがとうだよ', noja: '見てくれて礼を言うのじゃ', desuwa: '見ていただいて、ありがとうございますわ', ssu: '見てくれてありがとうっす', base: '見てくれてありがとう' },
   fun: { polite: '緊張しましたが、楽しかったです', soft: '緊張したけど、楽しかったな', casual: '緊張したけど楽しかった！', dayo: '緊張したけど、楽しかったんだよ', noja: '緊張したが、楽しかったのじゃ', desuwa: '緊張しましたけれど、楽しかったですわ', ssu: '緊張したけど、楽しかったっす', base: '緊張したけど楽しかった' },
   again: { polite: 'これからもよろしくお願いします', soft: 'これからもよろしくね', casual: 'これからもよろしく！', dayo: 'これからもよろしくだよ', noja: 'これからもよろしく頼むのじゃ', desuwa: 'これからもよろしくお願いしますわ', ssu: 'これからもよろしくっす', base: 'これからもよろしく' },
+  funAgain: { polite: 'やっぱり楽しかったです', soft: 'やっぱり楽しかったな', casual: 'やっぱり楽しかった！', dayo: 'やっぱり楽しかったんだよ', noja: 'やはり楽しかったのじゃ', desuwa: 'やっぱり楽しかったですわ', ssu: 'やっぱり楽しかったっす', base: 'やっぱり楽しかった' },
+  always: { polite: 'いつも本当にありがとうございます', soft: 'いつも本当にありがとうね', casual: 'いつもほんとにありがとう！', dayo: 'いつも本当にありがとうだよ', noja: 'いつも感謝しておるのじゃ', desuwa: 'いつも本当にありがとうございますわ', ssu: 'いつも本当にありがとうっす', base: 'いつも本当にありがとう' },
   surprised: { polite: '驚いています', soft: 'びっくりしちゃった', casual: 'びっくりした！', dayo: 'びっくりしたんだよ', noja: '驚いたのじゃ', desuwa: '驚きましたわ', ssu: 'びっくりしたっす', base: 'びっくりした' },
 });
 
@@ -25,11 +27,13 @@ const LEADS = Object.freeze({
   subscribers: { polite: (call, n) => `${call}のおかげで、登録者が${n}人になりました。`, soft: (call, n) => `${call}のおかげで、登録者が${n}人になったよ。`, casual: (call, n) => `${call}のおかげで、登録者${n}人！` },
   views: { polite: (fp, what, n) => `${fp}の${what}が${n}回再生されました。`, soft: (fp, what, n) => `${fp}の${what}が${n}回も再生されたよ。`, casual: (fp, what, n) => `${fp}の${what}、${n}回再生！` },
   trial: { polite: () => 'はじめて生配信をしてみました。', soft: () => 'はじめて生配信してみたよ。', casual: () => 'はじめて生配信してみた！' },
-  special: { polite: (call) => `今日は${call}と過ごす記念の配信です。`, soft: (call) => `今日は${call}と過ごす記念の配信をするね。`, casual: (call) => `今日は${call}と記念の配信！` },
+  trialAgain: { polite: () => 'また生配信を試してみました。', soft: () => 'また生配信を試してみたよ。', casual: () => 'また生配信してみた！' },
+  special: { polite: (call) => `${call}と過ごす記念の配信です。`, soft: (call) => `${call}と過ごす記念の配信をするね。`, casual: (call) => `${call}と記念の配信！` },
   buzz: { polite: (fp, what) => `${fp}の${what}を、たくさんの人が見てくれているみたいです。`, soft: (fp, what) => `${fp}の${what}を、たくさんの人が見てくれてるみたい。`, casual: (fp, what) => `${fp}の${what}、すごく見られてる！` },
 });
 
-const KIND = Object.freeze({ video: '動画', shorts: 'ショート動画', music: '歌ってみた', stream_video: '配信の企画動画', short_video: '短い動画' });
+// 作品の呼び方。題材の名前がすでに作品の種類を表すとき（「バラードの歌ってみた」「企画動画」）は題材の名前だけにする。
+const KIND = Object.freeze({ video: '動画', shorts: 'ショート動画', music: '歌ってみた', stream_video: '動画', short_video: '短い動画' });
 
 function styleOf(voice) {
   return STYLES.includes(voice.style) ? voice.style : 'soft';
@@ -48,15 +52,25 @@ function finalOf(name, ending, voice) {
 const who = (voice) => (voice.title ? `${voice.title}の${voice.name}` : String(voice.name));
 const callOf = (voice) => voice.call ?? 'みんな';
 const firstPersonOf = (voice) => voice.firstPerson ?? '私';
-const workOf = (args) => (args.themeLabel ? `${args.themeLabel}の${KIND[args.kind] ?? '作品'}` : (KIND[args.kind] ?? '作品'));
+export function workOf(args) {
+  const kind = KIND[args.kind] ?? '作品';
+  const theme = args.themeLabel;
+  if (!theme) return kind;
+  if (theme.endsWith(kind) || theme.endsWith('動画') || theme.endsWith('歌ってみた')) return theme;
+  return `${theme}の${kind}`;
+}
 
 // textKey ごとの [前の文, 最後の文の名前]。null なら発言はない。
 const LINES = Object.freeze({
   'activity.debut': (a, v, s) => [LEADS.intro[s](who(v)), 'greet'],
   'activity.milestone.subscribers': (a, v, s) => [LEADS.subscribers[s](callOf(v), formatNumber(a.count)), 'thanks'],
   'activity.milestone.views': (a, v, s) => [LEADS.views[s](firstPersonOf(v), workOf(a), formatNumber(a.views)), 'watched'],
-  'activity.stream.trial': (a, v, s) => (a.done ? [LEADS.trial[s](), 'fun'] : null),
-  'activity.stream.special': (a, v, s) => [`${v.greeting && v.greeting.opening ? v.greeting.opening : ''}${LEADS.special[s](v.fanName ?? callOf(v))}`, 'again'],
+  // 名義の最初の試しの配信だけが「はじめて」（後の試しの配信は「また」）。
+  'activity.stream.trial': (a, v, s) => {
+    if (!a.done) return null;
+    return a.first === false ? [LEADS.trialAgain[s](), 'funAgain'] : [LEADS.trial[s](), 'fun'];
+  },
+  'activity.stream.special': (a, v, s) => [`${v.greeting && v.greeting.opening ? v.greeting.opening : ''}${LEADS.special[s](v.fanName ?? callOf(v))}`, 'always'],
   'activity.buzz': (a, v, s) => [LEADS.buzz[s](firstPersonOf(v), workOf(a)), 'surprised'],
 });
 

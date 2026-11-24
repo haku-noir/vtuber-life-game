@@ -104,9 +104,12 @@ function workViews(ctx, a, w, from, to, spillIn, spillFactor) {
   if (bz && bz.start < to) {
     if (bz.eventId === null && bz.start >= from) {
       bz.spillTo = topOther(a, w.id);
+      // 発言は、そのチャンネルで最初に話題になった作品だけに付ける（目立つ節目。CHARACTER D3）。
+      const firstBuzz = !a.works.some((x) => x !== w && x.ch === w.ch && x.buzz && x.buzz.eventId !== null);
       bz.eventId = ctx.events.record({
         category: 'milestone', track: 'v', textKey: 'activity.buzz', visibility: 'public',
-        args: { kind: w.kind, theme: w.theme, themeLabel: themeLabel(P, w.kind, w.theme), no: w.no }, targetIds: [w.id], date: bz.start, line: true,
+        args: { kind: w.kind, theme: w.theme, themeLabel: themeLabel(P, w.kind, w.theme), no: w.no }, targetIds: [w.id], date: bz.start,
+        ...(firstBuzz ? { line: true } : {}),
       });
     }
     const bs = Math.max(s, bz.start);

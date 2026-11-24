@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as api from '../../src/api.js';
-import { ENDINGS, LINE_KEYS, line } from '../../src/activity/lines.js';
+import { ENDINGS, LINE_KEYS, line, workOf } from '../../src/activity/lines.js';
 import { SPECIES_REACTIONS, allTemplates, voiceCandidates } from '../../src/activity/comments.js';
 import { loadParamFiles } from '../helpers/params.js';
 
@@ -130,4 +130,43 @@ test('AT132（一部）: 発言の文とコメントの候補に、実在の企�
   const REAL = ['株式会社', '有限会社', '学園', '大学', '高校', '中学', '小学', '協会', '財団', '事務所'];
   const texts = [...LINE_KEYS.flatMap((key) => ENDINGS.map((ending) => line(key, ARGS[key], { voice: { ...VOICE, title: null, name: 'VT-01' }, ending }))), ...allTemplates()];
   for (const t of texts) for (const w of REAL) assert.ok(!t.includes(w), `${t} has ${w}`);
+});
+
+test('person・activity: 作品の呼び方は種類を2回言わない（題材の名前が種類を表すときは題材の名前だけ）', () => {
+  assert.equal(workOf({ kind: 'music', themeLabel: 'アップテンポの歌ってみた' }), 'アップテンポの歌ってみた');
+  assert.equal(workOf({ kind: 'video', themeLabel: 'ゲーム実況' }), 'ゲーム実況の動画');
+  assert.equal(workOf({ kind: 'stream_video', themeLabel: '企画動画' }), '企画動画');
+  assert.equal(workOf({ kind: 'stream_video', themeLabel: '配信の振り返り' }), '配信の振り返りの動画');
+  assert.equal(workOf({ kind: 'shorts', themeLabel: 'ダンス' }), 'ダンスのショート動画');
+  const themes = Object.entries(PARAMS.activity.entries).filter(([k]) => k.startsWith('themes.'));
+  for (const [name, entry] of themes) {
+    const kind = name.slice('themes.'.length);
+    for (const [, label] of entry.value) {
+      const text = line('activity.milestone.views', { kind, themeLabel: label, views: 10000 }, { voice: VOICE, ending: 'polite' });
+      for (const word of ['歌ってみた', '動画']) assert.ok(text.split(word).length - 1 <= 1, text);
+    }
+  }
+});
+
+test('person・activity: 「はじめて」の試しの配信は名義ごとに最初の1回だけで、後の試しの配信は「また」', () => {
+  assert.ok(line('activity.stream.trial', { done: true, first: true }, { voice: VOICE, ending: 'polite' }).startsWith('はじめて'));
+  assert.ok(line('activity.stream.trial', { done: true, first: false }, { voice: VOICE, ending: 'polite' }).startsWith('また'));
+  const game = runToResult(api.startRun({ params: PARAMS, setup: qs(1) }));
+  const trials = game.view('events').filter((e) => e.line && /生配信/.test(e.line)).reverse();
+  assert.ok(trials.length >= 2, `${trials.length} trial streams`);
+  assert.ok(trials[0].line.startsWith('はじめて'));
+  assert.ok(trials.slice(1).every((e) => !e.line.includes('はじめて')));
+});
+
+test('person・activity: 再生の節目と話題の作品の発言は、チャンネルで最初にその節目に届いた作品と、最初に話題になった作品だけ', () => {
+  const game = runToResult(api.startRun({ params: PARAMS, setup: qs(3) }));
+  const events = game.view('events');
+  const views = events.filter((e) => e.line && /回(も)?再生/.test(e.line));
+  const buzz = events.filter((e) => e.line && /たくさんの人が見て|すごく見られてる/.test(e.line));
+  const thresholds = PARAMS.activity.entries['milestones.releaseViews'].value;
+  const channels = game.view('personas').filter((p) => p.channelId !== null).length;
+  assert.ok(views.length >= 1 && views.length <= thresholds.length * channels, `${views.length} view lines`);
+  assert.ok(buzz.length >= 1 && buzz.length <= channels, `${buzz.length} buzz lines`);
+  // 発言のない節目の記録はそのまま残る（記録の数は変えない）。
+  assert.ok(events.filter((e) => /再生が.*回を超えた/.test(e.text)).length > views.length);
 });
