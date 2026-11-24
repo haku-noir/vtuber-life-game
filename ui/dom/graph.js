@@ -10,8 +10,9 @@ let uid = 0;
 const RANGE_LABEL = (r) => (r === 'all' ? '全期間' : `${r}週`);
 
 // ctrl: 画面の論理。getModel(): 週グラフの形。interactive: 表示の幅・過去への移動・「最新へ」を置くか。
-// markersFor(weekIndex): その週の出来事の印（文つき）。
-export function createGraph({ ctrl, getModel, interactive = true, ui, markersFor = () => [] }) {
+// markersFor(weekIndex): その週の出来事の印（文つき）。weekLabel(週の番号): 週の呼び方（比較の画面は「デビューからn週目」）。
+// 架空の将来（ERA D2）の週は網かけにして「架空の将来」と書く。
+export function createGraph({ ctrl, getModel, interactive = true, ui, markersFor = () => [], weekLabel = (w) => `第${w}週`, label = '週グラフ' }) {
   uid += 1;
   const id = `g${uid}`;
   const visible = { S: true, C: true, G: true };
@@ -83,7 +84,8 @@ export function createGraph({ ctrl, getModel, interactive = true, ui, markersFor
         visible[k] = !visible[k];
         render();
       }, { class: `legend-item${visible[k] ? '' : ' off'}`, 'aria-pressed': visible[k] ? 'true' : 'false', dataset: { focusKey: `${id}-legend-${k}` } })),
-      model && model.noStreams ? h('span', { class: 'note' }, 'この期間は配信なし') : null);
+      model && model.noStreams ? h('span', { class: 'note' }, 'この期間は配信なし') : null,
+      model && model.future ? h('span', { class: 'note' }, `網かけ: 架空の将来（${formatDateJa(model.future.date)}から）`) : null);
   }
 
   function slotAt(clientX) {
@@ -162,6 +164,13 @@ export function createGraph({ ctrl, getModel, interactive = true, ui, markersFor
         const cy = yR(p.v);
         rightLayer.append(s('path', { d: `M${cx} ${cy - 5} L${cx + 5} ${cy} L${cx} ${cy + 5} L${cx - 5} ${cy} Z`, class: 'peak' }));
       }
+    }
+    // 架空の将来（ERA D2）。線と棒の後ろに網かけを置く。
+    if (model.future) {
+      const fx = ml + model.future.i * slotW;
+      const fw = Math.max(0, (model.future.endI - model.future.i) * slotW);
+      g.insertBefore(s('rect', { x: fx, y: mt, width: fw, height: plotH, class: 'future-band' }), layer);
+      layer.append(s('text', { x: Math.min(fx + 4, W - mr - 70), y: mt + 28, class: 'future-text', text: '架空の将来' }));
     }
     // 名義・チャンネルの終了（後ろを0で埋めない）
     if (model.endLine) {
@@ -242,10 +251,10 @@ export function createGraph({ ctrl, getModel, interactive = true, ui, markersFor
 
   function summaryText() {
     const last = lastRow();
-    if (!last) return '週グラフ。まだ記録した週はありません。';
+    if (!last) return `${label}。まだ記録した週はありません。`;
     const r = last.row;
     const c = r.averageConcurrent === null ? '配信なし' : formatPeople(r.averageConcurrent);
-    return `週グラフ（${RANGE_LABEL(model.range)}）。最新の週: 登録者 ${formatPeople(r.subscribers)}、新規登録 ${formatPeople(r.newSubscribers)}、同接 ${c}。`;
+    return `${label}（${RANGE_LABEL(model.range)}）。最新の週: 登録者 ${formatPeople(r.subscribers)}、新規登録 ${formatPeople(r.newSubscribers)}、同接 ${c}。`;
   }
 
   function renderInfo() {
@@ -260,7 +269,7 @@ export function createGraph({ ctrl, getModel, interactive = true, ui, markersFor
     const attribution = showAttribution ? ctrl.tryView('activity.attribution', { weekIndex: r.weekIndex }) : null;
     const pair = (label, value) => [h('dt', null, label), h('dd', null, value)];
     fill(info,
-      h('h3', null, `第${r.weekIndex}週（${period}${r.partial || r.inProgress ? '、途中' : ''}）`),
+      h('h3', null, `${weekLabel(r.weekIndex)}（${period}${r.partial || r.inProgress ? '、途中' : ''}）`),
       h('dl', { class: 'pairs compact' },
         pair('登録者', formatPeople(r.subscribers)),
         pair('新規登録', formatPeople(r.newSubscribers)),
@@ -293,7 +302,7 @@ export function createGraph({ ctrl, getModel, interactive = true, ui, markersFor
       h('caption', null, `週の記録（${RANGE_LABEL(model.range)}）`),
       h('thead', null, h('tr', null, ['週', '期間', '登録者', '新規登録', '解除', '同接', '特別配信の最高同接', '動画の再生'].map((t) => h('th', { scope: 'col' }, t)))),
       h('tbody', null, rows.map((r) => h('tr', null,
-        h('th', { scope: 'row' }, `第${r.weekIndex}週${r.partial || r.inProgress ? '（途中）' : ''}`),
+        h('th', { scope: 'row' }, `${weekLabel(r.weekIndex)}${r.partial || r.inProgress ? '（途中）' : ''}`),
         h('td', null, `${formatDateJa(r.startDate)}〜${formatDateJa(r.endDate)}`),
         h('td', null, formatInt(r.subscribers)),
         h('td', null, formatInt(r.newSubscribers)),

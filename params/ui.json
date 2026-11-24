@@ -103,6 +103,12 @@
       "from": "UI D11、仕様17.4（読み込むファイルの大きさの上限）",
       "class": "ゲーム設定",
       "provisional": false
+    },
+    "compare.topWorks": {
+      "value": 3,
+      "from": "ERA D12（比較の画面の代表作は再生の多い順3件）",
+      "class": "ゲーム設定",
+      "provisional": false
     }
   }
 }

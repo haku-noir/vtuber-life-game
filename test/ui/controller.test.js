@@ -106,8 +106,9 @@ test('AT96: 開始前の画面は人物の文だけを出し、希少度・総�
   await env.ctrl.init();
   await env.ctrl.dispatch('born');
   const card = env.ctrl.screen;
-  assert.deepEqual(Object.keys(card).sort(), ['card', 'elapsed', 'held', 'name', 'seq', 'traits']);
+  assert.deepEqual(Object.keys(card).sort(), ['card', 'elapsed', 'held', 'name', 'seq', 'traits', 'world']);
   assert.deepEqual(card.traits, SAMPLE_DESCRIBE.traits);
+  assert.equal(card.world, null);
   env.step(ui.confirmCard.autoCloseMs);
   const digest = env.ctrl.screen;
   assert.equal(digest.name, 'digest');
@@ -379,7 +380,7 @@ test('画面: 観察を終えると確かめた後に観察の終わりの時点
   await env.ctrl.idle();
   assert.equal(env.backend.slots.current.status, 'RESULT');
   assert.ok(Array.isArray(env.ctrl.screen.summary.sections));
-  assert.deepEqual(env.ctrl.actions(), ['nextLife', 'exportSave', 'toTitle']);
+  assert.deepEqual(env.ctrl.actions(), ['nextLife', 'anotherEra', 'exportSave', 'toTitle']);
 });
 
 test('画面: 生まれるから操作なしで観察の上限まで進み、選択に答えると結果に届く', { timeout: 120000 }, async () => {
@@ -395,7 +396,7 @@ test('画面: 生まれるから操作なしで観察の上限まで進み、選
   assert.equal(env.ctrl.screen.name, 'result');
   await env.ctrl.idle();
   assert.equal(env.backend.slots.current.status, 'RESULT');
-  const weeks = env.ctrl.screen.weeks;
+  const weeks = env.ctrl.screen.channel.weeks;
   assert.ok(weeks.length > 700);
   assert.equal(weeks[weeks.length - 1].partial, true);
 });

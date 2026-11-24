@@ -1,4 +1,5 @@
-// 確認カードと人物ダイジェスト（UI D2）。人物の領域が作った文だけを出す（AT96）。
+// 確認カードと人物ダイジェスト（UI D2）。人物と年代の領域が作った文だけを出す（AT96）。
+// 別年代の人生では、年代の欄に「同じ人を○年に置きます」と置換の行を出す（ERA D10、AT13（一部））。
 // 人物の引き直し・ランダム変更・ロック・編集の操作は置かない（AT92、AT127）。
 
 import { h, button, fill, textBlock } from './h.js';
@@ -22,6 +23,19 @@ function cardBody(card) {
   return textBlock({ ...card, title: undefined });
 }
 
+// 年代の欄（describeSetup の world）。時代・所属・モデルの行と、別年代なら置換の行。
+function worldBlock(world) {
+  if (!world || !Array.isArray(world.rows)) return null;
+  const replacements = Array.isArray(world.replacements) ? world.replacements : [];
+  return h('section', { class: 'card-world', 'aria-label': '年代' },
+    h('h2', { class: 'card-sub' }, '年代'),
+    world.alternate && typeof world.alternate.title === 'string' ? h('p', { class: 'alt-title' }, world.alternate.title) : null,
+    pairList(world.rows),
+    world.alternate ? h('div', { class: 'replacements' },
+      h('h3', { class: 'card-sub' }, '元の人生から変わったこと'),
+      replacements.length ? h('ul', null, replacements.map((t) => h('li', null, String(t)))) : h('p', { class: 'note' }, '開始年のほかに変わった項目はありません。')) : null);
+}
+
 export function createCard(ctrl) {
   const el = h('main', { class: 'screen card-screen' });
   function render() {
@@ -39,6 +53,7 @@ export function createCard(ctrl) {
       },
       h('h1', { id: 'card-title' }, title),
       body,
+      worldBlock(s.world),
       s.traits && s.traits.length ? h('ul', { class: 'traits' }, s.traits.map((t) => h('li', null, String(t)))) : null,
       s.held
         ? h('div', { class: 'card-actions' }, button('このまま始める', () => ctrl.dispatch('startAsIs'), { class: 'primary', dataset: { focusKey: 'startAsIs' } }))

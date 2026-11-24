@@ -6,6 +6,7 @@ import { createTitle } from './title.js';
 import { createCard, createDigest } from './start.js';
 import { createObserve } from './observe.js';
 import { createEpilogue, createResult, createError } from './ending.js';
+import { createCompare } from './compare.js';
 import { formatYmJa } from '../app/format.js';
 import { STORAGE_NOTE } from '../app/labels.js';
 
@@ -16,6 +17,7 @@ const SCREENS = {
   observe: createObserve,
   epilogue: createEpilogue,
   result: createResult,
+  compare: createCompare,
   error: createError,
 };
 
@@ -23,6 +25,7 @@ export function mountApp({ root, overlay, announcer, controller: ctrl, ui }) {
   let instance = null;
   let instanceKey = '';
   let overlayKey = '';
+  let overlayKindKey = '';
 
   const env = {
     ui,
@@ -86,10 +89,12 @@ export function mountApp({ root, overlay, announcer, controller: ctrl, ui }) {
   function renderOverlay(focused) {
     const d = ctrl.dialog;
     const n = ctrl.notice;
-    const key = `${d ? d.kind : ''}|${ctrl.settingsOpen}|${n ? n.text : ''}|${ctrl.settingsOpen ? JSON.stringify(ctrl.settings) : ''}`;
+    const kindKey = `${d ? d.kind : ''}|${ctrl.settingsOpen}`;
+    const key = `${kindKey}|${d && d.kind === 'anotherEra' ? d.selected : ''}|${n ? n.text : ''}|${ctrl.settingsOpen ? JSON.stringify(ctrl.settings) : ''}`;
     if (key === overlayKey) return;
-    const opening = !overlayKey.startsWith(`${d ? d.kind : ''}|${ctrl.settingsOpen}`) && (d || ctrl.settingsOpen);
+    const opening = kindKey !== overlayKindKey && (d || ctrl.settingsOpen);
     overlayKey = key;
+    overlayKindKey = kindKey;
     const parts = [];
     if (n) {
       parts.push(h('div', { class: 'notice', role: 'status' }, h('span', null, n.text), button('閉じる', () => ctrl.dispatch('dismissNotice'), { class: 'quiet', dataset: { focusKey: 'notice-close' } })));
@@ -103,7 +108,26 @@ export function mountApp({ root, overlay, announcer, controller: ctrl, ui }) {
     } else restoreFocus(focused, overlay);
   }
 
+  // 「同じ人を別の年で」（ERA D10）。開始年だけを選ぶ。元の年は候補にない。
+  function anotherEraView(d) {
+    return h('div', { class: 'backdrop' },
+      h('section', { class: 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'dlg-title', 'aria-describedby': 'dlg-text' },
+        h('h2', { id: 'dlg-title' }, '同じ人を別の年で'),
+        h('p', { id: 'dlg-text' }, `${d.fromYear}年に始めたこの人を、別の年に置いて始め直します。年齢・経歴・能力・暮らし・世帯・Vの設定は同じで、変わるのは開始の年とその時代（事務所の募集、モデルの方式、使える公開先）です。`),
+        h('p', { class: 'note' }, d.replacesBase
+          ? 'この人生の結果は「比べる元」として残り、新しい人生の結果の画面から比べられます。前に残した「比べる元」は置き換わります。'
+          : 'この人生の結果は「比べる元」として残り、新しい人生の結果の画面から比べられます。'),
+        h('fieldset', { class: 'setting years' }, h('legend', null, '開始の年'),
+          d.years.map((y) => h('label', null,
+            h('input', { type: 'radio', name: 'alt-year', checked: d.selected === y, onchange: () => ctrl.dispatch('selectYear', y), dataset: { focusKey: `year-${y}` } }),
+            `${y}年`))),
+        h('div', { class: 'card-actions' },
+          button('やめる', () => ctrl.dispatch('cancelDialog'), { dataset: { focusKey: 'dlg-cancel' } }),
+          button('この年で始める', () => ctrl.dispatch('confirmDialog'), { class: 'primary', disabled: d.selected === null, dataset: { focusKey: 'dlg-ok' } }))));
+  }
+
   function dialogView(d) {
+    if (d.kind === 'anotherEra') return anotherEraView(d);
     let title;
     let text;
     let ok;

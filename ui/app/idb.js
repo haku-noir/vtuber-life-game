@@ -1,4 +1,4 @@
-// ブラウザの IndexedDB の保存の置き場（UI D11）。saves.js の置き場の形を満たす薄い層。
+// ブラウザの IndexedDB の保存の置き場（UI D11）と比較の元（ERA D13）。saves.js の置き場の形を満たす薄い層。
 // IndexedDB の入口（window.indexedDB）は引数で受け取る。
 
 const DB_NAME = 'vtuber-life';
@@ -74,6 +74,19 @@ function backendFor(db) {
         get.onsuccess = () => {
           if (get.result) store.put(get.result, 'current');
         };
+        return null;
+      });
+    },
+    // 比較の元（ERA D13）。同じ置き場の別の鍵に1件だけ置く。
+    readCompare() {
+      return transaction(db, 'readonly', (store) => {
+        const a = store.get('compareBase');
+        return () => a.result ?? null;
+      });
+    },
+    writeCompare(record) {
+      return transaction(db, 'readwrite', (store) => {
+        store.put(record, 'compareBase');
         return null;
       });
     },
