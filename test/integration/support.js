@@ -5,7 +5,7 @@
 import { AREAS } from '../../src/areas.js';
 import { startRun } from '../../src/core/engine.js';
 import { seedsFromMaster } from '../../src/core/rng.js';
-import { quickStartWith } from '../../src/core/setup.js';
+import { pickSetupItemWith, quickStartWith } from '../../src/core/setup.js';
 import { answerKeyed } from '../helpers/game.js';
 import { loadParamFiles } from '../helpers/params.js';
 
@@ -30,6 +30,18 @@ export const POLICIES = Object.freeze({
   },
   // 活動の区切りでは別の名義で始め直す（転生。ERA D9）。
   reborn: { 'life.end.consider': 'reborn', 'life.rest.return': 'back', 'life.family.return': 'back' },
+  // 形式の見直しで録音の音声作品（audio）が出たら移り、配信を始めず、名義を替えない（DREAM D13、受入条件3行目）。
+  toAudio: {
+    'activity.format_review': ['to_audio', 'keep'], 'activity.video_to_live': 'keep',
+    'era.agency.offer': 'keep', 'era.audition': 'keep', 'era.independence': 'stay',
+    'life.end.consider': 'continue', 'life.rest.return': 'back', 'life.family.return': 'back',
+  },
+  // 企画の話をいつも引き受ける（費用を確保できないときは小さい案）。活動を終えない（DREAM D8）。
+  dreamer: {
+    'dream.live.offer': ['accept', 'smaller'], 'dream.song.offer': ['accept', 'cheaper'], 'dream.anime.offer': 'accept',
+    'dream.voice.offer': 'accept', 'dream.game.offer': 'accept',
+    'life.end.consider': 'continue', 'life.rest.return': 'back', 'life.family.return': 'back',
+  },
 });
 
 export function answerFor(policyName, seed) {
@@ -125,4 +137,48 @@ export function statusPeriods(state) {
 
 export function majorChoices(state) {
   return state.decisions.filter((d) => d.status === 'answered').length;
+}
+
+// 開始前の設定で夢を選んだ開始設定（DREAM D4、PERSON D13）。dream は夢の項目の候補の id（例: 'D06'、'D01.appear'）。
+export function setupWithDream(seed, dream, params = loadParamFiles()) {
+  const setup = setupFor(seed, params);
+  return dream ? pickSetupItemWith({ params, setup, key: 'v.dream', id: dream, areas: AREAS }) : setup;
+}
+
+// 夢を選んで始めた人生を結果まで動かす（runLife と同じ形を返す。同じ seed・方針・夢は使い回す）。
+export function runDreamLife(seed, policyName = 'keyed', dream = null) {
+  if (!dream) return runLife(seed, policyName);
+  const key = `${seed}/${policyName}/${dream}`;
+  if (cache.has(key)) return cache.get(key);
+  const params = loadParamFiles();
+  const t0 = performance.now();
+  const setup = setupWithDream(seed, dream, params);
+  const game = runSetup(setup, answerFor(policyName, seed), params);
+  const runMs = performance.now() - t0;
+  const t1 = performance.now();
+  const text = game.save();
+  const life = { seed, policyName, dream, setup, game, runMs, saveMs: performance.now() - t1, saveBytes: Buffer.byteLength(text, 'utf8'), text };
+  cache.set(key, life);
+  return life;
+}
+
+// 方針で動かしたときに、years 年以内に選択 choiceId で optionId を選ぶ最初の seed（そこで止めるので速い）。
+export function findChoiceSeed(policyName, choiceId, optionId, { from = 1, to = 80, years = 5 } = {}) {
+  const params = loadParamFiles();
+  for (let seed = from; seed <= to; seed += 1) {
+    const answer = answerFor(policyName, seed);
+    const game = startRun({ params, setup: setupFor(seed, params), areas: AREAS, options: { strict: false } });
+    const limit = game.state.run.startDate + Math.round(365.25 * years);
+    for (let i = 0; i < 20000 && (game.status === 'RUNNING' || game.status === 'CHOICE') && game.state.run.date < limit; i += 1) {
+      if (game.status !== 'CHOICE') {
+        game.advance();
+        continue;
+      }
+      const p = game.state.pending;
+      const pick = answer(p);
+      if (p.choiceId === choiceId && pick === optionId) return seed;
+      game.choose(p.decisionId, pick);
+    }
+  }
+  throw new Error(`no seed chose ${choiceId} ${optionId}`);
 }

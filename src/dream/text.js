@@ -139,7 +139,10 @@ export function achievementText(a) {
   switch (a.conditionId) {
     case 'subscribers': return `チャンネルの登録者が${formatCount(a.threshold)}人に届いた`;
     case 'original_views': return `オリジナル曲の再生が${formatCount(a.threshold)}回に届いた`;
-    case 'performance': return `${VENUE_LABELS[a.venueClass] ?? a.venueClass}で、${ROLE_LABELS[a.role] ?? a.role}として公演を開いた`;
+    // ゲスト出演は主催者の公演に出たので「開いた」と書かない。
+    case 'performance': return a.role === 'guest'
+      ? `${VENUE_LABELS[a.venueClass] ?? a.venueClass}の公演に、ゲストとして出演した`
+      : `${VENUE_LABELS[a.venueClass] ?? a.venueClass}で、${ROLE_LABELS[a.role] ?? a.role}として公演を開いた`;
     case 'anime_op': return 'アニメのOPを歌い、放送された';
     case 'official_game': return '自分を中心にした正式なゲームが完成して公開された';
     default: return '';

@@ -8,6 +8,7 @@ import dream from '../../src/dream/index.js';
 import { startRun } from '../../src/core/engine.js';
 import { validateSlice } from '../../src/dream/state.js';
 import { VENUE_LADDER, pickVenue, smallerVenue } from '../../src/dream/live.js';
+import { achievementText } from '../../src/dream/text.js';
 import { loadParamFiles, loadParams } from '../helpers/params.js';
 import { runToEnd } from '../helpers/game.js';
 import { stubPerson, stubSetup } from '../helpers/stubAreas.js';
@@ -165,6 +166,11 @@ test('AT45: ゲスト出演はソロ公演の夢に届かせず、「出演す�
   const appear = gameOf('guest', { initial: { definitionId: 'D01', role: 'appear', target: { performance: true } }, months: 18 });
   runToEnd(appear, answerOffers());
   assert.equal(dOf(appear).dreams[0].status, 'ACHIEVED');
+  // 到達の文は、ゲスト出演を「出演した」と書き、「公演を開いた」と書かない。
+  const guestText = achievementText(dOf(appear).achievements.find((a) => a.conditionId === 'performance' && a.role === 'guest'));
+  assert.ok(guestText.endsWith('の公演に、ゲストとして出演した'), guestText);
+  assert.ok(!guestText.includes('開いた'));
+  assert.ok(achievementText({ conditionId: 'performance', venueClass: 'hall', role: 'solo_headliner' }).endsWith('として公演を開いた'));
   // ゲスト出演は重大選択にならない（自動で引き受ける）。
   assert.ok(!appear.state.decisions.some((x) => /^dream\./.test(x.choiceId ?? '')));
 });

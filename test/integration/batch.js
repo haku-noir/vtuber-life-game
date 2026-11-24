@@ -83,3 +83,92 @@ if (process.env.VTL_BATCH === '1') {
     }
   });
 }
+
+// 夢と関連企画・録音の音声作品の測定（DREAM D17、D18、AT70）。夢のない人生（QS1）と、同じ seed で夢を選んで始めた人生を
+// 同じ回答の決まり（answerKeyed）で動かし、夢の有無・配信の有無・主な形式ごとの重大選択の数と一周の時間、選択ごとの数
+// （企画の提案と重い出来事は分けて）、企画と記録、音声作品の人生を出す。
+import { runDreamLife } from './support.js';
+
+const DREAM_IDS = ['D01.solo', 'D02.appear', 'D03.unit', 'D04.solo', 'D05', 'D06', 'D07', 'D08', 'D09', 'D10', 'D11', 'D13'];
+
+if (process.env.VTL_BATCH === '1') {
+  test('夢: 夢の有無・配信の有無・主な形式ごとの重大選択の数と一周の時間、選択ごとの数、企画と音声作品（answerKeyed）', (t) => {
+    const n = Number(process.env.VTL_BATCH_N ?? 100);
+    const lives = [];
+    for (let seed = 1; seed <= n; seed += 1) {
+      for (const dream of [null, DREAM_IDS[(seed - 1) % DREAM_IDS.length]]) {
+        const life = runDreamLife(seed, 'keyed', dream);
+        const s = life.game.state;
+        const persona = s.personas[s.personas.length - 1];
+        lives.push({
+          seed, dream, ms: life.runMs, s,
+          choices: s.decisions.filter((d) => d.status === 'answered'),
+          streamed: s.areas.activity.streams.count > 0,
+          format: s.setup.runSetup.persona.format,
+          audio: s.personas.some((p) => p.format === 'audio' || p.history.some((h) => h.field === 'format' && h.to === 'audio')),
+          finalFormat: persona.format,
+        });
+      }
+    }
+    const mean = (list, f) => (list.length ? list.reduce((x, l) => x + f(l), 0) / list.length : 0);
+    const line = (label, list) => `${label}: ${list.length} lives, major choices ${mean(list, (l) => l.choices.length).toFixed(2)}, run ms ${mean(list, (l) => l.ms).toFixed(0)}`;
+    const plain = lives.filter((l) => !l.dream);
+    const dreamy = lives.filter((l) => l.dream);
+    t.diagnostic(`lives ${n} without a dream and ${n} with a dream (same seeds)`);
+    t.diagnostic(line('no dream', plain));
+    t.diagnostic(line('with dream', dreamy));
+    for (const [label, f] of [['streamed', (l) => l.streamed], ['never streamed', (l) => !l.streamed]]) {
+      t.diagnostic(line(`  ${label} / no dream`, plain.filter(f)));
+      t.diagnostic(line(`  ${label} / with dream`, dreamy.filter(f)));
+    }
+    for (const format of [...new Set(lives.map((l) => l.format))].sort()) {
+      t.diagnostic(line(`  start ${format} / no dream`, plain.filter((l) => l.format === format)));
+      t.diagnostic(line(`  start ${format} / with dream`, dreamy.filter((l) => l.format === format)));
+    }
+    t.diagnostic(line('  moved to audio (both)', lives.filter((l) => l.audio)));
+    // 選択ごとの数（1人生あたり）。企画の提案（dream.*）と重い出来事（life.heavy.*）は分けて出す。
+    const byId = (list) => {
+      const out = {};
+      for (const l of list) for (const d of l.choices) out[d.choiceId] = (out[d.choiceId] ?? 0) + 1;
+      return out;
+    };
+    const a = byId(plain);
+    const b = byId(dreamy);
+    const ids = [...new Set([...Object.keys(a), ...Object.keys(b)])].sort();
+    const per = (m, id, list) => ((m[id] ?? 0) / list.length).toFixed(2);
+    const group = (title, test) => {
+      const list = ids.filter(test);
+      t.diagnostic(`${title} (per life: no dream / with dream):`);
+      for (const id of list) t.diagnostic(`  ${id}: ${per(a, id, plain)} / ${per(b, id, dreamy)}`);
+      const sum = (m, L) => (list.reduce((x, id) => x + (m[id] ?? 0), 0) / L.length).toFixed(2);
+      t.diagnostic(`  total: ${sum(a, plain)} / ${sum(b, dreamy)}`);
+    };
+    group('project offers', (id) => id.startsWith('dream.'));
+    group('heavy events', (id) => id.startsWith('life.heavy.'));
+    group('other major choices', (id) => !id.startsWith('dream.') && !id.startsWith('life.heavy.'));
+    // 企画の結末と記録（1人生あたり）、音声作品の人生。
+    const projects = {};
+    let perf = 0;
+    let credits = 0;
+    let games = 0;
+    let reached = 0;
+    for (const l of lives) {
+      const d = l.s.areas.dream;
+      for (const p of d.projects) {
+        const key = `${p.kind}${p.guest ? '(guest)' : ''}:${p.status}`;
+        projects[key] = (projects[key] ?? 0) + 1;
+      }
+      perf += d.performances.length;
+      credits += d.credits.length;
+      games += d.games.length;
+      if (l.dream && d.dreams.some((m) => m.status === 'ACHIEVED')) reached += 1;
+    }
+    const L = lives.length;
+    t.diagnostic(`projects per life: ${Object.entries(projects).sort().map(([k, v]) => `${k} ${(v / L).toFixed(3)}`).join(', ')}`);
+    t.diagnostic(`records per life: performances ${(perf / L).toFixed(3)}, credits ${(credits / L).toFixed(3)}, games ${(games / L).toFixed(3)}`);
+    t.diagnostic(`lives with a dream that reached it: ${reached} of ${dreamy.length}`);
+    const audio = lives.filter((l) => l.audio);
+    const sold = audio.map((l) => l.s.areas.activity.works.filter((w) => w.sale).reduce((x, w) => x + w.sale.sold, 0));
+    t.diagnostic(`audio lives: ${audio.length} of ${L}; paid audio sold per audio life ${audio.length ? (sold.reduce((x, y) => x + y, 0) / audio.length).toFixed(0) : '—'}`);
+  });
+}
