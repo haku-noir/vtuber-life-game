@@ -9,6 +9,7 @@
   - 同じ出来事でもRPと素の出方で表現が変わり、素がにじむ日常や節目は止まらずに記録され、RPの大きな見直しだけが重大な選択になる
   - コメントの量や表示の仕方で先の数値・性格・印象の計算が変わらず、別年代の比較では基本気質と初期のRPが保たれる
   - 性格とRPを足した後も、週の複合グラフ・レーダー・夢の未設定・後日談・ログイン不要が成り立ち、一周の重大な選択の回数を測って報告している
+- 3行目は、利用者が話題化の重い局面も止まる形を選んだ（D11）ので、採用のときに統括が「RPの大きな見直しと、話題化で誤解が広がる重い局面だけが重大な選択になる」の趣旨に直す。
 
 ## 背景と問題
 
@@ -226,7 +227,7 @@ v0.3.0 では、利用者が開いた範囲A（30〜31章、21.7）として、�
 
 おまかせとの関係（OMAKASE.md と統括の照合に合わせる）:
 
-- おまかせが対象の選択を決めたとき（選択の記録と `state.decisions` の回答の `by` が `omakase`）は、見直しの欄は対話に出ないので、公開表現が次の月初（段階1、番号60〜69）に、その回答を読んで見直しを決める。勧めていなければ「このまま続ける」（引きなし、記録なし）。勧めているときは、keep・blend・natural の重みを OMAKASE D3 と同じ式（`base × Π(1 + s×(2d − 1))`、d は気質の軸）で `omakase.styleReview`（D14。OMAKASE D4 と同じ形）から作り、鍵 `expression|omakaseReview|<decisionId>` の一様乱数で選ぶ。restyle はおまかせでは選ばない（新しい見せ方を選ぶのはプレイヤー）。記録 `expression.style.changed` に「おまかせで決めた」と理由の軸（寄与の大きい2つまで）を入れる。プレイヤーが同じ見直しを選んだときと、反映の日（次の月初）と効果は同じで、有利・不利を足さない（33.7）。
+- おまかせが対象の選択を決めたとき（選択の記録と `state.decisions` の回答の `by` が `omakase`）は、見直しの欄は対話に出ないので、公開表現が次の月初（段階1、番号60〜69）に、その回答を読んで見直しを決める。勧めていなければ「このまま続ける」（引きなし、記録なし。プレイヤーが勧めていない欄を既定のまま決めたときと同じ）。勧めているときは、keep・blend・natural の重みを、範囲Bの核の作業が `src/core/omakase.js` から出す純粋な関数 `score(rule, { disposition, distance, params })`（OMAKASE D3 の式。写しを作らない）に、`omakase.styleReview`（D14。OMAKASE D4 と同じ形）の規則を渡して作り、鍵 `expression|omakaseReview|<decisionId>` の一様乱数で選ぶ。restyle はおまかせでは選ばない（新しい見せ方を選ぶのはプレイヤー）。選んだ結果の状態と記録は、プレイヤーが同じ見直しを操作で選んだときと同じにする（keep なら勧めを消して同じ非公開の記録、blend・natural なら同じ履歴の行と記録 `expression.style.changed`）。違うのは記録の「決めた人」（`decidedBy: 'omakase'`）と理由の行（`score` が返す理由。寄与の大きい2つまで）だけ（AT104）。反映の日（次の月初）と効果も同じで、有利・不利を足さない（33.7）。
 - おまかせでも止まる対象の選択（`life.job.fulltime`、`life.home.move`、`life.end.consider`、`era.audition`・`era.independence`・`era.agency.dissolve` の後の選択など。OMAKASE D1）では、プレイヤーが選択と見直しの両方を決める。
 - 見直しはおまかせの対象の選択の一部として数え、止まる回数を足さない。
 
@@ -239,7 +240,7 @@ v0.3.0 では、利用者が開いた範囲A（30〜31章、21.7）として、�
 | 検討した他の案 | 止まらず気質から対処を自動で決める案: 利用者が採らなかった。重い局面の対処に「しばらく休む」を入れる案: 休みのペースは生活の持ち物で、生活のファイルを変える。重い出来事の休む対処は EV86〜EV88 がすでに持つ。注目で再生を増やす案: 12.5 に反し、数を変えない決定（D9）にも反する。 |
 | 決めた人・日付 | 止まる形は利用者、2026-11-25。ほかは Claude（vtl3-expr）、2026-11-25。仕様12.5、12.6、12.9、35.5、CH42、CH44、P-07、P-18、LIFE D15 に基づく。 |
 
-- おまかせ: 重い局面の選択 `expression.topic.heavy` は、生活の重い出来事（`life.heavy.*`）と同じ扱いにする。OMAKASE の決定で重い出来事が「いつも止まる」なら、この選択も `omakase` を持たない（止まる）。利用者が重い出来事もおまかせで決めると決めたら、同じ形の規則を `params/expression.json` の `omakase.topicHeavy` に置く。
+- おまかせ: 重い局面の選択 `expression.topic.heavy` は、生活の重い出来事（`life.heavy.*`）と同じ扱いにし、`omakase` を持たない（おまかせでも止まる。おまかせの設計で利用者が「重い出来事はいつも止まる」を選んだ）。
 
 ### D12: 初期の姿の振り返り（EV67）は活動の周年と結果の節で行い、別年代の人生は最初の見せ方を写し、転生は気質と経験を続ける
 
@@ -295,7 +296,7 @@ v0.3.0 では、利用者が開いた範囲A（30〜31章、21.7）として、�
 | `topic.monthly`、`topic.cooldownMonths` | 0.01、12 | P-18 EV14 |
 | `topic.minSubscribers`、`topic.contextMonths`、`topic.heavyShare`、`topic.delayDays`、`topic.repairDays` | 300、3、0.4、`{ heavy: [7, 14], settle: [14, 42] }`、`{ explain: [14, 28], quiet: [42, 70], consult: [21, 42] }` | 12.5、12.9、EXPRESSION D11 |
 | `review.choiceIds` | D10 の10の id | 30.7、31.2、EXPRESSION D10 |
-| `omakase.styleReview` | `{ keep: { base: 1, lean: { feedbackSensitivity: -0.4, caution: 0.3 } }, blend: { base: 1, lean: { expressiveness: 0.3, sociability: 0.2 } }, natural: { base: 0.8, lean: { feedbackSensitivity: 0.4 } } }` | 33.7、OMAKASE D3・D4、EXPRESSION D10 |
+| `omakase.styleReview` | `{ keep: { base: 1, lean: { feedbackSensitivity: -0.4, caution: 0.3 } }, blend: { base: 1, lean: { expressiveness: 0.3, sociability: 0.2 } }, natural: { base: 0.8, lean: { feedbackSensitivity: 0.4 } } }`（核の `score` に渡す規則） | 33.7、OMAKASE D3・D4、EXPRESSION D10 |
 
 人物の `params/person.json` に足す値: `v.personaStyles`（候補表の id・名前・意味・言い換えの写し）、`v.personaStyleDraw`（`{ naturalShare: 0.5, secondaryShare: 0.5 }`）、`v.groups` の「Vの設定」の組に見せたいキャラの2項目。活動の `params/activity.json` に足す値: `comments.impressionMax`（1）、`comments.impressionShare`（0.3）。
 
@@ -310,17 +311,17 @@ v0.3.0 では、利用者が開いた範囲A（30〜31章、21.7）として、�
 
 | 持ち主 | AT |
 |---|---|
-| 公開表現 | AT74（一部: 見直しの操作と反映で能力・資格・職業・資金が変わらない）、AT76、AT77（固定の例: 練習で安定する人生と、見直しで自然な見せ方へ変える人生）、AT78（一部: 表現の出来事は重大な選択でなく止まらない、公開表現が登録する重大な選択は話題化の重い局面だけ）、AT79（一部: 撮り直しと非公開の記録から印象・反応を作らない）、AT80（一部: 作品の公開だけの場面で印象が変わる）、AT82（一部: 表現の反応は初見がその場面だけ、常連がその日までの公開の札と呼び名だけに触れる）、AT83、AT84（一部: 文面の禁止語の照合）、AT85（一部: 読取りを何度呼んでも、呼ばなくても状態が同じ）、AT109（一部: 呼び名を口癖と別に記録する）、AT110（一部: EV69 は公開の場面だけで、普段の言い回しが変わらない） |
+| 公開表現 | AT74（一部: 見直しの操作と反映で能力・資格・職業・資金が変わらない）、AT76、AT77（固定の例: 練習で安定する人生と、見直しで自然な見せ方へ変える人生）、AT78（一部: 表現の出来事は重大な選択でなく止まらない、公開表現が登録する重大な選択は話題化の重い局面だけ）、AT79（一部: 撮り直しと非公開の記録から印象・反応を作らない）、AT80（一部: 作品の公開だけの場面で印象が変わる）、AT82（一部: 表現の反応は初見がその場面だけ、常連がその日までの公開の札と呼び名だけに触れる）、AT83、AT84（一部: 文面の禁止語の照合）、AT85（一部: 読取りを何度呼んでも、呼ばなくても状態が同じ）、AT104（一部: 勧めている見直しをおまかせが keep・blend・natural に決めた状態と記録が、プレイヤーが同じ操作をしたときと「決めた人」と理由を除いて同じ。仮の回答の記録で確かめる）、AT109（一部: 呼び名を口癖と別に記録する）、AT110（一部: EV69 は公開の場面だけで、普段の言い回しが変わらない） |
 | 人物 | AT73（一部: 別年代の開始設定が初期の見せ方を写す）、AT75（一部: QS1 は自然体）、見せたいキャラの選択・ランダム変更・ロック・たねコード・検査 |
 | 活動 | AT81（同接0・配信なしならライブチャットがなく、同条件の同接増で期待量が増える）、AT82（一部: 作品・配信コメントの呼び名は、その名義でその日より前に定着した呼び名だけ）、AT85（一部: コメントの読取り） |
 | 画面 | AT73（一部: 比較の画面の条件の差）、AT85（一部: 反応の表示「なし」・少なめで人生が同じ）、AT90（一部: カードを足してもレーダーが8軸のまま）、語の言い換え |
-| 核（統合） | AT72（一部: 見直しと転生の前後で気質の値とハッシュが同じ）、AT73、AT74（見せ方だけを変えた人生で、週の記録・台帳・能力・資格・仕事・気質・夢の到達の日が一致）、AT75、AT78（一周の重大な選択の数と選択ごとの数）、AT79、AT80（動画だけの人生で印象が変わり liveMode が off のまま）、AT90（週グラフ・レーダー・夢の未設定・後日談・ソースの検査）、AT14（一部: 見直しの操作を含む操作の列からのやり直しと、保留中の見直しのある保存と読込み） |
+| 核（統合） | AT72（一部: 見直しと転生の前後で気質の値とハッシュが同じ）、AT73、AT74（見せ方だけを変えた人生で、週の記録・台帳・能力・資格・仕事・気質・夢の到達の日が一致）、AT75、AT78（一周の重大な選択の数と選択ごとの数）、AT79、AT80（動画だけの人生で印象が変わり liveMode が off のまま）、AT90（週グラフ・レーダー・夢の未設定・後日談・ソースの検査）、AT14（一部: 見直しの操作を含む操作の列からのやり直しと、保留中の見直しのある保存と読込み）、AT104（一部: 実際の人生で、おまかせが決めた見直しをプレイヤーの操作でなぞった人生と一致する。範囲Bの補助 `answerLike` が見直しの操作も送る） |
 
 - 範囲外: AT86（古い版の保存は読まない。ARCHITECTURE D10）。
 
 ## 全体構成（ARCHITECTURE.md）の変更
 
-核の作業（下の「実装と確認」の work 1）で、ARCHITECTURE.md と核のファイルを次のように変える。範囲Bの核の変更（おまかせ）と同じファイルがあるので、順は統括が決める。
+核の作業（下の「実装と確認」の work 1）で、ARCHITECTURE.md と核のファイルを次のように変える。範囲Bの核の変更（おまかせ）と同じファイルがあるので、範囲Bの核の作業の採用の後に行う（統括の決定）。
 
 1. D1 の表: `src/expression/` を持ち主「公開表現」で足す（中身: 見せたいキャラの履歴、演じることの安定と負担、公開された表現の出来事、視聴者の印象と呼び名、話題化・誤解・修復、見直しの操作。EXPRESSION.md）。`src/areas.js` の行の順に expression を足す（person、era、activity、life、dream、expression）。設計の文書の行に EXPRESSION.md を足す。
 2. D2: 番号の帯に、月初の計画 60〜69 公開表現、月末 40〜49 公開表現、境界の出来事 50〜59 公開表現、結果の振り返りの節 80〜89 公開表現を足す。開始の `slice.init` の順に expression を足す。
@@ -336,7 +337,7 @@ v0.3.0 では、利用者が開いた範囲A（30〜31章、21.7）として、�
 | 核 | `src/core/registry.js`、`src/areas.js`、`src/core/params.js`、`test/core/registry.test.js`、`docs/design/ARCHITECTURE.md`（D1、D2、D9、D12）、`README.md`（構成と試験、文書） | `src/expression/index.js`（空の入口）、`params/expression.json`（空の値） | 1 |
 | 人物 | `src/person/items.js`、`choices.js`、`vsetup.js`、`seedcode.js`、`describe.js`、`text.js`、`validate.js`、`successor.js`（後継の名義の `personaStyle` を持たない。見せ方は公開表現の履歴）、`index.js`（版）、`params/person.json`、`test/person/choices.test.js`、`seedcode.test.js`、`vsetup.test.js`、`describe.test.js`、`docs/design/PERSON.md`（D7 の表、「他の領域に渡すもの」に公開表現が読む欄） | `test/person/style.test.js` | 2 |
 | 公開表現 | なし（work 1 の空の入口と値を埋める）。`docs/design/EXPRESSION.md`（実装で分かったことの直し） | `src/expression/` の `state.js`、`styles.js`、`acting.js`、`scenes.js`、`kinds.js`、`impression.js`、`review.js`、`topic.js`、`lines.js`、`reactions.js`、`text.js`、`views.js`、`summary.js`、`test/expression/*.test.js` | 3 |
-| 名前の台帳（年代） | `names/ledger.json`（呼び名の候補を提供名の下書きとして足す。work 3 で年代の持ち主の小さな変更として統括に承認を求める） | — | 3 |
+| 名前の台帳（年代） | `names/ledger.json`（呼び名の候補を提供名の下書きとして足す。年代の持ち主の小さな変更として統括が承認済み） | — | 3 |
 | 活動 | `src/activity/comments.js`（呼び名の候補、禁止語の一覧）、`views.js`（その日より前の呼び名の記録を読む）、`index.js`（版）、`params/activity.json`、`test/activity/comments.test.js`、`docs/design/ACTIVITY.md`（D7: 公開表現の呼び名の記録の引数を読む） | `test/activity/impression.test.js` | 4 |
 | 画面 | `ui/app/controller.js`、`ui/app/settings.js`、`ui/app/setup-model.js`、`ui/app/compare-model.js`、`ui/app/labels.js`、`ui/dom/setup.js`、`ui/dom/observe.js`、`ui/dom/works.js`、`ui/dom/app.js`、`ui/dom/ending.js`、`ui/dom/compare.js`、`ui/style.css`、`params/ui.json`、`test/ui/controller.test.js`、`flow.test.js`、`setup.test.js`、`compare.test.js`、`docs/design/UI.md`（D6、D7、D8、D9、D13、D16）、`README.md`（遊び方、まだ無いもの） | `ui/app/expression-model.js`、`ui/dom/expression.js`、`test/ui/expression.test.js` | 5 |
 | 核（統合） | `test/integration/support.js`（見直しにも答える補助）、`test/integration/batch.js`（測定）、`docs/design/ARCHITECTURE.md`（D12 の測定）、`README.md`（今の状態） | `test/integration/expression.test.js` | 6 |
@@ -347,7 +348,7 @@ v0.3.0 では、利用者が開いた範囲A（30〜31章、21.7）として、�
 
 ## 他の設計（おまかせ、夢、キャラ設定）との関係
 
-- おまかせ（範囲B、OMAKASE.md）: 見直しは独立の選択でなく、転換期の選択に畳んだ欄（D10。利用者の決定）。おまかせが対象の選択を決めたときは、公開表現が回答の `by: 'omakase'` を読んで D10 の規則で決める。おまかせで止まる選択ではプレイヤーが両方を決める。OMAKASE D1 の表の「A のキャラの続け方を見直す（EV65）」の行は、「畳んだ欄。おまかせが本体の選択を決めたときは公開表現の規則（EXPRESSION D10）」に直す必要がある（統括の照合で範囲Bに伝える）。読むもの: 回答の行の `by` と decisionId（OMAKASE D6 の形）。重い局面の選択 `expression.topic.heavy` は重い出来事と同じ扱い（D11）。
+- おまかせ（範囲B、OMAKASE.md）: 見直しは独立の選択でなく、転換期の選択に畳んだ欄（D10。利用者の決定）で、おまかせのもとでの扱いはこの設計の D10 が正（統括の照合、2026-11-25。OMAKASE D1 の表と D6 はここを指す）。おまかせが対象の選択を決めたときは、公開表現が回答の `by: 'omakase'` を読んで D10 の規則で決め、重みは範囲Bの核が出す `score` で作る。おまかせで止まる選択ではプレイヤーが両方を決める。読むもの: 回答の行の `by` と decisionId（OMAKASE D6 の形）。重い局面の選択 `expression.topic.heavy` は `omakase` を持たず、生活の重い出来事と同じく、おまかせでも止まる（D11。利用者がおまかせの設計で「重い出来事はいつも止まる」を選んだ）。保存の形の版は範囲Bの核の作業が一度だけ3に上げ、この設計の作業は変えない。
 - 夢（DREAM D5）: 夢の見直しの欄と同じ選択の対話に並ぶ。画面は夢の欄の下にキャラの欄を置き、既定は夢が「変えない」、キャラが「このまま続ける」。両方を変えたら、`game.act` を夢、キャラの順に呼んでから `choose`。
 - キャラ設定（CHARACTER D2〜D4）: 声・発言の番号・語尾の型・口癖の上限をそのまま使う。声に普段の言い回しを入れない。キャラ設定だけを変えた人生の一致（AT105、AT129）は、表現の記録の引数がキャラ設定に依存しない（EV69 の切り替えは表示のときだけ）ので保たれる。
 - 年代（ERA D8、D10）: 後継の名義のデビューと別年代の開始設定を読むだけ。
@@ -375,12 +376,14 @@ v0.3.0 では、利用者が開いた範囲A（30〜31章、21.7）として、�
 
 | 順 | work（題名の案） | 持ち主 | 中身 | 先に要るもの | 試験（AT） |
 |---|---|---|---|---|---|
-| 1 | 公開表現の領域を核に組み込む | 核 | 「全体構成の変更」の1〜6。空の入口と値で全試験が通る | この設計の採用。範囲Bの核の作業と同じファイル（`registry.js`、ARCHITECTURE.md、README）を変えるので、統括が順を決める | 核の試験（領域の一覧、帯） |
-| 2 | 見せたいキャラを開始前に選べるようにする | 人物 | 候補の写し、項目と選択・ランダム変更・ロック・確認・たねコード、確認カードの文、後継の名義の見せ方を持たない、PERSON.md | この設計の採用（1 と並べてよい） | AT73（一部）、AT75（一部）、人物の試験 |
-| 3 | 公開された表現と印象を作る | 公開表現 | D2〜D12、D14 の全部（状態と検査、候補表、安定と負担、場面と出来事、発言、印象と呼び名、反応、見直しの操作と反映とおまかせの規則、話題化、振り返り、結果の節、読取り）、名前の台帳への呼び名の下書き | 1、2。おまかせの回答の `by` を読む部分は範囲Bの核の作業の後（先なら `by` がない回答をプレイヤーの回答として扱い、試験は仮の記録で確かめる） | D15 の公開表現の行 |
-| 4 | 作品と配信のコメントに呼び名を出す | 活動 | D9 の呼び名の候補、AT81 の試験、ACTIVITY.md | 3。範囲Bの活動の作業と同じファイル（`params/activity.json`、`index.js`）を変えるので、統括が順を決める | AT81、AT82（一部）、AT85（一部） |
-| 5 | キャラと印象を画面に出す | 画面 | D13 の画面の変更、UI.md、README の遊び方 | 2、3、4。範囲Bの画面の作業と同じファイル（`controller.js`、`observe.js`、`settings.js`、UI.md、README）を変えるので、統括が順を決める | D15 の画面の行 |
-| 6 | 性格とRPを足した人生を通しで確かめ、止まる回数を測る | 核（統合） | 通しの試験、一括の測定（D15）、ARCHITECTURE D12、README の今の状態。発言と反応のある人生の文を数人分読んで確かめる | 1〜5（範囲Bの作業が入っていれば、おまかせを入れた人生も測る） | D15 の核（統合）の行 |
+| 1 | 公開表現の領域を核に組み込む | 核 | 「全体構成の変更」の1〜6。空の入口と値で全試験が通る | この設計の採用と、範囲Bの核の作業（おまかせの仕組み）の採用（同じファイル `registry.js`、ARCHITECTURE.md、README） | 核の試験（領域の一覧、帯） |
+| 2 | 見せたいキャラを開始前に選べるようにする | 人物 | 候補の写し、項目と選択・ランダム変更・ロック・確認・たねコード、確認カードの文、後継の名義の見せ方を持たない、PERSON.md | この設計の採用（範囲Bの核の作業と並べて始める） | AT73（一部）、AT75（一部）、人物の試験 |
+| 3 | 公開された表現と印象を作る | 公開表現 | D2〜D12、D14 の全部（状態と検査、候補表、安定と負担、場面と出来事、発言、印象と呼び名、反応、見直しの操作と反映とおまかせの規則、話題化、振り返り、結果の節、読取り）、名前の台帳への呼び名の下書き（統括が承認済み） | 1、2、範囲Bの核の作業（`score` と回答の `by`） | D15 の公開表現の行 |
+| 4 | 作品と配信のコメントに呼び名を出す | 活動 | D9 の呼び名の候補、AT81 の試験、ACTIVITY.md | 3 と、範囲Bの活動の作業（同じファイル `params/activity.json`、`src/activity/index.js`、ACTIVITY.md） | AT81、AT82（一部）、AT85（一部） |
+| 5 | キャラと印象を画面に出す | 画面 | D13 の画面の変更、UI.md、README の遊び方 | 2、3、4 と、範囲Bの画面の作業（同じファイル `controller.js`、`observe.js`、UI.md、README） | D15 の画面の行 |
+| 6 | 性格とRPを足した人生を通しで確かめ、止まる回数を測る | 核（統合） | 通しの試験、一括の測定（D15。おまかせを入れた人生と入れない人生の両方）、ARCHITECTURE D12 の最後の数、README の今の状態。発言と反応のある人生の文を数人分読んで確かめる | 1〜5 と、範囲Bの通しの作業。この版の最後の作業 | D15 の核（統合）の行 |
+
+- 範囲Bとの順（統括の決定、2026-11-25）: 範囲Bの核の作業 → この設計の work 1 → work 3。work 2 は範囲Bの核の作業と並べて始める。範囲Bの活動の作業 → work 4。範囲Bの画面の作業は work 1 の後で work 5 の前。work 6 は範囲Bの通しの作業の後で、版の最後。
 
 - 確認の方法: 各workの作業場所の直下で `node --test` がすべて通る。work 3・5・6 は、seed 1〜3 の人生の `g.view('events')` の公開表現の行（発言と反応）を表示して読み、同じ言い回しが続かないことを確かめる。
 - 設計の文書の確認（このwork）: 文書を通して読み、goalの受入条件の各行が次で満たされることを確かめた。1行目（気質とRPを別に持ち、見直しで能力・資格・職業・資金が変わらない）は D2、D4、D9、D10 と work 3・6 の AT74。2行目（公開された表現だけを根拠）は D2、D5、D8、D9 と work 3・4・6 の AT79、AT82、AT110。3行目（同じ出来事で表現が変わる、止まらない、見直しだけが重大な選択）は D6、D7、D10 と work 3・6 の AT76、AT78。4行目（コメントの量や表示で計算が変わらない、別年代で気質と初期RPを保つ）は D9、D12 と work 3〜6 の AT85、AT73。5行目（グラフ・レーダー・夢の未設定・後日談・ログイン不要、重大な選択の回数の測定）は D13、D15 と work 5・6 の AT90、AT78。
@@ -390,7 +393,7 @@ v0.3.0 では、利用者が開いた範囲A（30〜31章、21.7）として、�
 - 変更するファイルと関数（この repo。「他の領域の設計の変更と、変える既存のファイル」の表が正）:
   - work 1: `src/core/registry.js` の `AREA_IDS` と `ORDER_BANDS`（月初 60〜69、月末 40〜49、境界の出来事 50〜59、節 80〜89）、`src/areas.js` の `AREAS`、`src/core/params.js` の `PARAM_FILES`、新規 `src/expression/index.js`（`{ id: 'expression', version: '1', register() {} }` と `slice({ init: () => ({}), validate: () => [] })`）と `params/expression.json`（`entries: {}`）。
   - work 2: `src/person/items.js`（`v.personaStyle` を `v.personaStyle.primary`・`v.personaStyle.secondary` の2項目にし、`SETUP_ITEMS` に足す）、`choices.js`（`setupOptions` の候補と意味、`pickSetupItem`、`checkSetup` の副の規則、`rerollSetup`）、`vsetup.js`（`generateV`: 回数0は自然体、1以上は D3 の引き方）、`seedcode.js`（書式の版と2項目）、`describe.js`・`text.js`（`styleLabel` に候補の名前）、`validate.js`（主・副の id、後継の名義の設定）、`successor.js`（`personaStyle` を返さない）。
-  - work 3: `src/expression/index.js`（`slice`、`eventSource`（番号50）、`processor`（月末40、月初60）、`eventDef`（`expression.topic`、落ち着き・修復の予定の出来事）、`choice`（`expression.topic.heavy`）、`operation`（`expression.style.review`）、`view`（`expression.card`、`expression.reactions`、`expression.review`）、`setupView`（`expression.styles`）、`summary`（`expression.summary`、番号80）、`text`（`render`、`line`））。純粋な関数: `impression.js` の `impressionOf(records, params)`（公開の記録の並びだけを受け取る）、`styles.js` の `gapOf(style, disposition, params)`・`elementFor(style, kind, params)`・`relationOf(...)`。
+  - work 3: `src/expression/index.js`（`slice`、`eventSource`（番号50）、`processor`（月末40、月初60）、`eventDef`（`expression.topic`、落ち着き・修復の予定の出来事）、`choice`（`expression.topic.heavy`）、`operation`（`expression.style.review`）、`view`（`expression.card`、`expression.reactions`、`expression.review`）、`setupView`（`expression.styles`）、`summary`（`expression.summary`、番号80）、`text`（`render`、`line`））。純粋な関数: `impression.js` の `impressionOf(records, params)`（公開の記録の並びだけを受け取る）、`styles.js` の `gapOf(style, disposition, params)`・`elementFor(style, kind, params)`・`relationOf(...)`。`review.js` のおまかせの規則は、範囲Bの核の `src/core/omakase.js` の `score(rule, { disposition, distance, params })` を import して使う（式の写しを作らない）。
   - work 4: `src/activity/comments.js` の `impressionCandidates(nicknames, target)` と `mix` の呼び名の枠、`views.js` の `activity.comments` で、その日より前の名義の呼び名の記録（領域 `expression`、textKey `expression.nickname`、`args.personaId`、`args.word`）を集める。
   - work 5: `ui/app/expression-model.js`（カードの形、言い換えの置き換え `aliasText(text, styles, on)`）、`ui/dom/expression.js`（カード、反応、見直しの欄）、`ui/app/controller.js` の `syncChoice`（見直しの欄の状態）と確定（夢の操作、キャラの操作、`choose` の順）、`ui/app/settings.js`（`DENSITIES` に `none`、`styleAlias`）。
   - work 6: `test/integration/expression.test.js`、`test/integration/support.js`（見直しに答える方針と `answerKeyed` の見直しの答え方）、`test/integration/batch.js`（D15 の測定）。
