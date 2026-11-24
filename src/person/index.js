@@ -16,7 +16,7 @@ import { buildVoice } from './voice.js';
 
 export default {
   id: 'person',
-  version: '4',
+  version: '5',
   register(reg) {
     reg.setup({
       quickStart, describe, relocate,

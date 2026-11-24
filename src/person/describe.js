@@ -88,6 +88,13 @@ function callText(params, cp) {
   return valueOf(cp, 'call', params.v.call);
 }
 
+// 開始時の夢の題（DREAM D4。公演の夢は役割を添える）。
+function dreamText(params, dream) {
+  if (dream === null) return 'まだ決めていない';
+  const row = params.v.dreams.find((r) => JSON.stringify(r.dream) === JSON.stringify(dream));
+  return row ? row.label : '決めている';
+}
+
 function methodText(item) {
   return `${METHOD_LABELS[item.method] ?? item.method}［${item.class}］`;
 }
@@ -114,7 +121,7 @@ function buildCard(params, setup) {
       { label: '職業・地位', text: titleText(params, cp) },
       { label: 'キャラ', text: styleLabel(runSetup.personaStyle) },
       { label: '主活動', text: formatLine(runSetup.persona) },
-      { label: '夢', text: runSetup.dream === null ? 'まだ決めていない' : String(runSetup.dream) },
+      { label: '夢', text: dreamText(params, runSetup.dream) },
     ],
     method: `開始年の決め方: ${methodText(provenance.items['person.startYear'])}`,
   };

@@ -210,7 +210,20 @@ function checkRunSetup(out, params, rs, prov) {
     else ok = titleIds.includes(cp.formerTitle);
     if (!ok) out.push('characterProfile.formerTitle is invalid');
   } else if (cp.formerTitle !== null) out.push('characterProfile.formerTitle is invalid');
-  if (rs.dream !== null || rs.omakase !== false) out.push('dream and omakase must keep their defaults');
+  checkDream(out, params, rs, prov);
+  if (rs.omakase !== false) out.push('omakase must keep its default');
+}
+
+// 開始時の夢（DREAM D4、D5）: 未設定か、固定した v.dream の候補の規則の形と同じもの。形の中身の検査は夢の領域がする。
+function checkDream(out, params, rs, prov) {
+  const fixed = isObj(prov) && isObj(prov.vChoices) && Array.isArray(prov.vChoices.fixed) ? prov.vChoices.fixed : [];
+  const f = fixed.find((x) => isObj(x) && x.key === 'v.dream');
+  const row = f ? params.v.dreams.find((r) => r.id === f.id) : null;
+  if (rs.dream === null) {
+    if (f) out.push('dream is missing for the chosen dream');
+    return;
+  }
+  if (!row || f.how !== 'pick' || JSON.stringify(rs.dream) !== JSON.stringify(row.dream)) out.push('dream does not match the chosen dream');
 }
 
 function checkChoices(out, prov) {
