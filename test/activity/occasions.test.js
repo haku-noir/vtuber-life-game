@@ -100,7 +100,7 @@ test('content: 設定上の誕生日は毎年、誕生日から7日以内の最�
   assert.ok(hasLine(list[0]) && list.slice(1).every((e) => !hasLine(e)));
   assert.ok(list.every((e) => e.args.live === false));
   const text = game.view('events', { track: 'v' }).find((e) => e.defId === 'activity.birthday').text;
-  assert.equal(text, '設定上の誕生日に、記念の投稿をした');
+  assert.equal(text, '設定上の誕生日（6月15日）を記念して、投稿をした');
   // 誕生日を持たない名義には起こらず、計算の値は誕生日があってもなくても同じ。
   const none = run(makeGame({ setup: withFacts({}), areas: areas(), params }), 30);
   assert.equal(recs(none, 'activity.birthday').length, 0);
@@ -110,7 +110,7 @@ test('content: 設定上の誕生日は毎年、誕生日から7日以内の最�
   const b = recs(live, 'activity.birthday');
   assert.equal(b.length, 1);
   assert.equal(b[0].args.live, true);
-  assert.equal(live.view('events', { track: 'v' }).find((e) => e.defId === 'activity.birthday').text, '設定上の誕生日に、記念の配信をした');
+  assert.equal(live.view('events', { track: 'v' }).find((e) => e.defId === 'activity.birthday').text, '設定上の誕生日（5月20日）を記念して、配信をした');
   const liveNone = run(makeGame({ setup: withFacts({}, { format: 'stream', liveMode: 'regular' }), areas: areas(), params }), 3);
   assert.equal(numbers(live), numbers(liveNone));
   // 2月29日の誕生日は、うるう年でない年は2月28日から数える。

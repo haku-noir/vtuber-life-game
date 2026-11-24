@@ -127,11 +127,14 @@ const birthday = {
   },
   apply: (ctx) => {
     const a = slice(ctx);
-    a.occasions.lastBirthdayDay = lastBirthday(ctx, ctx.date);
+    const day = lastBirthday(ctx, ctx.date);
+    a.occasions.lastBirthdayDay = day;
     const first = !a.occasions.birthdayDone;
     a.occasions.birthdayDone = true;
     const live = persona(ctx).liveMode === 'regular';
-    return { args: { first, live }, targetIds: [a.channelId], line: first };
+    // 記録の日は誕生日の後の境界なので、文には誕生日の月日を添える。
+    const { m, d } = fromDay(day);
+    return { args: { first, live, month: m, day: d }, targetIds: [a.channelId], line: first };
   },
 };
 
