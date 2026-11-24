@@ -62,11 +62,10 @@ function makeGame({ paramSet, areas, options, createFrom }) {
   }
   const dayWin = (area, phase, day, extra = {}) => win(area, phase, { from: day, to: day, date: day, dateMin: day, dateMax: day, minSchedule: day, ...extra });
 
-  // 世界の値の覚え書き（core/world.js）。年代の ctx を作るたびに作り直しの印を進める。
+  // 世界の値の覚え書き（core/world.js）。読取りのたびに名義の器と年代の状態を比べて作り直す。
   const worldCache = worldMemo();
 
   function makeCtx(area, w) {
-    if (tables.world && area === tables.world.area) worldCache.epoch += 1;
     const ctx = {
       area,
       phase: w.phase,

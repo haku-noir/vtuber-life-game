@@ -1,9 +1,9 @@
 // 世界の読取り口 ctx.world（ARCHITECTURE D2、D3、ERA D1）。年代の領域が world({ at }) を登録していれば、
 // その値を写して凍結して返す。登録がなければ核の中立の値（倍率はすべて1、Shorts は使える、所属なし、モデル 2d）。
 // 世界の値は（見え方、日、名義）だけで決まる（年代の at は乱数を引かず、処理の日を見ない）。ゲームごとの覚え書き memo に
-// 見え方の写しを作り、日と名義ごとの値を覚えて同じ凍結した値を返す。名義の器が変わったとき（数と履歴の長さ。名義の欄は
-// 核の関数だけが変え、変えるたびに履歴に1行を足す）と、年代の状態が変わったとき（年代の ctx が作られた後の最初の読取りで
-// 状態の JSON の文を比べる。年代の状態を書けるのは年代の ctx だけ）に作り直す。
+// 見え方の写しを作り、日と名義ごとの値を覚えて同じ凍結した値を返す。読み取るたびに、名義の器（数と履歴の長さ。名義の欄は
+// 核の関数だけが変え、変えるたびに履歴に1行を足す）と年代の状態の JSON の文を前と比べ、どちらかが変わっていれば作り直す。
+// ctx を作った時や処理の区切りには頼らない（ctx は先に作られて後で使われることがある。境界の出来事、月初の抽選）。
 
 import { fromDay } from './calendar.js';
 import { checkJson, deepFreeze } from './hash.js';
@@ -74,12 +74,12 @@ function personaStamp(state) {
   return out;
 }
 
-// 覚え書き（ゲームごとに1つ。核が年代の ctx を作るたびに epoch を1つ進める）。
+// 覚え書き（ゲームごとに1つ。核が作って、全部の ctx の ctx.world に渡す）。
 export function worldMemo() {
-  return { epoch: 0, seenEpoch: -1, personaStamp: null, personas: null, sliceText: null, slice: null, view: null, values: new Map() };
+  return { personaStamp: null, personas: null, sliceText: null, slice: null, view: null, values: new Map() };
 }
 
-// 名義の器と年代の状態が変わっていれば、見え方と覚えた値を捨てる。
+// 名義の器と年代の状態が変わっていれば、見え方と覚えた値を捨てる（読取りのたびに比べる）。
 function refresh(memo, state, provider) {
   let changed = false;
   const ps = personaStamp(state);
@@ -88,8 +88,7 @@ function refresh(memo, state, provider) {
     memo.personas = null;
     changed = true;
   }
-  if (provider && memo.seenEpoch !== memo.epoch) {
-    memo.seenEpoch = memo.epoch;
+  if (provider) {
     const text = JSON.stringify(state.areas[provider.area] ?? null);
     if (text !== memo.sliceText) {
       memo.sliceText = text;
