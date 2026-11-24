@@ -1,14 +1,12 @@
-// 活動の機会の出来事（CONTENT D4、ACTIVITY D20）。衣装、活動周年、自己紹介企画、設定にちなむ企画、ファンアート、
-// 耐久配信、お悩み相談の企画。既存の計算（特別配信、任意の支出、疲労）を使い、登録者・再生・同接に固定の加算をしない。
+// 活動の機会の出来事（CONTENT D4、ACTIVITY D20）。衣装、活動周年、設定上の誕生日、自己紹介企画、設定にちなむ企画、
+// ファンアート、耐久配信、お悩み相談の企画。既存の計算（特別配信、任意の支出、疲労）を使い、登録者・再生・同接に固定の加算をしない。
 // 記録はそれぞれ自分の textKey で、特別配信の計算を使う出来事も activity.stream.special（登録者の節目）の文を使わない。
 // 代表の発言（line: true）は、名義の最初の1回など代表の記録だけに付ける（CONTENT D4 の表）。
 
-import { addMonths } from '../core/calendar.js';
+import { addMonths, daysInMonth, fromDay, toDay } from '../core/calendar.js';
 import { clamp, slice } from './common.js';
 import { ownCost } from './era.js';
 import { CREATOR, peerArgs, peersOf, touchPeer } from './peers.js';
-
-const CUSTOM = 'custom';
 
 function persona(ctx) {
   return ctx.persona.get(slice(ctx).personaId);
@@ -27,12 +25,28 @@ function characterProfileOf(ctx) {
   return rs && rs.characterProfile ? rs.characterProfile : null;
 }
 
-// ファンアートのタグ（自由入力で決めたときだけ。候補には「タグなし」しかない）。
+// キャラ設定から決まる値（人物が解いて渡す `characterFacts`: 設定上の誕生日 'MM-DD' とファンアートのタグ。PERSON D8）。
+// 活動は人物の調整値（候補の中身）を読まない。最初の名義は開始設定、後継の名義は名義の器の settings から読む。
+function characterFactsOf(ctx) {
+  const p = persona(ctx);
+  if (p.settings && p.settings.characterProfile) return p.settings.characterFacts ?? null;
+  const rs = ctx.state.setup.runSetup;
+  return rs && rs.characterFacts ? rs.characterFacts : null;
+}
+
 function fanArtTag(ctx) {
-  const cp = characterProfileOf(ctx);
-  if (!cp || cp.tags !== CUSTOM || !cp.custom || !cp.custom.tags) return null;
-  const t = cp.custom.tags.fanArt;
-  return typeof t === 'string' && t.length > 0 ? t : null;
+  const f = characterFactsOf(ctx);
+  return f && typeof f.fanArtTag === 'string' && f.fanArtTag.length > 0 ? f.fanArtTag : null;
+}
+
+// day 以前でいちばん近い設定上の誕生日の日番号（誕生日がない名義は null。2月29日はうるう年でない年は2月の末日）。
+function lastBirthday(ctx, day) {
+  const f = characterFactsOf(ctx);
+  if (!f || typeof f.birthday !== 'string') return null;
+  const [mm, dd] = f.birthday.split('-').map(Number);
+  const on = (y) => toDay(y, mm, Math.min(dd, daysInMonth(y, mm)));
+  const { y } = fromDay(day);
+  return on(y) <= day ? on(y) : on(y - 1);
 }
 
 const base = { version: 1, track: 'v', visibility: 'public' };
@@ -96,6 +110,31 @@ const anniversary = {
   },
 };
 
+// 設定上の誕生日（EV74）: 毎年、誕生日の後の最初の暦の境界（週の始まり・月の始まり。誕生日から7日以内）に、名義が
+// 活動中なら記録する。キャラ設定は能力・人気・収支を変えない（仕様34.4、34.12、AT105）ので、誕生日の日を予定に入れて
+// 期間を分けることも、特別配信の計算もしない。生配信をする人は記念の配信、しない人は記念の投稿の記録（文だけ）。
+// 発言は名義の最初の誕生日だけ（2回目からは同じ言い回しの繰り返しになる）。
+const birthday = {
+  ...base,
+  id: 'activity.birthday',
+  textKey: 'activity.birthday',
+  category: 'milestone',
+  trigger: 'boundary',
+  eligible: (ctx) => {
+    if (!active(ctx)) return false;
+    const day = lastBirthday(ctx, ctx.date);
+    return day !== null && ctx.date - day < 7 && day >= persona(ctx).debutDay && slice(ctx).occasions.lastBirthdayDay !== day;
+  },
+  apply: (ctx) => {
+    const a = slice(ctx);
+    a.occasions.lastBirthdayDay = lastBirthday(ctx, ctx.date);
+    const first = !a.occasions.birthdayDone;
+    a.occasions.birthdayDone = true;
+    const live = persona(ctx).liveMode === 'regular';
+    return { args: { first, live }, targetIds: [a.channelId], line: first };
+  },
+};
+
 // 自己紹介企画（EV68）: デビューから occasions.selfIntroMonths か月以内に、名義ごとに1回。答える中身は発言（声）が、
 // 決めている項目だけで作る（決めていない項目は答えない）。
 const selfIntro = {
@@ -133,8 +172,10 @@ const motifProject = {
   },
 };
 
-// ファンアート（EV92）: ファンアートのタグがあり、登録者 occasions.fanArtMinSubscribers 人以上。紹介するかは自動で決める
-// （活動中なら紹介する）。発言は名義の最初の1回だけ。
+// ファンアート（EV92）: ファンアートのタグがあり、登録者 occasions.fanArtMinSubscribers 人以上。紹介するかは活動との
+// 距離感の方針から自動で決める（occasions.fanArtIntroduce の距離感なら紹介する。休止中は起こらない）。発言は名義の最初の1回だけ。
+// 抽選と予定の日はタグの有無によらず同じにし、タグがなければ記録しない（予定の日で期間が分かれるので、タグの有無で
+// 期間の分け方を変えない。仕様34.4、AT105）。
 const fanArt = {
   ...base,
   id: 'activity.fanArt',
@@ -142,12 +183,14 @@ const fanArt = {
   category: 'daily',
   trigger: 'monthly',
   weight: (ctx) => ctx.params.occasions.fanArt,
-  eligible: (ctx) => active(ctx) && slice(ctx).audience.subscribers >= ctx.params.occasions.fanArtMinSubscribers && fanArtTag(ctx) !== null,
+  eligible: (ctx) => active(ctx) && slice(ctx).audience.subscribers >= ctx.params.occasions.fanArtMinSubscribers,
   apply: (ctx) => {
+    if (fanArtTag(ctx) === null) return false;
     const a = slice(ctx);
     const first = !a.occasions.fanArtDone;
     a.occasions.fanArtDone = true;
-    return { args: { introduced: true, first }, line: first };
+    const introduced = ctx.params.occasions.fanArtIntroduce.includes(a.policy.distance);
+    return { args: { introduced, first }, line: first };
   },
 };
 
@@ -189,7 +232,7 @@ const advice = {
   apply: () => ({ args: {} }),
 };
 
-export const OCCASION_EVENTS = Object.freeze([costume, anniversary, selfIntro, motifProject, fanArt, endurance, advice]);
+export const OCCASION_EVENTS = Object.freeze([costume, anniversary, birthday, selfIntro, motifProject, fanArt, endurance, advice]);
 
 // 名義ごとの機会の状態（名義が替わったら作り直す。ERA D8）。
 export function initOccasions() {
@@ -199,6 +242,8 @@ export function initOccasions() {
     lastCostumeDay: null,
     costumeDone: false,
     anniversaries: [],
+    lastBirthdayDay: null,
+    birthdayDone: false,
     selfIntroDone: false,
     fanArtDone: false,
     enduranceDone: false,

@@ -20,15 +20,57 @@ function runToResult(game) {
   return game;
 }
 
-// 開始設定（キャラ設定と由来）と、それを写した結果の節を除いた状態。週の記録・台帳・能力・出来事の記録・名義・
-// 年代と夢の領域の状態はすべて残る。
+// キャラ設定から決まる記録（設定上の誕生日とファンアート。CONTENT D4、ACTIVITY D20）。AT105 は数値の一致を求める。
+// この2つの記録と、それを指す週の参照・発言の番号・その記録の機会の状態だけは、キャラ設定で変わってよい。
+const CHARACTER_RECORDS = Object.freeze(['activity.birthday', 'activity.fanArt']);
+
+// 開始設定（キャラ設定と由来）と、それを写した結果の節を除いた状態。キャラ設定から決まる記録は textKey で選んで除き、
+// 残った出来事の id と発言の番号は、残った記録の並びで付け直す（除いた記録の分だけ番号がずれるため）。除いた記録を
+// 指す参照が週の出来事の一覧のほかにあれば止まる。週の記録・台帳・能力・ほかの出来事の記録・名義・年代と夢の領域の
+// 状態はすべて残る。
 function stateWithoutCharacter(game) {
   const save = JSON.parse(game.save());
   const s = save.state;
   delete s.setup;
   s.summary = s.summary ? { ...s.summary, sections: s.summary.sections.filter((x) => x.id !== 'person.v') } : s.summary;
-  return s;
+  const dropped = new Set(s.events.filter((e) => CHARACTER_RECORDS.includes(e.textKey)).map((e) => e.id));
+  s.events = s.events.filter((e) => !dropped.has(e.id));
+  let lineNo = 0;
+  for (const e of s.events) if (e.lineNo !== null && e.lineNo !== undefined) e.lineNo = (lineNo += 1);
+  s.run.lineCount = lineNo;
+  for (const id of CHARACTER_RECORDS) delete s.eventMeta[id];
+  s.nextIds.event -= dropped.size;
+  for (const w of [...s.weeks, s.week]) if (w && Array.isArray(w.eventIds)) w.eventIds = w.eventIds.filter((id) => !dropped.has(id));
+  const o = s.areas.activity.occasions;
+  for (const k of ['lastBirthdayDay', 'birthdayDone', 'fanArtDone']) delete o[k];
+  const rename = new Map(s.events.map((e, i) => [e.id, `kept${i}`]));
+  const text = JSON.stringify(s).replace(/"(ev\d+)"/g, (m, id) => {
+    if (dropped.has(id)) throw new Error(`another reference to the character record ${id}`);
+    return JSON.stringify(rename.get(id) ?? id);
+  });
+  return JSON.parse(text);
 }
+
+// AT105 の数値（仕様）: レーダーと技術（能力）、登録者・再生・同接・コメント総数（週の記録と活動の集計）、収支（台帳）、
+// 資格と基本気質（人物）、夢の判定（夢の領域の達成と夢）。判定が根拠に挙げる出来事の id は番号を比べない（記録の数で
+// ずれる）。
+function at105Numbers(game) {
+  const s = JSON.parse(game.save().replace(/"ev\d+"/g, '"ev"')).state;
+  const a = s.areas.activity;
+  return {
+    skills: s.skills,
+    subscribers: [a.audience.subscribers, ...s.weeks.map((w) => [w.subscribersEnd, w.newSubscribers, w.unsubscribers])],
+    views: s.weeks.map((w) => w.videoViews),
+    concurrent: s.weeks.map((w) => [w.averageConcurrent, w.specialPeakConcurrent]),
+    comments: s.weeks.map((w) => [w.liveChatCount, w.workCommentCount]),
+    money: s.ledger,
+    qualifications: s.setup.person.career.qualifications,
+    disposition: s.setup.person.coreDisposition,
+    dream: { achievements: s.areas.dream.achievements, dreams: s.areas.dream.dreams },
+  };
+}
+
+const lineEvents = (game) => game.view('events').filter((e) => e.line !== null && !CHARACTER_RECORDS.includes(e.defId));
 
 // 今の値と違う候補を選ぶ。
 function pickOther(setup, key) {
@@ -50,10 +92,11 @@ test('AT105: 固定のseedで CS01〜CS15・SP だけを変えた人生どうし
     assert.notDeepEqual(changed.runSetup.characterProfile, base.runSetup.characterProfile);
     const a = runToResult(api.startRun({ params: PARAMS, setup: base }));
     const b = runToResult(api.startRun({ params: PARAMS, setup: changed }));
+    assert.deepEqual(at105Numbers(b), at105Numbers(a));
     assert.deepEqual(stateWithoutCharacter(b), stateWithoutCharacter(a));
-    // 文面は変わる（発言の数は同じ）。
-    const la = a.view('events').filter((e) => e.line !== null);
-    const lb = b.view('events').filter((e) => e.line !== null);
+    // 文面は変わる（キャラ設定から決まる記録を除いて、発言の数は同じ）。
+    const la = lineEvents(a);
+    const lb = lineEvents(b);
     assert.equal(la.length, lb.length);
     assert.ok(la.some((e, i) => e.line !== lb[i].line));
   }

@@ -102,6 +102,7 @@ const RENDER = {
   'activity.peer.graduate': (a) => `${a.peer}が卒業を告知し、その最後の配信を見送った`,
   // 活動の機会（CONTENT D4）。
   'activity.costume': (a) => (a.live ? '新しい衣装をお披露目する配信をした' : '新しい衣装をお披露目した'),
+  'activity.birthday': (a) => (a.live ? '設定上の誕生日に、記念の配信をした' : '設定上の誕生日に、記念の投稿をした'),
   'activity.anniversary': (a) => `活動${a.years}年。これまでに作品を${formatNumber(a.works)}本公開し、登録者は${formatNumber(a.subscribers)}人になった`,
   'activity.selfIntro': () => '自己紹介の企画に参加した',
   'activity.motifProject': (a) => (a.peer ? `設定にちなんだ企画を、${a.peer}とのリレーで行った` : '設定にちなんだ企画をした'),

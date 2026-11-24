@@ -60,8 +60,8 @@ function checkPeers(state, a) {
   }
   const o = a.occasions;
   if (!o || typeof o !== 'object' || !Array.isArray(o.anniversaries)) return out.concat('occasions has another shape');
-  for (const k of ['dohkiChecked', 'costumeDone', 'selfIntroDone', 'fanArtDone', 'enduranceDone']) if (typeof o[k] !== 'boolean') out.push(`occasions.${k}`);
-  if (!(o.lastCostumeDay === null || Number.isSafeInteger(o.lastCostumeDay))) out.push('occasions.lastCostumeDay');
+  for (const k of ['dohkiChecked', 'costumeDone', 'birthdayDone', 'selfIntroDone', 'fanArtDone', 'enduranceDone']) if (typeof o[k] !== 'boolean') out.push(`occasions.${k}`);
+  for (const k of ['lastCostumeDay', 'lastBirthdayDay']) if (!(o[k] === null || Number.isSafeInteger(o[k]))) out.push(`occasions.${k}`);
   if (!(o.collabNext === null || (o.collabNext && ids.has(o.collabNext.peerId) && ['stream', 'work'].includes(o.collabNext.mode)))) out.push('occasions.collabNext');
   for (const w of a.works) if (w.with !== undefined && !ids.has(w.with)) out.push(`work ${w.id} collab peer`);
   return out;

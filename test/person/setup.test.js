@@ -8,7 +8,7 @@ import { quickStart } from '../../src/person/quickstart.js';
 import { makeGame } from '../helpers/game.js';
 import { stubActivity, stubLife } from '../helpers/stubAreas.js';
 import person from '../../src/person/index.js';
-import { FIXED_FIELDS, ITEMS, METHODS } from '../../src/person/items.js';
+import { DERIVED_FIELDS, FIXED_FIELDS, ITEMS, METHODS } from '../../src/person/items.js';
 import { validateSetupData } from '../../src/person/validate.js';
 import { PARAMS, sample, setupFor } from './support.js';
 
@@ -26,7 +26,7 @@ function fieldPaths(obj, expand) {
 
 test('AT94: 全初期項目にSetupProvenance（決め方・根拠区分・上書きの有無）が保存される', () => {
   for (const s of sample(500)) {
-    const covered = { person: [...FIXED_FIELDS.person], v: [...FIXED_FIELDS.v] };
+    const covered = { person: [...FIXED_FIELDS.person, ...DERIVED_FIELDS.person], v: [...FIXED_FIELDS.v, ...DERIVED_FIELDS.v] };
     for (const it of ITEMS) covered[it.layer].push(...it.fields);
     assert.deepEqual(fieldPaths(s.person, ['life']), covered.person.sort());
     assert.deepEqual(fieldPaths(s.runSetup, ['persona', 'characterProfile']), covered.v.sort());

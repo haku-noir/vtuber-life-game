@@ -82,5 +82,9 @@ test('person: 後継の名義は使っていない台帳の名前と、前と違
   assert.equal(p2.settings.personaStyle.primary, 'natural');
   const cp = p2.settings.characterProfile;
   assert.ok(PARAMS.v.species.some((x) => x.id === cp.species) && PARAMS.v.firstPerson.some((x) => x.id === cp.firstPerson));
+  // キャラ設定から決まる値（設定上の誕生日とファンアートのタグ）も、後継の名義の settings に持つ（PERSON D8、CONTENT D4）。
+  const profile = PARAMS.v.profile.find((x) => x.id === cp.profile);
+  const tags = PARAMS.v.tags.find((x) => x.id === cp.tags);
+  assert.deepEqual(p2.settings.characterFacts, { birthday: profile.value.birthday, fanArtTag: tags.value.fanArt });
   assert.deepEqual(game.state.setup.person, s.person, 'the person does not change');
 });

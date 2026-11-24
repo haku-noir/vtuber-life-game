@@ -102,6 +102,13 @@
       "idKey": "id",
       "textKey": "value",
       "kind": "peer_name"
+    },
+    {
+      "file": "params/person.json",
+      "entry": "v.fanArtTags",
+      "idKey": "id",
+      "textKey": "value",
+      "kind": "fan_art_tag"
     }
   ],
   "records": [
@@ -2377,6 +2384,51 @@
       ],
       "usedIn": [
         "params/activity.json#peers.names"
+      ]
+    },
+    {
+      "id": "NM_A01",
+      "kind": "fan_art_tag",
+      "text": "#FA-01",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/person.json#v.fanArtTags"
+      ]
+    },
+    {
+      "id": "NM_A02",
+      "kind": "fan_art_tag",
+      "text": "#FA-02",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/person.json#v.fanArtTags"
+      ]
+    },
+    {
+      "id": "NM_A03",
+      "kind": "fan_art_tag",
+      "text": "#FA-03",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/person.json#v.fanArtTags"
       ]
     }
   ]

@@ -35,6 +35,7 @@ const LEADS = Object.freeze({
   buzzHeard: { polite: (fp, what) => `${fp}の${what}を、たくさんの人が聞いてくれているみたいです。`, soft: (fp, what) => `${fp}の${what}を、たくさんの人が聞いてくれてるみたい。`, casual: (fp, what) => `${fp}の${what}、すごく聞かれてる！` },
   // 仲間と活動の機会（CONTENT D4 の「発言を付ける記録」）。耐久配信は睡眠を削ったことを称えない。
   anniversary: { polite: (y) => `活動を始めて${y}年になりました。`, soft: (y) => `活動を始めて${y}年になったよ。`, casual: (y) => `活動${y}年！` },
+  birthday: { polite: () => '誕生日をお祝いしてもらいました。', soft: () => '誕生日、お祝いしてもらったよ。', casual: () => '誕生日、お祝いしてもらった！' },
   costume: { polite: () => '新しい衣装をお披露目しました。', soft: () => '新しい衣装、お披露目したよ。', casual: () => '新しい衣装、お披露目！' },
   collab: { polite: (p) => `${p}さんと、はじめてコラボしました。`, soft: (p) => `${p}さんと、はじめてコラボしたよ。`, casual: (p) => `${p}と初コラボ！` },
   collabAgain: { polite: (p) => `久しぶりに${p}さんとコラボしました。`, soft: (p) => `久しぶりに${p}さんとコラボしたよ。`, casual: (p) => `${p}と久しぶりのコラボ！` },
@@ -102,6 +103,7 @@ const LINES = Object.freeze({
   // 仲間と活動の機会（CONTENT D4）。代表でない記録（2回目からの衣装、2回目からのコラボなど）には発言がない。
   'activity.anniversary': (a, v, s) => [LEADS.anniversary[s](a.years), 'always'],
   'activity.costume': (a, v, s) => (a.first ? [LEADS.costume[s](), 'again'] : null),
+  'activity.birthday': (a, v, s) => (a.first ? [LEADS.birthday[s](), 'thanks'] : null),
   'activity.peer.collab': (a, v, s) => {
     if (a.first) return [LEADS.collab[s](a.peer), 'fun'];
     return a.reunion ? [LEADS.collabAgain[s](a.peer), 'funAgain'] : null;

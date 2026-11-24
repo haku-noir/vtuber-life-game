@@ -1483,6 +1483,25 @@
       "class": "仮置き",
       "provisional": true
     },
+    "v.fanArtTags": {
+      "value": [
+        {
+          "id": "NM_A01",
+          "value": "#FA-01"
+        },
+        {
+          "id": "NM_A02",
+          "value": "#FA-02"
+        },
+        {
+          "id": "NM_A03",
+          "value": "#FA-03"
+        }
+      ],
+      "from": "CONTENT D4 ファンアートのタグ（名前の台帳のテスト用のID。v.tags の候補の fanArt と同じ語）",
+      "class": "仮置き",
+      "provisional": true
+    },
     "v.fanName": {
       "value": [
         {
@@ -2365,10 +2384,34 @@
             "activity": null,
             "fanArt": null
           },
+          "weight": 3
+        },
+        {
+          "id": "CS09_01",
+          "value": {
+            "activity": null,
+            "fanArt": "#FA-01"
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS09_02",
+          "value": {
+            "activity": null,
+            "fanArt": "#FA-02"
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS09_03",
+          "value": {
+            "activity": null,
+            "fanArt": "#FA-03"
+          },
           "weight": 1
         }
       ],
-      "from": "P-18b CS09 タグ（未使用のnull）",
+      "from": "P-18b CS09 タグ（配信のタグは未使用の null）。ファンアートのタグの語は v.fanArtTags のテスト用のID（CONTENT D4）",
       "class": "仮置き",
       "provisional": true
     },

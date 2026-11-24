@@ -22,6 +22,7 @@ const ARGS = Object.freeze({
   'activity.buzz': { kind: 'shorts', theme: 't', themeLabel: 'ダンス', no: 3 },
   'activity.anniversary': { years: 3, works: 40, subscribers: 1200 },
   'activity.costume': { first: true, live: false },
+  'activity.birthday': { first: true, live: true },
   'activity.peer.collab': { peerId: 'pf1', peer: 'VF-01', peerKind: 'creator', mode: 'stream', first: true, reunion: false },
   'activity.peer.graduate': { peerId: 'pf2', peer: 'VF-02', peerKind: 'creator' },
   'activity.selfIntro': {},

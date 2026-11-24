@@ -7,6 +7,7 @@ import { HOUSEHOLD_STATUSES, PARTNER_ID } from './household.js';
 import { ENTRIES, HOWS, sanitizeItem } from './choices.js';
 import { CUSTOM, ITEMS, METHODS, WORLD_PREFIX, setupItem } from './items.js';
 import { monthsBetween, PERSON_ID } from './person.js';
+import { characterFactsOf } from './vsetup.js';
 
 const isInt = (v) => Number.isSafeInteger(v);
 const inRange = (v, r) => isInt(v) && v >= r.min && v <= r.max;
@@ -210,6 +211,8 @@ function checkRunSetup(out, params, rs, prov) {
     else ok = titleIds.includes(cp.formerTitle);
     if (!ok) out.push('characterProfile.formerTitle is invalid');
   } else if (cp.formerTitle !== null) out.push('characterProfile.formerTitle is invalid');
+  // キャラ設定から決まる値は、キャラ設定と同じ中身であること（PERSON D8）。
+  if (JSON.stringify(rs.characterFacts) !== JSON.stringify(characterFactsOf(params, cp))) out.push('characterFacts do not match the characterProfile');
   checkDream(out, params, rs, prov);
   if (rs.omakase !== false) out.push('omakase must keep its default');
 }

@@ -790,10 +790,14 @@
         "motifGain": 3,
         "fanArt": 0.04,
         "fanArtMinSubscribers": 300,
+        "fanArtIntroduce": [
+          "balanced",
+          "career"
+        ],
         "endurance": 0.02,
         "advice": 0.01
       },
-      "from": "CONTENT D4（EV68、EV70、EV92、EV81、EV83）",
+      "from": "CONTENT D4（EV68、EV70、EV92、EV81、EV83）。ファンアートを紹介する距離感は ACTIVITY D20",
       "class": "仮置き",
       "provisional": true
     },

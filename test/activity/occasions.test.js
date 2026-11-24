@@ -1,9 +1,9 @@
-// 活動の機会の出来事（CONTENT D4、ACTIVITY D20）: 衣装、活動周年、自己紹介企画、設定にちなむ企画、ファンアート、耐久配信、
-// お悩み相談の企画。既存の計算を使い、記録は自分の文で、代表の発言は最初の1回など代表の記録だけ。
+// 活動の機会の出来事（CONTENT D4、ACTIVITY D20）: 衣装、活動周年、設定上の誕生日、自己紹介企画、設定にちなむ企画、
+// ファンアート、耐久配信、お悩み相談の企画。既存の計算を使い、記録は自分の文で、代表の発言は最初の1回など代表の記録だけ。
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addMonths } from '../../src/core/calendar.js';
+import { addMonths, fromDay, toDay } from '../../src/core/calendar.js';
 import { makeGame } from '../helpers/game.js';
 import { loadParams } from '../helpers/params.js';
 import { stubPerson } from '../helpers/stubAreas.js';
@@ -74,19 +74,67 @@ test('content: 自己紹介企画は名義のデビューから3か月以内に1
   assert.ok(texts.every((t) => t === 'お悩み相談の企画をした（相談の中身は残さない）'));
 });
 
-test('content: ファンアートはタグを自由入力で決めた名義だけに届き、紹介して記録し、発言は最初の1回だけ（EV92）', () => {
+// 人物が開始設定に置く、キャラ設定から決まる値（PERSON D8）を持たせた開始設定。
+function withFacts(facts, opts = {}) {
+  const s = activitySetup({ format: 'video', ...opts });
+  s.runSetup.characterFacts = { birthday: null, fanArtTag: null, ...facts };
+  return s;
+}
+
+// 記録の日と、その年の誕生日（2月29日はうるう年でない年は2月28日）の差。
+const after = (e, mm, dd) => {
+  const d = fromDay(e.date);
+  const day = mm === 2 && dd === 29 && d.y % 4 !== 0 ? 28 : dd;
+  return e.date - toDay(d.y, mm, day);
+};
+// 計算の値（登録者・台帳・週の記録）。誕生日とファンアートはこれを変えない（仕様34.4、AT105）。
+const numbers = (game) => JSON.stringify({ audience: game.state.areas.activity.audience, ledger: game.state.ledger, weeks: game.state.weeks.map((w) => [w.subscribersEnd, w.videoViews, w.averageConcurrent, w.liveChatCount]) });
+
+test('content: 設定上の誕生日は毎年、誕生日から7日以内の最初の境界に記録し、発言は名義の最初の誕生日だけで、計算の値を変えない（EV74）', () => {
+  const params = paramsWith({ ...choicesWith(), ...occasionsWith({}) });
+  const areas = () => [stubPerson, activity, testLife()];
+  const game = run(makeGame({ setup: withFacts({ birthday: '06-15' }), areas: areas(), params }), 30);
+  const list = recs(game, 'activity.birthday');
+  assert.deepEqual(list.map((e) => fromDay(e.date).y), [2022, 2023, 2024]);
+  for (const e of list) assert.ok(after(e, 6, 15) >= 0 && after(e, 6, 15) < 7, `${e.date}`);
+  assert.ok(hasLine(list[0]) && list.slice(1).every((e) => !hasLine(e)));
+  assert.ok(list.every((e) => e.args.live === false));
+  const text = game.view('events', { track: 'v' }).find((e) => e.defId === 'activity.birthday').text;
+  assert.equal(text, '設定上の誕生日に、記念の投稿をした');
+  // 誕生日を持たない名義には起こらず、計算の値は誕生日があってもなくても同じ。
+  const none = run(makeGame({ setup: withFacts({}), areas: areas(), params }), 30);
+  assert.equal(recs(none, 'activity.birthday').length, 0);
+  assert.equal(numbers(game), numbers(none));
+  // 生配信をする人は記念の配信の記録で、配信の計算は通常の配信のまま（特別配信にしない）。
+  const live = run(makeGame({ setup: withFacts({ birthday: '05-20' }, { format: 'stream', liveMode: 'regular' }), areas: areas(), params }), 3);
+  const b = recs(live, 'activity.birthday');
+  assert.equal(b.length, 1);
+  assert.equal(b[0].args.live, true);
+  assert.equal(live.view('events', { track: 'v' }).find((e) => e.defId === 'activity.birthday').text, '設定上の誕生日に、記念の配信をした');
+  const liveNone = run(makeGame({ setup: withFacts({}, { format: 'stream', liveMode: 'regular' }), areas: areas(), params }), 3);
+  assert.equal(numbers(live), numbers(liveNone));
+  // 2月29日の誕生日は、うるう年でない年は2月28日から数える。
+  const leap = run(makeGame({ setup: withFacts({ birthday: '02-29' }), areas: areas(), params }), 24);
+  const l = recs(leap, 'activity.birthday');
+  assert.deepEqual(l.map((e) => fromDay(e.date).y), [2023, 2024]);
+  for (const e of l) assert.ok(after(e, 2, 29) >= 0 && after(e, 2, 29) < 7, `${e.date}`);
+});
+
+test('content: ファンアートはタグのある名義だけに届き、紹介するかは距離感の方針で決め、発言は最初の1回だけ（EV92）', () => {
   const params = paramsWith({ ...choicesWith(), ...occasionsWith({ fanArt: 1, fanArtMinSubscribers: 0 }) });
-  const withTag = activitySetup({ format: 'video' });
-  withTag.runSetup.characterProfile = { species: 'SP01', tags: 'custom', custom: { tags: { activity: null, fanArt: '#テスト絵' } } };
-  const game = run(makeGame({ setup: withTag, areas: [stubPerson, activity, testLife()], params }), 6);
+  const game = run(makeGame({ setup: withFacts({ fanArtTag: '#FA-01' }), areas: [stubPerson, activity, testLife()], params }), 6);
   const list = recs(game, 'activity.fanArt');
   assert.ok(list.length >= 3);
   assert.ok(hasLine(list[0]) && list.slice(1).every((e) => !hasLine(e)));
-  assert.ok(list.every((e) => e.args.introduced === true));
-  const noTag = activitySetup({ format: 'video' });
-  noTag.runSetup.characterProfile = { species: 'SP01', tags: 'CS09_00' };
-  const none = run(makeGame({ setup: noTag, areas: [stubPerson, activity, testLife()], params }), 6);
+  assert.ok(list.every((e) => e.args.introduced === true), 'balanced introduces');
+  const hobby = run(makeGame({ setup: withFacts({ fanArtTag: '#FA-01' }, { distance: 'hobby' }), areas: [stubPerson, activity, testLife()], params }), 6);
+  const h = recs(hobby, 'activity.fanArt');
+  assert.ok(h.length >= 3 && h.every((e) => e.args.introduced === false), 'hobby does not introduce');
+  assert.ok(hobby.view('events', { track: 'v' }).filter((e) => e.defId === 'activity.fanArt').every((e) => e.text === 'ファンアートが届いた'));
+  const none = run(makeGame({ setup: withFacts({}), areas: [stubPerson, activity, testLife()], params }), 6);
   assert.equal(recs(none, 'activity.fanArt').length, 0, 'no fan art without a tag');
+  // 抽選と予定の日はタグの有無によらず同じなので、計算の値も同じ（仕様34.4、AT105）。
+  assert.equal(numbers(game), numbers(none));
 });
 
 test('content: 設定にちなむ企画は種族の設定がある名義だけに起こる（EV70）', () => {
@@ -120,6 +168,7 @@ test('content: 名義が替わると機会の状態（同期・衣装・周年�
   const game = run(activityGame({ setup: { format: 'video' }, params: paramsWith({ ...choicesWith(), ...occasionsWith({ selfIntro: 1 }) }) }), 2);
   const a = game.state.areas.activity;
   assert.equal(a.occasions.selfIntroDone, true);
+  a.occasions.birthdayDone = true;
   const fakeCtx = {
     persona: { current: () => ({ id: 'pn9', channelId: null, status: 'preparing', origin: 'reincarnation' }) },
     release: { setStatus: () => {} },
@@ -130,4 +179,6 @@ test('content: 名義が替わると機会の状態（同期・衣装・周年�
   assert.equal(a.occasions.selfIntroDone, false);
   assert.equal(a.occasions.dohkiChecked, false);
   assert.deepEqual(a.occasions.anniversaries, []);
+  assert.equal(a.occasions.birthdayDone, false);
+  assert.equal(a.occasions.lastBirthdayDay, null);
 });
