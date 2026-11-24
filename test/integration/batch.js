@@ -172,3 +172,82 @@ if (process.env.VTL_BATCH === '1') {
     t.diagnostic(`audio lives: ${audio.length} of ${L}; paid audio sold per audio life ${audio.length ? (sold.reduce((x, y) => x + y, 0) / audio.length).toFixed(0) : '—'}`);
   });
 }
+
+// 内容の拡張の測定（CONTENT D2、D7、D11 と作業4）: 重大選択の選択ごとの数（重い出来事と企画の話は分けて、それを除いた平均も）、
+// 足した出来事の数（仲間・活動の機会・重い出来事の記録）と発言の数、後日談で終わる人生での仲間のカードの割合、一周の時間と保存の大きさ。
+// 後日談で終わる人生は少ないので、同じ seed で「活動の区切りで終える」を選ぶ人生も動かして数える。
+import { answerKeyed } from '../helpers/game.js';
+import { runSetup, setupFor } from './support.js';
+
+const CONTENT_KEYS = Object.freeze([
+  'activity.peer.dohki', 'activity.peer.relay', 'activity.peer.collab', 'activity.peer.contest', 'activity.peer.clip', 'activity.peer.graduate',
+  'activity.costume', 'activity.anniversary', 'activity.birthday', 'activity.selfIntro', 'activity.motifProject', 'activity.fanArt', 'activity.endurance', 'activity.advice',
+]);
+
+function peerCardOf(s) {
+  const byPeer = {};
+  for (const e of s.events) if (e.area === 'activity' && e.args && typeof e.args.peerId === 'string') byPeer[e.args.peerId] = (byPeer[e.args.peerId] ?? 0) + 1;
+  return { top: Math.max(0, ...Object.values(byPeer)), shown: s.epilogue.cards.some((c) => c.id === 'e7') };
+}
+
+if (process.env.VTL_BATCH === '1') {
+  test('内容の拡張: 選択ごとの重大選択（重い出来事を分けて）、足した出来事の数、後日談の仲間のカード、一周の時間と保存の大きさ（answerKeyed）', (t) => {
+    const n = Number(process.env.VTL_BATCH_N ?? 100);
+    const byId = {};
+    const events = {};
+    let lines = 0;
+    let vEvents = 0;
+    const ms = [];
+    const mb = [];
+    const ends = {};
+    const cards = { keyed: { afterword: 0, qualifying: 0, shown: 0 }, endWhenAsked: { afterword: 0, qualifying: 0, shown: 0 } };
+    const tally = (bucket, s) => {
+      if (s.epilogue.kind !== 'afterword') return;
+      const c = peerCardOf(s);
+      bucket.afterword += 1;
+      if (c.top >= 2) bucket.qualifying += 1;
+      if (c.shown) bucket.shown += 1;
+    };
+    for (let seed = 1; seed <= n; seed += 1) {
+      const life = runLife(seed, 'keyed');
+      const s = life.game.state;
+      ms.push(life.runMs);
+      mb.push(life.saveBytes / 1e6);
+      ends[s.run.end.reason] = (ends[s.run.end.reason] ?? 0) + 1;
+      for (const d of s.decisions) if (d.status === 'answered') byId[d.choiceId] = (byId[d.choiceId] ?? 0) + 1;
+      for (const e of s.events) {
+        if (CONTENT_KEYS.includes(e.textKey) || String(e.textKey).startsWith('life.heavy.')) events[e.textKey] = (events[e.textKey] ?? 0) + 1;
+        if (e.track === 'v') vEvents += 1;
+        if (e.lineNo !== null && e.lineNo !== undefined) lines += 1;
+      }
+      tally(cards.keyed, s);
+      const keyed = answerKeyed(seed);
+      const ending = runSetup(setupFor(seed), (p) => (p.choiceId === 'life.end.consider' && p.instance.options.some((o) => o.id === 'end') ? 'end' : keyed(p)));
+      tally(cards.endWhenAsked, ending.state);
+    }
+    const per = (x) => (x / n).toFixed(2);
+    const fmt = (q, d = 0) => `min ${q.min.toFixed(d)} / p50 ${q.p50.toFixed(d)} / p90 ${q.p90.toFixed(d)} / max ${q.max.toFixed(d)}`;
+    const ids = Object.keys(byId).sort();
+    const group = (title, test) => {
+      const list = ids.filter(test);
+      t.diagnostic(`${title} (per life):`);
+      for (const id of list) t.diagnostic(`  ${id}: ${per(byId[id])}`);
+      const total = list.reduce((x, id) => x + byId[id], 0);
+      t.diagnostic(`  total: ${per(total)}`);
+      return total;
+    };
+    t.diagnostic(`lives ${n}; ends ${JSON.stringify(ends)}`);
+    const heavy = group('heavy events', (id) => id.startsWith('life.heavy.'));
+    const offers = group('project offers', (id) => id.startsWith('dream.'));
+    const other = group('other major choices', (id) => !id.startsWith('life.heavy.') && !id.startsWith('dream.'));
+    t.diagnostic(`major choices per life: all ${per(heavy + offers + other)}, without heavy events ${per(offers + other)}, other only ${per(other)}`);
+    t.diagnostic('content records per life:');
+    for (const key of Object.keys(events).sort()) t.diagnostic(`  ${key}: ${per(events[key])}`);
+    t.diagnostic(`V events per life ${per(vEvents)}, lines per life ${per(lines)}`);
+    for (const [label, c] of Object.entries(cards)) {
+      t.diagnostic(`peer card (${label}): afterword lives ${c.afterword}, with a peer of 2+ records ${c.qualifying}, with the card ${c.shown}${c.afterword ? ` (${((100 * c.shown) / c.afterword).toFixed(0)}% of afterword lives)` : ''}`);
+    }
+    t.diagnostic(`run ms: ${fmt(quantiles(ms))}`);
+    t.diagnostic(`save MB: ${fmt(quantiles(mb), 2)}`);
+  });
+}
