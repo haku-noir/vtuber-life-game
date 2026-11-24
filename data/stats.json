@@ -1,0 +1,79 @@
+{
+  "schema": "vtl-stats-dataset/1",
+  "statsVersion": "2026-11-24.1",
+  "retrievedDate": "2026-11-24",
+  "roles": "出典の値と利用条件を読んだ人: Claude。同梱するかを決めた人: 利用者",
+  "notes": "人生の位置（補助表示）用。同梱するのは、引用条件を確かめた論文・公開レポートの少数の数値だけ。ランキング・一覧サイト、個人の集計の値は含めない。定期更新・取り込みはしない。",
+  "sources": [
+    {
+      "sourceId": "M16",
+      "title": "Streams Charts「VTuber Viewership Q2 2026」",
+      "url": "https://streamscharts.com/news/vtuber-viewership-q2-2026",
+      "publishedDate": "2026-07-27",
+      "retrievedDate": "2026-11-24",
+      "definition": "Streams Charts と VSTATS が追跡した生配信のVTuberチャンネル（Twitch、YouTube、Kick）",
+      "sourceType": "public_report",
+      "reliability": "A",
+      "citationTermsChecked": false,
+      "bundled": false,
+      "notes": "同梱しない（利用者の決定）。利用条件のページは読めず、全著作権の表示だけがある。題名とURLだけを示す。"
+    },
+    {
+      "sourceId": "M18",
+      "title": "矢野経済研究所「VTuber市場に関する調査を実施（2025年）」",
+      "url": "https://www.yano.co.jp/press-release/show/press_id/3806",
+      "publishedDate": "2025-04-28",
+      "retrievedDate": "2026-11-24",
+      "definition": "国内でVTuberの事務所・企画を運営する事業者の売上（海外の事業を含む）",
+      "sourceType": "public_report",
+      "reliability": "A",
+      "citationTermsChecked": false,
+      "bundled": false,
+      "notes": "同梱しない（利用者の決定）。利用規約は、報道以外の目的の引用・転載に広報への問い合わせを求めている。題名とURLだけを示す。"
+    },
+    {
+      "sourceId": "M24",
+      "title": "「Virtual Stars, Real Fans: Understanding the VTuber Ecosystem」（WWW 2025、arXiv:2502.01553）",
+      "url": "https://arxiv.org/abs/2502.01553",
+      "publishedDate": "2025-02-03",
+      "retrievedDate": "2026-11-24",
+      "definition": "中国 Bilibili のVTuber。活動中の人数とフォロワーの多い人数は、論文が VTBs.moe から引いた値",
+      "sourceType": "paper",
+      "reliability": "B",
+      "citationTermsChecked": true,
+      "bundled": true,
+      "license": "CC BY-SA 4.0（https://creativecommons.org/licenses/by-sa/4.0/）",
+      "credit": "「Virtual Stars, Real Fans: Understanding the VTuber Ecosystem」、The ACM Web Conference 2025（WWW 2025）、arXiv:2502.01553、CC BY-SA 4.0",
+      "notes": "同梱する（利用者の決定）。arXivの論文のページが示すライセンスは CC BY-SA 4.0。同梱するのは本文の2つの数（100万フォロワー超が35、活動中が6,000超）だけで、どちらも論文が VTBs.moe から引いた執筆時点の値。上位の割合はこの2つから計算したもので、論文にはない。翌月の更新の率は条件付きの率なので同梱しない。作者名は製品の統計データに入れない（36.7のUP10）。"
+    },
+    {
+      "sourceId": "M25",
+      "title": "「Can't believe I'm crying over an anime girl」（CHI 2025、arXiv:2504.13421）",
+      "url": "https://arxiv.org/abs/2504.13421",
+      "publishedDate": "2025-04-18",
+      "retrievedDate": "2026-11-24",
+      "definition": "論文が引いた Streams Charts の2023年の集計（YouTube と Twitch）",
+      "sourceType": "paper",
+      "reliability": "B",
+      "citationTermsChecked": false,
+      "bundled": false,
+      "notes": "同梱しない（利用者の決定）。arXivの配布の許可だけで、第三者の利用の許可はない。値は Streams Charts の記事からの孫引き。題名とURLだけを示す。"
+    }
+  ],
+  "series": [
+    {
+      "seriesId": "LP05",
+      "label": "Bilibiliで100万フォロワー超のVTuber（活動中6,000超のうち）",
+      "unit": "割合",
+      "evidenceClass": "estimate",
+      "formula": "threshold_share_with_lower_bound_denominator",
+      "inputs": { "count": 35, "denominator": 6000 },
+      "inputIds": { "count": "M24: 100万フォロワー超のVTuberの数（VTBs.moe）", "denominator": "M24: 一覧にある活動中のVTuberの数（6,000超、下限）" },
+      "inputClasses": ["statistic"],
+      "sourceIds": ["M24"],
+      "period": "2024（論文の執筆時点）",
+      "placeholder": false,
+      "note": "分母は「6,000超」なので、割合は上限（未満）として示す。中国の Bilibili のフォロワーで、YouTube の登録者とは測り方が違う。"
+    }
+  ]
+}

@@ -15,6 +15,8 @@ export { seedsFromMaster } from './core/rng.js';
 export { LOAD_REASONS } from './core/save.js';
 export { PAUSE_REASONS } from './core/session.js';
 export { RefusedError };
+// 人生の位置（computeLifePosition ほか。補助の表示の計算で、ゲームの状態を変えない。CHARACTER D9）。
+export * as lifePosition from './lifepos/index.js';
 
 // 開始設定 { seeds, person, runSetup, provenance, world }（quickStart）。choices を省けば QS1。
 export function quickStart({ params, seeds, choices }) {
