@@ -79,7 +79,8 @@ test('person: 後継の名義は使っていない台帳の名前と、前と違
   assert.ok(PARAMS.v.nameLedger.some((n) => n.id === p2.nameId && n.value === p2.label));
   assert.equal(p2.settings.nameId, p2.nameId);
   assert.notEqual(p2.settings.appearance.id, s.runSetup.appearance.id);
-  assert.equal(p2.settings.personaStyle.primary, 'natural');
+  // 後継の名義の見せ方は公開表現の領域の履歴が持つので、名義の設定には入れない（EXPRESSION D10）。
+  assert.equal(p2.settings.personaStyle, undefined);
   const cp = p2.settings.characterProfile;
   assert.ok(PARAMS.v.species.some((x) => x.id === cp.species) && PARAMS.v.firstPerson.some((x) => x.id === cp.firstPerson));
   // キャラ設定から決まる値（設定上の誕生日とファンアートのタグ）も、後継の名義の settings に持つ（PERSON D8、CONTENT D4）。

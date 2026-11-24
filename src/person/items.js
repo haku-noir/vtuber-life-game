@@ -63,7 +63,9 @@ export const ITEMS = Object.freeze([
   item('v.persona.label', V, ['persona.label', 'persona.nameId', 'nameCandidateId'], 'uniform', 'ゲーム設定', ['v.nameLedger'], '33.3、PERSON D7'),
   item('v.mainActivity', V, ['persona.format', 'persona.liveMode', 'mainActivityId'], 'weighted', '仮置き', ['v.mainActivity'], '4.1、4.2、P-18b'),
   item('v.appearance', V, ['appearance'], 'uniform', '仮置き', ['v.appearance'], '33.3、P-18b'),
-  item('v.personaStyle', V, ['personaStyle'], 'default', 'ゲーム設定', ['v.personaStyleDefault'], '30.4、33.3'),
+  // 見せたいキャラ（EXPRESSION D3）。QS1（引き直し0回）は既定の自然体、ランダム変更では引く（決め方は quickStart が直す）。
+  item('v.personaStyle.primary', V, ['personaStyle.primary'], 'default', 'ゲーム設定', ['v.personaStyleDefault', 'v.personaStyleDraw', 'v.personaStyles'], '30.4、30.5、33.3、EXPRESSION D3'),
+  item('v.personaStyle.secondary', V, ['personaStyle.secondary'], 'default', 'ゲーム設定', ['v.personaStyleDefault', 'v.personaStyleDraw', 'v.personaStyles'], '30.5、33.3、EXPRESSION D3'),
   item('v.policy', V, ['policy'], 'uniform', '仮置き', ['v.policy', 'v.policyDistances'], '4.1、P-18b'),
   item('v.topics', V, ['topics'], 'default', 'ゲーム設定', ['v.topicsDefault'], '4.1'),
   cs('firstPerson', 'random_consistent', ['v.firstPerson', 'v.compat.firstPerson', 'v.compat.levels']),
@@ -116,6 +118,9 @@ export const SETUP_ITEMS = Object.freeze([
   si('v.characterProfile.occupation', 'v.occupations', 'occupation', 'occupation'),
   si('v.characterProfile.status', 'v.statuses', 'status', 'status'),
   si('v.characterProfile.formerTitle', null, 'formerTitle', 'formerTitle'),
+  // 見せたいキャラ（EXPRESSION D3）。主は「自然体」か候補、副は「なし」か主と違う候補。自由入力はない。
+  si('v.personaStyle.primary', 'v.personaStyles', null, null),
+  si('v.personaStyle.secondary', 'v.personaStyles', null, null),
   si('v.mainActivity', 'v.mainActivity', null, null),
   si('v.policy', 'v.policy', null, null),
   si('v.dream', 'v.dreams', null, null),
@@ -126,6 +131,11 @@ export const SETUP_KEYS = Object.freeze(SETUP_ITEMS.map((i) => i.key));
 // 候補は夢と公演の役割の組（v.dreams。並びはたねコードの番号）で、「未設定」に戻すのは空欄（blank）の指定。
 export const UNGROUPED_KEYS = Object.freeze(['v.dream']);
 export const WORLD_PREFIX = 'world.';
+// 見せたいキャラの候補の印（EXPRESSION D3）。主の「自然体」と、副の「なし」（開始設定では null）。
+export const STYLE_NATURAL = 'natural';
+export const STYLE_NONE = 'none';
+export const STYLE_PRIMARY = 'v.personaStyle.primary';
+export const STYLE_SECONDARY = 'v.personaStyle.secondary';
 // 自由入力の値を置く候補IDの印（characterProfile の欄の値。語は characterProfile.custom にある）。
 export const CUSTOM = 'custom';
 

@@ -93,7 +93,8 @@ export const ITEM_LABELS = Object.freeze({
   'v.persona.label': 'Vの名前',
   'v.mainActivity': '主活動',
   'v.appearance': '見た目',
-  'v.personaStyle': '見せたいキャラ',
+  'v.personaStyle.primary': '見せたいキャラ',
+  'v.personaStyle.secondary': '見せたいキャラ（副）',
   'v.policy': '活動の方針',
   'v.topics': '題材',
   'v.characterProfile.firstPerson': '一人称',
@@ -168,9 +169,10 @@ export function appearanceLine(a) {
   return `${HAIR_LABELS[a.hair] ?? a.hair}の髪、${OUTFIT_LABELS[a.outfit] ?? a.outfit}、色 ${a.color}`;
 }
 
-export function styleLabel(style) {
-  const main = STYLE_LABELS[style.primary] ?? style.primary;
-  return style.secondary ? `${main}＋${STYLE_LABELS[style.secondary] ?? style.secondary}` : main;
+// 見せたいキャラの表示名（「クール＋PON」）。rows は候補の写し（params.v.personaStyles）。
+export function styleLabel(style, rows = []) {
+  const name = (id) => STYLE_LABELS[id] ?? (rows.find((r) => r.id === id) ?? {}).label ?? id;
+  return style.secondary ? `${name(style.primary)}＋${name(style.secondary)}` : name(style.primary);
 }
 
 export function topicLabel(topics) {

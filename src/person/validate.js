@@ -5,7 +5,7 @@ import { ageOn, fromDay } from '../core/calendar.js';
 import { hashJson } from '../core/hash.js';
 import { HOUSEHOLD_STATUSES, PARTNER_ID } from './household.js';
 import { ENTRIES, HOWS, sanitizeItem } from './choices.js';
-import { CUSTOM, ITEMS, METHODS, WORLD_PREFIX, setupItem } from './items.js';
+import { CUSTOM, ITEMS, METHODS, STYLE_NATURAL, WORLD_PREFIX, setupItem } from './items.js';
 import { monthsBetween, PERSON_ID } from './person.js';
 import { characterFactsOf } from './vsetup.js';
 
@@ -188,7 +188,14 @@ function checkRunSetup(out, params, rs, prov) {
   if (!isObj(rs.policy) || !v.policy.some((p) => p.id === rs.policy.id) || !v.policyDistances.includes(rs.policy.distance) || typeof rs.policy.voiceTraining !== 'boolean') {
     out.push('policy is invalid');
   }
-  if (!isObj(rs.personaStyle) || typeof rs.personaStyle.primary !== 'string') out.push('personaStyle is invalid');
+  // 見せたいキャラ（EXPRESSION D3）: 主は自然体か候補、副は null か主と違う候補、主が自然体なら副は null。
+  const styleIds = v.personaStyles.map((r) => r.id);
+  const ps = rs.personaStyle;
+  if (!keysEqual(ps, ['primary', 'secondary'])
+    || !(ps.primary === STYLE_NATURAL || styleIds.includes(ps.primary))
+    || !(ps.secondary === null || (styleIds.includes(ps.secondary) && ps.secondary !== ps.primary && ps.primary !== STYLE_NATURAL))) {
+    out.push('personaStyle is invalid');
+  }
   if (!isObj(rs.topics) || typeof rs.topics.main !== 'string') out.push('topics is invalid');
   const cp = rs.characterProfile;
   if (!isObj(cp)) { out.push('characterProfile is missing'); return; }

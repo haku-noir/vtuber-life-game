@@ -4,7 +4,7 @@
 // 引く項目の倍率には、すでに決まった項目と、後に来る項目でも固定してある項目との整合の倍率を掛ける。
 
 import { bindRng } from '../core/rng.js';
-import { CUSTOM } from './items.js';
+import { CUSTOM, STYLE_NATURAL, STYLE_NONE, STYLE_PRIMARY, STYLE_SECONDARY } from './items.js';
 import { pickRow } from './draw.js';
 
 // 種族と、職業・地位の候補 id の整合の倍率（P-14）。表にない組合せはギャップとして許容（1.0）。
@@ -134,7 +134,37 @@ export function characterFactsOf(params, cp) {
   return { birthday, fanArtTag };
 }
 
-export function generateV(params, vSeed, person, fixed = new Map()) {
+// 見せたいキャラ（EXPRESSION D3）。draw が false（QS1、引き直し0回）なら既定の自然体。true（ランダム変更）なら、主を
+// v.personaStyleDraw.naturalShare の割合で自然体、ほかは候補から一様に、副を secondaryShare の割合で主と違う候補から一様に引く。
+// 固定した値はそのまま使い、固定した副は主の候補から除く（固定した副があれば主を自然体にしない）。組の誤りは choices.js が確かめる。
+export function personaStyleOf(params, rng, fixed = new Map(), draw = false) {
+  const v = params.v;
+  const ids = v.personaStyles.map((r) => r.id);
+  const fp = fixed.get(STYLE_PRIMARY);
+  const fs = fixed.get(STYLE_SECONDARY);
+  const fixedSecondary = fs ? fs.id : undefined;
+  let primary;
+  if (fp) primary = fp.id;
+  else if (!draw) primary = v.personaStyleDefault.primary;
+  else {
+    const mustStyle = fixedSecondary !== undefined && fixedSecondary !== STYLE_NONE;
+    const pool = ids.filter((id) => id !== fixedSecondary);
+    primary = !mustStyle && rng.uniform('vStyle') < v.personaStyleDraw.naturalShare
+      ? STYLE_NATURAL
+      : pool[rng.weighted(pool.map(() => 1), 'vStylePrimary')];
+  }
+  let secondary;
+  if (fs) secondary = fs.id === STYLE_NONE ? null : fs.id;
+  else if (!draw || primary === STYLE_NATURAL) secondary = v.personaStyleDefault.secondary;
+  else {
+    const pool = ids.filter((id) => id !== primary);
+    secondary = rng.uniform('vStyleSecondary') < v.personaStyleDraw.secondaryShare ? pool[rng.weighted(pool.map(() => 1), 'vStyleSecondaryId')] : null;
+  }
+  return { primary, secondary };
+}
+
+// options.drawStyle: 見せたいキャラを引くか（ランダム変更。QS1 と後継の名義は引かない）。
+export function generateV(params, vSeed, person, fixed = new Map(), options = {}) {
   const v = params.v;
   const rng = bindRng('person', vSeed);
   const custom = {};
@@ -199,7 +229,7 @@ export function generateV(params, vSeed, person, fixed = new Map()) {
       outfit: look.outfit,
       color: look.color,
     },
-    personaStyle: { primary: v.personaStyleDefault.primary, secondary: v.personaStyleDefault.secondary },
+    personaStyle: personaStyleOf(params, rng, fixed, options.drawStyle === true),
     policy: { id: policyRow.id, distance: policyRow.value.distance, voiceTraining: policyRow.value.voiceTraining },
     topics: { main: v.topicsDefault.main, secondary: v.topicsDefault.secondary },
     characterProfile,

@@ -5,7 +5,7 @@
 import { RefusedError } from '../core/engine.js';
 import { rolledSeed } from '../core/rng.js';
 import { fixedErrors, fixedMap, normalizeChoices, setupErrors } from './choices.js';
-import { ITEMS } from './items.js';
+import { ITEMS, STYLE_PRIMARY, STYLE_SECONDARY } from './items.js';
 import { generatePerson } from './person.js';
 import { generateV } from './vsetup.js';
 
@@ -36,6 +36,8 @@ export function buildProvenance({ runSetup, householdProvenance, choices = norma
       stats = [...householdProvenance.stats];
     }
     if (it.key === 'v.characterProfile.formerTitle' && runSetup.characterProfile.formerTitle === null) method = 'derived';
+    // 見せたいキャラは、ランダム変更（引き直し1回以上）では自然体の割合と候補の一様で引く（EXPRESSION D3）。
+    if ((it.key === STYLE_PRIMARY || it.key === STYLE_SECONDARY) && choices.roll > 0) method = 'weighted';
     const p = { layer: it.layer, method, class: cls, from: [...it.from], basis: it.basis, stats, override: false };
     const f = byKey.get(it.key);
     if (f && f.how !== 'kept') {
@@ -66,7 +68,7 @@ export function quickStart({ params, seeds, choices }) {
   const { person, householdProvenance } = generatePerson(params, seeds.person);
   const before = fixedErrors(params, person, c);
   if (before.length > 0) throw refuse(before);
-  const runSetup = generateV(params, rolledSeed(seeds.v, c.roll), person, fixedMap(c));
+  const runSetup = generateV(params, rolledSeed(seeds.v, c.roll), person, fixedMap(c), { drawStyle: c.roll > 0 });
   const after = setupErrors(params, runSetup);
   if (after.length > 0) throw refuse(after);
   const provenance = buildProvenance({ runSetup, householdProvenance, choices: c });

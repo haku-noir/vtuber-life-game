@@ -119,12 +119,12 @@ v0.1.0 の範囲（利用者、2026-11-18）は仕様21.2の段階A、21.3の段
 | 検討した他の案 | 気質を年齢や職業から決める案: 仕様が禁じている（30.2）。所属を v0.1.0 では個人だけにする案: 33.3が人物の項目として初期所属を挙げており、条件の検査（AT11）も人物にある。所属の効果（制作の支援など）を使うかは活動と生活が決める。 |
 | 決めた人・日付 | Claude（vtl-person）、2026-11-18。仕様30.1、30.2、33.3、34.1、P-18a、全体構成D12に基づく。初期所属を年代の側へ移したのは ERA D7（v0.2.0）。 |
 
-### D7: Vの設定はVシードで作り、名前はテスト用のID、見せたいキャラは自然体、主活動は経歴と開始年から決める
+### D7: Vの設定はVシードで作り、名前はテスト用のID、見せたいキャラはQS1では自然体、主活動は経歴と開始年から決める
 
 | 項目 | 内容 |
 |---|---|
 | 決めたこと | RunSetupTemplate（`setup.runSetup`）の項目と決め方は下の表のとおり。名義の名前はテスト用のIDの台帳（`VT-01`〜`VT-12`）から一様に引き、台帳のid を `persona.nameId` に持つ（名前の台帳 `names/ledger.json` の記録のid。ERA D14）。主活動は動画・Shorts・音楽・配信の4つで、Shortsは2021年以降だけ候補にする。基本の重み1、動画はBG05・BG15・BG30、音楽はBG16・BG24・BG32で×2。さらに開始年ごとの倍率 `yearWeights`（ERA D2 の時代の区分の表を年に写したもの: 動画は2016〜2017年×2、配信は2016〜2017年×0.5・2018〜2019年×1.5・2020〜2022年×1.2、音楽は2020〜2022年×1.2、Shortsは2023〜2026年×1.2。書いていない年は1）を掛ける。見た目は髪・服・色の組だけで、モデルの方式（立ち絵・2D・3D）と制作環境は年代の領域が開始設定の世界の部分で決める（ERA D4）。動画・Shorts・音楽は liveMode `off`、配信は `regular`。活動との距離感 `policy.distance` の値は、4.1の3つ（趣味 `hobby`、本業と両立 `balanced`、将来は専業志向 `career`）とする。QS1の自動の候補（P-18bの継続方針 CS93_00〜CS93_02）は `hobby` と `balanced` だけなので、v0.1.0 では `career` は生まれないが、値の型と検査は3つとも受け付ける。夢は未設定（開始前の設定で選んだときだけ、選んだ候補の規則の形。D13）、重大選択のおまかせはOFF。 |
-| 理由 | 名前は利用者の決定（2026-11-18、「テスト用のID」）で、仕様21.2と全体構成D3（名義はテストID）のとおり。名称の確認（第24章）を入れる版で確認済みの名前に替える。主活動と liveMode はP-18bと4.2のとおりで、距離感の3つの値は4.1にある（P-18bとパラメータ集のJSONには `hobby` と `balanced` だけがある）。Shortsの年の条件は11.2とAT11。見せたいキャラ、夢、おまかせは33.3の初期値。 |
+| 理由 | 名前は利用者の決定（2026-11-18、「テスト用のID」）で、仕様21.2と全体構成D3（名義はテストID）のとおり。名称の確認（第24章）を入れる版で確認済みの名前に替える。主活動と liveMode はP-18bと4.2のとおりで、距離感の3つの値は4.1にある（P-18bとパラメータ集のJSONには `hobby` と `balanced` だけがある）。Shortsの年の条件は11.2とAT11。見せたいキャラ、夢、おまかせは33.3の初期値。見せたいキャラの選び方とランダム変更の引き方は EXPRESSION D3。 |
 | 検討した他の案 | パラメータ集の開発用の仮の架空名（3件）を使う案: 画面は楽しくなるが、名称の確認がなく、同じ名前が繰り返し出る。利用者は採らなかった。 |
 | 決めた人・日付 | 利用者、2026-11-18（名前）。他はClaude（vtl-person）、2026-11-18。仕様4.1、4.2、11.2、33.3、P-18、P-18bに基づく。年ごとの倍率・`nameId`・見た目からモデルの方式を外したことは ERA D2、D4、D14（v0.2.0）。 |
 
@@ -134,7 +134,7 @@ v0.1.0 の範囲（利用者、2026-11-18）は仕様21.2の段階A、21.3の段
 | `nameCandidateId` | 台帳の候補ID（`NM_T07` 等） | 同上 |
 | `mainActivityId` | `CS92_00`〜`CS92_03` | 経歴と開始年による重み付きの抽選 |
 | `appearance` | `{ id: 'CS91_0x', hair, outfit, color }` | P-18bの3組の髪・服・色から一様（モデルの方式は年代の世界の部分） |
-| `personaStyle` | `{ primary: 'natural', secondary: null }` | 既定の「自然体」（30.4、33.3） |
+| `personaStyle` | `{ primary: 'natural'｜'PT01'〜'PT36'（PT25を除く）, secondary: null｜主と違う候補 }` | QS1（引き直し0回）は既定の「自然体」（30.4、33.3）。ランダム変更では、主を `v.personaStyleDraw.naturalShare`（0.5）の割合で自然体、ほかは候補から一様に、副を `secondaryShare`（0.5）の割合で主と違う候補から一様に引く。開始前の設定で主と副を選べ、主が自然体なら副はない（EXPRESSION D3） |
 | `policy` | `{ id: 'CS93_0x', distance: 'hobby'｜'balanced'｜'career', voiceTraining: true｜false }` | P-18bの3つから一様（`hobby`、`balanced` だけが出る） |
 | `topics` | `{ main: 'broad', secondary: null }` | 既定の「幅広く」（4.1） |
 | `characterProfile` | D8 | D8 |
@@ -172,7 +172,7 @@ v0.1.0 の範囲（利用者、2026-11-18）は仕様21.2の段階A、21.3の段
 項目の一覧（v0.1.0）:
 
 - 人物: `startYear`、`startDate`、`ageAtStart`、`birthDay`、`background`、`work`、`career`、`aptitude`、`skillsInitial`、`life.region`、`life.motivation`、`life.livingCostYen`、`life.openingBalanceYen`、`household`、`coreDisposition`、`naturalSpeech`。初期所属とモデルの方式の由来は、年代の世界の部分 `setup.world.provenance` にある（ERA D7、D4）。
-- V: `persona.label`（`persona.nameId` を含む）、`mainActivity`（`persona.format` と `persona.liveMode` を含む）、`appearance`、`personaStyle`、`policy`、`topics`、`characterProfile.<CS01〜CS15の各項目と formerTitle>`、`dream`、`omakase`。
+- V: `persona.label`（`persona.nameId` を含む）、`mainActivity`（`persona.format` と `persona.liveMode` を含む）、`appearance`、`personaStyle.primary`、`personaStyle.secondary`、`policy`、`topics`、`characterProfile.<CS01〜CS15の各項目と formerTitle>`、`dream`、`omakase`。
 - `person.id`、`person.ageMonthsAtStart`、`person.coreDispositionHash`、`runSetup.nameCandidateId`、`runSetup.mainActivityId` は他の値から導いた補助の欄で、由来は元の項目（`ageAtStart`・`birthDay`、`coreDisposition`、`persona.label`、`mainActivity`）に含める。
 - 別年代の開始設定（D11 の `setup.relocate`）は、由来の見出しに `relocated: { fromYear, toYear }` を足す。項目の決め方は元のまま。
 - QS1 では `override` は常に `false`、`playerOverrides` は空。QS2・QS3・たねでプレイヤーが決めたVの項目（`pick`・`free`・`blank`）は `method: 'player'`、`class: 'プレイヤー'`、`override: true` で `playerOverrides` に並び、ロックや依存で残した項目（`kept`）は元の決め方のまま `kept: true` を足す（CHARACTER D5）。人物の項目は上書きされない（AT138）。
@@ -211,7 +211,7 @@ v0.1.0 の範囲（利用者、2026-11-18）は仕様21.2の段階A、21.3の段
 | 決めた人・日付 | Claude（vtl-person）、2026-11-18。全体構成D1〜D3、D5、D9、D10、仕様17.4に基づく。`relocate` と `personaInit` は ERA D8、D10（v0.2.0）。 |
 
 - 別年代の人物 `relocate({ params, setup, startYear })`: 開始年は開始年の候補の中で、元と違う年。開始日と誕生日を同じ年数だけずらし（2月29日は28日。開始時の満年齢と月齢が元と同じになる誕生日にする）、ほかの人物の値とVの設定は写すだけ。経歴の候補には年代で変わるサービスの名前がないので、経歴の文は置き換えない（AT88の一部。試験で確かめる）。
-- 後継の名義のVの設定 `personaInit.build(ctx, { personaId, fromPersona })`: 名前はこの人生でまだ使っていない台帳の名前、見た目は前の名義と違う組、見せたいキャラは自然体、キャラ設定は開始時と同じ規則（Vシードの代わりに世界シードと名義の id から作ったシード）。返す `{ label, nameId, appearance, personaStyle, characterProfile, characterFacts }` を核が名義の器の `settings` に持つ。人物（中の人）の値は変えない。
+- 後継の名義のVの設定 `personaInit.build(ctx, { personaId, fromPersona })`: 名前はこの人生でまだ使っていない台帳の名前、見た目は前の名義と違う組、キャラ設定は開始時と同じ規則（Vシードの代わりに世界シードと名義の id から作ったシード）。返す `{ label, nameId, appearance, characterProfile, characterFacts }` を核が名義の器の `settings` に持つ。後継の名義の見せたいキャラは返さない（公開表現の領域の履歴が持ち、前の名義から引き継ぐか、転換期の見直しで選び直す。EXPRESSION D10）。人物（中の人）の値は変えない。
 - `quickStart({ params, seeds, choices })` は `{ person, runSetup, provenance }` を返す純粋な関数（同じ入力から同じ出力）。核の `quickStart` がこれに `seeds` と世界の部分を足して画面に返す。`choices` はVの項目だけを固定でき、人物の入力の上書きを受け取る引数は持たない（AT138）。`choices` に始められない理由（CHARACTER D6）があれば、開始設定を作らず `RefusedError`（`errors` に理由の一覧）で拒む。
 - 試験のためだけに、内部の関数 `generatePerson(params, personSeed, { pin })` が開始年・年齢・BGを固定できる（AT01、AT137、AT139）。`src/api.js` からは呼べない。
 
@@ -242,6 +242,8 @@ v0.1.0 の範囲（利用者、2026-11-18）は仕様21.2の段階A、21.3の段
 | `v.nameLedger` | テスト用のID `VT-01`〜`VT-12` | PERSON D7・ゲーム設定（利用者、2026-11-18） |
 | `v.appearance`、`v.mainActivity`、`v.policy` | P-18bの候補（ID、値、年の条件、経歴の倍率） | P-18b・仮置き |
 | `v.personaStyleDefault`、`v.topicsDefault` | `natural`、`broad` | P-18、30.4、4.1・ゲーム設定 |
+| `v.personaStyles` | 見せたいキャラの35候補（PT01〜PT24、PT26〜PT36）の id・名前・中立的な意味、PT08・PT09・PT12 の言い換えの名前。並びはたねコードの候補の番号（主は先頭に自然体、副は先頭になし） | 30.4、35.2、P-01、P-02・ゲーム設定（公開表現の候補表 `styles` の写し。公開表現の試験が照合する。EXPRESSION D3） |
+| `v.personaStyleDraw` | `{ naturalShare: 0.5, secondaryShare: 0.5 }` | EXPRESSION D3・仮置き |
 | `v.species`、`v.occupations`、`v.statuses` | SP01〜SP16、JB01〜JB30、ST01〜ST16（ID と名前、ST09の前の肩書きの要否） | P-12、P-13、P-16・仮置き |
 | `v.compat.*` | 倍率（1.5／1.0／0）、種族の行（自然・選ばない）、職業×地位の組（自然・選ばない）、一人称の行 | P-14・仮置き |
 | `v.firstPerson`、`v.call`、`v.catchphraseDefault` | CS01の14個、CS02の5つ、「なし」 | P-15、P-18・仮置き |
@@ -274,13 +276,13 @@ v0.1.0 の範囲（利用者、2026-11-18）は仕様21.2の段階A、21.3の段
 | `ageAtStart`、`ageMonthsAtStart` | 開始時の満年齢、月齢 | 生活 | |
 | `background` | `{ id, category, kind, lifeProfile, label }` | 生活 | 仕事の型と文面。活動は読まない（技術は `skillsInitial` に入っている） |
 | `work` | `{ profile: 'salary'｜'shift'｜'student'｜'creative'｜'care'｜'homemaker', backgroundId, monthlyIncomeYen, hoursPerWeek }` | 生活 | 開始時の本業・通学の収入と週の時間。転職・退職の後は生活の状態が正 |
-| `career` | `{ employment, education, experience, qualifications }`（D3の記録） | 生活、年代 | 文面と出来事の条件だけ（年代は初期所属の練習年数の条件。ERA D7）。記録から技術を計算し直さない |
+| `career` | `{ employment, education, experience, qualifications }`（D3の記録） | 生活、年代、公開表現 | 文面と出来事の条件だけ（年代は初期所属の練習年数の条件。ERA D7。公開表現は `experience` の `axes` だけを、好きな話題の出来事の条件に使う。EXPRESSION D6）。記録から技術を計算し直さない |
 | `aptitude` | 核の軸のidをキーにしたオブジェクト、各0〜1 | 活動 | 使うなら伸びの速さだけに使い、画面に出さない。使わなくてもよい |
 | `skillsInitial` | 核の軸のidをキーにしたオブジェクト、各整数0〜100 | 核 | 核が器 `skills` の初期値とデビュー時の値にする |
 | `life` | `{ region: 'regional_family_home'｜'regional_city'｜'metropolitan_area', motivation: 'hobby'｜'expression'｜'professional_interest', livingCostYen, openingBalanceYen }` | 生活（初期資金は核。下の「核に求めること」） | `livingCostYen` は開始時の住まいの家賃を含む月の生活費。首都圏の人には上京の出来事を作らない（3.5） |
 | `household` | `{ status: 'single'｜'dating'｜'married'｜'partnered', singleParent, partner: null｜{ id: 'np1', cohabiting, incomeBand: 'low'｜'mid'｜'high'｜null, careShare: 0.30〜0.70｜null, goodness: 60〜85 }, children: [{ id: 'nc1', ageMonthsAtStart }], birthRole: 'self'｜'partner'｜'not_applicable' }` | 生活 | 生活が `areas.life` の HouseholdState の初期値にする。育児の時間・費用・活動時間帯は生活の調整値で計算する |
-| `coreDisposition`、`coreDispositionHash` | 8軸0〜1、検査用のハッシュ | 活動、生活（読むだけ） | 文面や選択の傾向に使ってよいが、登録者・再生・技術・収支の倍率にしない（30.2、30.5） |
-| `naturalSpeech` | `{ firstPerson, acknowledgement }` | なし（v0.1.0） | 素がにじむ出来事（EV56、EV69）の版で使う |
+| `coreDisposition`、`coreDispositionHash` | 8軸0〜1、検査用のハッシュ | 活動、生活、公開表現（読むだけ） | 文面や選択の傾向に使ってよいが、登録者・再生・技術・収支の倍率にしない（30.2、30.5） |
+| `naturalSpeech` | `{ firstPerson, acknowledgement }` | 公開表現 | 素がにじむ出来事（EV56、EV69）の一言にだけ使う（公開された場面の発言として記録の引数に入る。EXPRESSION D7）。声には入れない |
 
 `setup.runSetup`（RunSetupTemplate、Vシード）:
 
@@ -290,7 +292,7 @@ v0.1.0 の範囲（利用者、2026-11-18）は仕様21.2の段階A、21.3の段
 | `appearance` | `{ id, hair, outfit, color }` | 画面 | モデルの方式は年代の世界の部分 `setup.world.avatar` と `ctx.world` |
 | `policy` | `{ id, distance: 'hobby'｜'balanced'｜'career', voiceTraining }` | 活動、生活 | `distance` は4.1の活動との距離感（趣味／本業と両立／将来は専業志向）。QS1は `hobby` と `balanced` だけを作るが、3つとも受け付ける。`voiceTraining` はボイトレの習慣（4.1、4.3、P-22 `lesson`） |
 | `topics` | `{ main: 'broad', secondary: null }` | 活動（使うなら） | |
-| `personaStyle` | `{ primary: 'natural', secondary: null }` | なし（v0.1.0） | |
+| `personaStyle` | `{ primary, secondary }`（D7） | 公開表現 | 最初の名義の見せ方。以後の見せ方（見直しと後継の名義）は公開表現の領域の履歴にある（EXPRESSION D2、D10）。計算に使わない |
 | `characterProfile` | CS01〜CS15の候補IDと `formerTitle`。自由入力の欄は `custom` で、語は `custom.<欄>` | 画面（人物の読取り経由）。文面は声（核の `voiceOf`）を通す | 計算に使わない（34.4、34.12）。他の領域は読まず、声の語だけを使う（CHARACTER D2） |
 | `characterFacts` | `{ birthday: 'MM-DD'｜null, fanArtTag: 文字列｜null }`。キャラ設定から決まる値で、設定上の誕生日（CS07 の候補の月日。自由入力の設定は年齢だけなので null）と、ファンアートのタグ（CS09 の候補の語か自由入力の語。なければ null） | 活動（設定上の誕生日とファンアートの出来事。ACTIVITY D20） | 人物が `characterProfile` と同時に作り、検査で `characterProfile` と同じ中身であることを確かめる。他の領域はキャラ設定の候補IDや人物の調整値を読まず、この値だけを読む。記録の条件にだけ使い、計算に使わない（AT105） |
 | `dream` | `null` か `{ definitionId, role, target }` | 夢 | 夢の領域の `slice.init` が今の人生の id に解いて最初の夢にし、規則の中身を確かめる（DREAM D4）。別年代の開始設定はそのまま写す |
