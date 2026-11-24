@@ -3,19 +3,30 @@
 //
 // 受け取るもの:
 //   api       src/api.js の書き出し（試験では偽物でもよい）
-//   params    計算の調整値のファイルの中身 { core, person, activity, life }
+//   params    計算の調整値のファイルの中身 { core, person, era, activity, life, dream }。画面が読むのは、人物の開始年の候補
+//             start.years（別年代の開始年。ERA D10）と年代の futureFrom（架空の将来の印。ERA D2）だけで、変えない
 //   ui        画面の調整値（params/ui.json を入れ子にした値）
 //   store     saves.js の createSaveStore の結果
 //   settings  画面の設定（settings.js）と、それを残す persistSettings(settings)
 //   random    32ビットの元の値を返す関数（ブラウザの乱数）
 //   now       今の日時（Date）を返す関数（書き出すファイルの名前だけに使う）
 
-import { END_REASON, LOAD_REASON, REASON, SAVE_FAILED, speedLabel } from './labels.js';
+import {
+  ANOTHER_ERA_FAILED, COMPARE_BASE_FAILED, COMPARE_OTHER_VERSION, COMPARE_UNREADABLE, END_REASON, LOAD_REASON, REASON, SAVE_FAILED, speedLabel,
+} from './labels.js';
 import { applySetting } from './settings.js';
 import { exportFileName } from './format.js';
 import { buildGraphModel, isMarkerEvent, lastIndexOf, spanFor, toMarker } from './graph-model.js';
+import { SIDES, buildCompare, canCompare, readLife } from './compare-model.js';
 
-const SCREENS_WITH_GAME = new Set(['card', 'digest', 'observe', 'epilogue', 'result']);
+const SCREENS_WITH_GAME = new Set(['card', 'digest', 'observe', 'epilogue', 'result', 'compare']);
+
+// 計算の調整値のファイルから、1つの値を読む（なければ null）。
+function paramValue(params, area, name) {
+  const file = params && params[area];
+  const entry = file && file.entries ? file.entries[name] : null;
+  return entry ? entry.value : null;
+}
 
 export function createController({ api, params, ui, store, settings, persistSettings = () => {}, random, now = () => new Date() }) {
   const listeners = new Set();
@@ -37,6 +48,11 @@ export function createController({ api, params, ui, store, settings, persistSett
   let lastFrame = null;
   let dirty = false;
   let saving = { pending: null, queued: false };
+  // 比較の元の要約（ERA D13。置き場の1件）。タイトルへ戻るときと、比較の元を置いたときに読み直す。
+  let compareInfo = null;
+  let compareMemo = { key: null, model: null };
+  const futureFrom = paramValue(params, 'era', 'futureFrom');
+  const startYears = Array.isArray(paramValue(params, 'person', 'start.years')) ? paramValue(params, 'person', 'start.years') : [];
   // 週グラフの見え方（UI D4）。追従と「最新へ」は停止の理由を変えない（AT24）。
   let graph = { range: settings.graphRange, following: true, end: null, axis: null };
 
@@ -103,12 +119,29 @@ export function createController({ api, params, ui, store, settings, persistSett
     return ui.events.pageSize;
   }
 
+  // 名義ごとのチャンネル（ERA D8）。チャンネルを持つ名義だけを作った順に。
+  function channelsOf(personas) {
+    return personas.filter((p) => p.channelId !== null).map((p) => ({ channelId: p.channelId, label: p.label, status: p.status, originName: p.originName }));
+  }
+
+  // 観察の週グラフと作品に出すチャンネル。選んでいなければ核の既定（今の名義のチャンネル。準備中なら最後に開いたチャンネル）。
+  function loadChannelWeeks() {
+    const w = view('weeks', obs.channelId ? { channelId: obs.channelId } : {});
+    obs.weeks = w.rows;
+    obs.weeksInfo = { channelId: w.channelId, label: w.label, openedDate: w.openedDate, closedDate: w.closedDate };
+    obs.currentWeek = view('currentWeek', { channelId: w.channelId });
+    graph = { range: current.graphRange, following: true, end: null, axis: null };
+  }
+
   function freshObs() {
     obs = {
       header: view('header'),
-      weeks: view('weeks').rows,
+      weeks: [],
       weeksInfo: null,
-      currentWeek: view('currentWeek'),
+      currentWeek: null,
+      channelId: null,
+      personas: view('personas'),
+      era: tryView('era.now'),
       events: { v: [], life: [] },
       eventsEnd: { v: false, life: false },
       money: view('money'),
@@ -121,13 +154,12 @@ export function createController({ api, params, ui, store, settings, persistSett
       markers: view('events', {}).filter(isMarkerEvent).map(toMarker).reverse(),
       version: 0,
     };
-    const w = view('weeks');
-    obs.weeksInfo = { channelId: w.channelId, label: w.label, openedDate: w.openedDate, closedDate: w.closedDate };
+    obs.channels = channelsOf(obs.personas);
+    loadChannelWeeks();
     for (const track of ['v', 'life']) {
       obs.events[track] = view('events', { track, limit: pageSize() }).slice();
       obs.eventsEnd[track] = obs.events[track].length < pageSize();
     }
-    graph = { range: current.graphRange, following: true, end: null, axis: null };
     obs.works = { sort: 'recent', shown: ui.works.pageSize, items: [], total: 0 };
     obs.workOpen = null;
     obs.workDetail = null;
@@ -144,7 +176,7 @@ export function createController({ api, params, ui, store, settings, persistSett
     const items = [];
     let total = 0;
     for (let offset = 0; offset < w.shown; offset += 50) {
-      const r = view('activity.works', { sort: w.sort, limit: Math.min(50, w.shown - offset), offset });
+      const r = view('activity.works', { sort: w.sort, limit: Math.min(50, w.shown - offset), offset, channelId: obs.weeksInfo.channelId });
       total = r.total;
       items.push(...r.items);
       if (offset + 50 >= r.total) break;
@@ -175,11 +207,23 @@ export function createController({ api, params, ui, store, settings, persistSett
       monthClosed = monthClosed || Boolean(r.monthClosed);
       newEvents += r.newEvents ?? 0;
     }
+    const before = obs.header;
     obs.header = view('header');
-    obs.currentWeek = view('currentWeek');
+    // 名義が替わった（後継の名義ができた、デビューしてチャンネルが開いた）ら、名義の一覧と年代の読取りを読み直し、
+    // チャンネルを選んでいなければ今の名義のチャンネルへ移る（ERA D8）。
+    if (obs.header.personaCount !== before.personaCount || obs.header.persona.channelId !== before.persona.channelId || obs.header.persona.status !== before.persona.status) {
+      obs.personas = view('personas');
+      obs.channels = channelsOf(obs.personas);
+      obs.era = tryView('era.now');
+      if (obs.channelId === null && view('weeks').channelId !== obs.weeksInfo.channelId) {
+        loadChannelWeeks();
+        weekClosed = true;
+      }
+    }
+    obs.currentWeek = view('currentWeek', { channelId: obs.weeksInfo.channelId });
     if (weekClosed || results.some((r) => r.status !== 'RUNNING')) {
       const last = obs.weeks.length ? obs.weeks[obs.weeks.length - 1].weekIndex : 0;
-      const fresh = view('weeks', { fromIndex: last + 1 });
+      const fresh = view('weeks', { channelId: obs.weeksInfo.channelId, fromIndex: last + 1 });
       if (fresh.rows.length) obs.weeks = obs.weeks.concat(fresh.rows);
       obs.skills = view('skills');
       obs.load = tryView('activity.load');
@@ -187,6 +231,7 @@ export function createController({ api, params, ui, store, settings, persistSett
       obs.skillNotes = tryView('activity.skillNotes');
       obs.weeksInfo = { ...obs.weeksInfo, closedDate: fresh.closedDate };
     }
+    if (monthClosed || newEvents > 0) obs.era = tryView('era.now');
     if (monthClosed) {
       obs.money = view('money');
       obs.policy = tryView('activity.policy');
@@ -260,6 +305,7 @@ export function createController({ api, params, ui, store, settings, persistSett
     dialog = null;
     titleMessage = message;
     titleInfo = await store.peek();
+    compareInfo = await store.peekCompareBase();
     setScreen({ name: 'title' });
     emit();
   }
@@ -273,7 +319,7 @@ export function createController({ api, params, ui, store, settings, persistSett
 
   function goCard() {
     session.setManual(true);
-    setScreen({ name: 'card', card: described ? described.card : null, traits: described ? described.traits ?? [] : [], held: false, elapsed: 0 });
+    setScreen({ name: 'card', card: described ? described.card : null, traits: described ? described.traits ?? [] : [], world: described ? described.world ?? null : null, held: false, elapsed: 0 });
   }
 
   function goDigest() {
@@ -321,23 +367,123 @@ export function createController({ api, params, ui, store, settings, persistSett
     return cards;
   }
 
+  // 結果の全期間の週グラフのチャンネル（名義ごと。登録者を合算しない。ERA D8）。
+  function resultChannel(channelId) {
+    const w = view('weeks', channelId ? { channelId } : {});
+    return { channelId: w.channelId, label: w.label, weeks: w.rows, closedDate: w.closedDate };
+  }
+
+  // 「前の人生と比べる」を出すか: 今の人生が別年代の人生で、比較の元がその元の人生のとき（ERA D13）。
+  function compareAvailable(meta) {
+    const link = meta ? meta.link : null;
+    return Boolean(link && link.kind === 'alternate_era' && compareInfo && compareInfo.runId === link.baseRunId);
+  }
+
   function goResult() {
     dialog = null;
     const summary = view('summary');
+    const meta = view('meta');
     setScreen({
       name: 'result',
       workCards: resultWorks(summary),
       summary,
       header: view('header'),
       epilogue: view('epilogue'),
-      meta: view('meta'),
-      weeks: view('weeks').rows,
-      closedDate: view('weeks').closedDate,
+      meta,
+      channels: channelsOf(view('personas')),
+      channel: resultChannel(null),
       markers: view('events', {}).filter(isMarkerEvent).map(toMarker).reverse(),
       skills: view('skills'),
       skillNotes: tryView('activity.skillNotes'),
+      compare: compareAvailable(meta),
+      alternateYears: startYears.filter((y) => y !== meta.startYear),
     });
     announce('結果');
+  }
+
+  // 結果の全期間の週グラフの形（追従なし）。
+  function resultGraphModel() {
+    if (screen.name !== 'result') return null;
+    const c = screen.channel;
+    return buildGraphModel({
+      weeks: c.weeks,
+      markers: screen.markers,
+      range: 'all',
+      closedDate: c.closedDate,
+      niceSteps: ui.graph.niceSteps,
+      firstIndex: c.weeks.length ? c.weeks[0].weekIndex : 1,
+      futureFrom,
+    });
+  }
+
+  // ---------------- 別年代の人生と比較（ERA D10、D12、D13） ----------------
+
+  // 結果の状態のゲームから、開始年だけを変えた別年代の人生を始める。元の人生の結果の保存を比較の元に置く（前の比較の元は置き換える）。
+  async function startAnotherEra(startYear) {
+    if (!game || game.status !== 'RESULT' || !Number.isInteger(startYear)) return;
+    let setup;
+    try {
+      setup = game.alternateEraSetup({ startYear });
+    } catch {
+      dialog = null;
+      notice = { kind: 'info', text: ANOTHER_ERA_FAILED };
+      emit();
+      return;
+    }
+    const kept = await store.setCompareBase(game);
+    compareInfo = await store.peekCompareBase();
+    dialog = null;
+    let g;
+    let next;
+    try {
+      next = api.describeSetup({ params, setup });
+      g = api.startRun({ params, setup });
+    } catch (error) {
+      detachGame();
+      setScreen({ name: 'error', errorText: error && error.message ? error.message : String(error), startFailed: true });
+      emit();
+      return;
+    }
+    attachGame(g);
+    described = next;
+    notice = kept.ok ? null : { kind: 'info', text: COMPARE_BASE_FAILED };
+    goCard();
+    announce(`同じ人を${startYear}年に置きます`);
+    emit();
+    await requestSave();
+  }
+
+  // 比較の元を読み込み、2つの人生の写しで比較の画面を開く。別の版の保存なら比べない（AT40（一部））。
+  async function openCompare() {
+    if (!game || !compareAvailable(view('meta'))) return;
+    const text = await store.compareBaseText();
+    const r = text === null ? { ok: false, reason: 'none' } : api.loadGame({ params, text });
+    if (!r.ok) {
+      notice = { kind: 'info', text: r.reason === 'other_version' ? COMPARE_OTHER_VERSION : COMPARE_UNREADABLE };
+      emit();
+      return;
+    }
+    const base = readLife(r.game, { topWorks: ui.compare.topWorks });
+    const alt = readLife(game, { topWorks: ui.compare.topWorks });
+    if (!canCompare(base, alt)) {
+      notice = { kind: 'info', text: COMPARE_UNREADABLE };
+      emit();
+      return;
+    }
+    const first = (life) => (life.channels.length ? life.channels[0].channelId : null);
+    setScreen({ name: 'compare', base, alt, channel: { base: first(base), alt: first(alt) }, shown: 'alt' });
+    announce('前の人生と比べる');
+    emit();
+  }
+
+  // 比較の画面の形（チャンネルを選び直したときだけ作り直す）。
+  function compareModel() {
+    if (screen.name !== 'compare') return null;
+    const key = `${screen.seq}|${screen.channel.base}|${screen.channel.alt}`;
+    if (compareMemo.key !== key) {
+      compareMemo = { key, model: buildCompare({ base: screen.base, alt: screen.alt, channel: screen.channel, futureFrom, niceSteps: ui.graph.niceSteps }) };
+    }
+    return compareMemo.model;
   }
 
   // 読み込んだゲームを、計算の状態に合った画面で始める（UI D1）。
@@ -642,6 +788,7 @@ export function createController({ api, params, ui, store, settings, persistSett
 
   // 今の画面で押せる操作の名前（描画と試験が使う）。人物の引き直し・ロック・編集の操作はどこにもない（AT127）。
   function actions() {
+    if (dialog && dialog.kind === 'anotherEra') return ['selectYear', 'cancelDialog'].concat(dialog.selected ? ['confirmDialog'] : []);
     if (dialog) return ['confirmDialog', 'cancelDialog'].concat(dialog.kind === 'confirmNew' ? ['exportSave'] : []);
     const list = [];
     switch (screen.name) {
@@ -667,13 +814,22 @@ export function createController({ api, params, ui, store, settings, persistSett
           if (obs && obs.works.items.length < obs.works.total) list.push('worksMore');
           if (obs && obs.workOpen) list.push('closeWork');
           if (!graph.following) list.push('graphLatest');
+          if (obs && obs.channels.length > 1) list.push('graphChannel');
         }
         break;
       case 'epilogue':
         list.push('next', screen.held ? 'toResult' : 'hold', 'skip');
         break;
       case 'result':
-        list.push('nextLife', 'exportSave', 'toTitle');
+        list.push('nextLife');
+        if (screen.alternateYears.length) list.push('anotherEra');
+        if (screen.compare) list.push('compare');
+        if (screen.channels.length > 1) list.push('resultChannel');
+        list.push('exportSave', 'toTitle');
+        break;
+      case 'compare':
+        list.push('compareShow', 'backToResult', 'toTitle');
+        if (SIDES.some((side) => screen[side].channels.length > 1)) list.push('compareChannel');
         break;
       case 'error':
         list.push('resumeLast', 'exportSave', 'toTitle');
@@ -712,8 +868,15 @@ export function createController({ api, params, ui, store, settings, persistSett
       if (type === 'cancelDialog') {
         dialog = null;
         emit();
+      } else if (type === 'selectYear' && dialog.kind === 'anotherEra') {
+        if (dialog.years.includes(payload)) {
+          dialog = { ...dialog, selected: payload };
+          emit();
+        }
       } else if (type === 'confirmDialog') {
-        if (dialog.kind === 'confirmNew') await startNew();
+        if (dialog.kind === 'anotherEra') {
+          if (dialog.selected !== null) await startAnotherEra(dialog.selected);
+        } else if (dialog.kind === 'confirmNew') await startNew();
         else if (dialog.kind === 'confirmReplace') await adoptImported(dialog.game);
         else if (dialog.kind === 'confirmEnd') {
           confirmEnd();
@@ -764,8 +927,28 @@ export function createController({ api, params, ui, store, settings, persistSett
         if (type === 'nextLife') {
           dialog = { kind: 'confirmNew', info: titleInfo, fromResult: true };
           emit();
+        } else if (type === 'anotherEra' && screen.alternateYears.length) {
+          const meta = view('meta');
+          dialog = { kind: 'anotherEra', years: screen.alternateYears.slice(), fromYear: meta.startYear, selected: null, replacesBase: Boolean(compareInfo && compareInfo.runId !== meta.runId) };
+          emit();
+        } else if (type === 'compare' && screen.compare) await openCompare();
+        else if (type === 'resultChannel' && screen.channels.some((c) => c.channelId === payload)) {
+          screen = { ...screen, channel: resultChannel(payload) };
+          emit();
         } else if (type === 'toTitle') await goTitle();
         else if (type === 'exportSave') return exportData();
+        break;
+      case 'compare':
+        if (type === 'compareChannel' && payload && SIDES.includes(payload.side) && screen[payload.side].channels.some((c) => c.channelId === payload.channelId)) {
+          screen = { ...screen, channel: { ...screen.channel, [payload.side]: payload.channelId } };
+          emit();
+        } else if (type === 'compareShow' && SIDES.includes(payload)) {
+          screen = { ...screen, shown: payload };
+          emit();
+        } else if (type === 'backToResult') {
+          goResult();
+          emit();
+        } else if (type === 'toTitle') await goTitle();
         break;
       case 'error':
         if (type === 'resumeLast') {
@@ -860,10 +1043,25 @@ export function createController({ api, params, ui, store, settings, persistSett
       case 'graphLatest':
         graph = { ...graph, following: true, end: null, axis: null };
         break;
+      case 'graphChannel':
+        if (!obs || !obs.channels.some((c) => c.channelId === payload)) return;
+        obs.channelId = payload === view('weeks').channelId ? null : payload;
+        loadChannelWeeks();
+        obs.works = { ...obs.works, shown: ui.works.pageSize };
+        obs.workOpen = null;
+        obs.workDetail = null;
+        loadWorks();
+        obs.version += 1;
+        break;
       default:
         return;
     }
     emit();
+  }
+
+  function firstWeekIndex() {
+    if (obs.weeks.length) return obs.weeks[0].weekIndex;
+    return obs.currentWeek ? obs.currentWeek.weekIndex : 1;
   }
 
   // 過去へ（負）・新しい方へ（正）週の数だけ動かす。最後の週まで戻れば追従に戻る。停止の理由は変えない（AT24）。
@@ -871,11 +1069,12 @@ export function createController({ api, params, ui, store, settings, persistSett
     if (!obs || !Number.isInteger(delta) || delta === 0) return;
     const lastIndex = lastIndexOf(obs.weeks, obs.currentWeek);
     if (graph.range === 'all') return;
-    const span = spanFor(graph.range, lastIndex);
+    const first = firstWeekIndex();
+    const span = spanFor(graph.range, lastIndex, first);
     const base = graph.following || graph.end === null ? lastIndex : graph.end;
     const next = base + delta;
     if (next >= lastIndex) graph = { ...graph, following: true, end: null, axis: null };
-    else graph = { ...graph, following: false, end: Math.max(Math.min(lastIndex, span), next), axis: null };
+    else graph = { ...graph, following: false, end: Math.max(Math.min(lastIndex, first + span - 1), next), axis: null };
   }
 
   // 観察の画面の週グラフの形。目盛りの上端を覚えて、追従中は下げない（UI D4）。
@@ -891,6 +1090,8 @@ export function createController({ api, params, ui, store, settings, persistSett
       axis: graph.axis,
       closedDate: obs.weeksInfo.closedDate,
       niceSteps: ui.graph.niceSteps,
+      firstIndex: firstWeekIndex(),
+      futureFrom,
     });
     graph = { ...graph, axis: m.axis, end: graph.following ? null : m.endIdx };
     return m;
@@ -969,6 +1170,11 @@ export function createController({ api, params, ui, store, settings, persistSett
       return graph;
     },
     graphModel,
+    resultGraphModel,
+    compareModel,
+    get futureFrom() {
+      return futureFrom;
+    },
     hasView: has,
     tryView,
   };

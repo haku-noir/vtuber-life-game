@@ -4,12 +4,13 @@
 // 生配信をしない人（liveMode が off）は作品の欄を先に置き、タブの初期を「作品」にする。
 
 import { h, button, clear, fill, textBlock } from './h.js';
-import { eventItem, supportBlock } from './parts.js';
+import { channelSwitch, eventItem, supportBlock } from './parts.js';
 import { createGraph } from './graph.js';
 import { createRadar } from './radar.js';
 import { createStreamsSection, createWorksSection } from './works.js';
 import { formatElapsed, formatYen, formatYmJa, formatMonthDay } from '../app/format.js';
-import { FORMAT, LIVE_MODE, PERSONA_STATUS, speedLabel } from '../app/labels.js';
+import { FORMAT, FUTURE_LABEL, LIVE_MODE, PERSONA_STATUS, speedLabel } from '../app/labels.js';
+import { monthIndexOf } from '../app/compare-model.js';
 
 const TRACKS = [
   ['v', 'VTuberとしての出来事'],
@@ -33,6 +34,8 @@ export function createObserve(ctrl, env) {
   const headLine = h('p', { class: 'head-date' });
   const headPersona = h('p', { class: 'head-persona' });
   const reasonPill = h('p', { class: 'reason', role: 'status' });
+  const futurePill = h('p', { class: 'future-pill', hidden: true }, `${FUTURE_LABEL}（2026年10月より後はゲームの中の想像の年代です）`);
+  const channelHost = h('div');
   const pauseButton = button('停止', () => ctrl.dispatch('togglePause'), { class: 'pause', dataset: { focusKey: 'pause' } });
   const speedGroup = h('div', { class: 'speeds', role: 'group', 'aria-label': '速度' });
   const progress = h('progress', { max: '1', value: '0', 'aria-label': '今月の進み' });
@@ -123,7 +126,7 @@ export function createObserve(ctrl, env) {
   if (wideQuery) wideQuery.addEventListener('change', applyTabs);
 
   const el = h('main', { class: 'screen observe' },
-    h('header', { class: 'obs-head' }, headLine, headPersona, reasonPill),
+    h('header', { class: 'obs-head' }, headLine, headPersona, futurePill, reasonPill),
     h('div', { class: 'obs-controls' },
       pauseButton,
       speedGroup,
@@ -136,7 +139,7 @@ export function createObserve(ctrl, env) {
     banner,
     profile,
     choiceHost,
-    h('section', { class: 'obs-graph', 'aria-labelledby': 'obs-graph-title' }, h('h2', { id: 'obs-graph-title' }, '週の記録'), graph.el),
+    h('section', { class: 'obs-graph', 'aria-labelledby': 'obs-graph-title' }, h('h2', { id: 'obs-graph-title' }, '週の記録'), channelHost, graph.el),
     tablist,
     h('aside', { class: 'obs-side' }, panels.skills, panels.life),
     panels.works,
@@ -146,6 +149,7 @@ export function createObserve(ctrl, env) {
   let lastSpeedKey = '';
   let lastObsVersion = -1;
   let lastGraphKey = '';
+  let lastChannelKey = '';
   let lastChoiceKey = '';
 
   function renderSpeeds(info) {
@@ -163,14 +167,28 @@ export function createObserve(ctrl, env) {
     const hd = obs.header;
     const week = obs.currentWeek;
     const weekText = week ? `第${week.weekIndex}週（${formatMonthDay(week.startDate)}〜${formatMonthDay(week.endDate)}、途中）` : `第${hd.weekIndex}週`;
-    headLine.textContent = `${formatYmJa(hd.date)} ${weekText}・${formatElapsed(hd.monthIndex)}・${hd.age}歳`;
+    // 経過は今の名義のデビューから数える（後継の名義なら新しいデビューから。準備中はデビューの前。ERA D8）。
+    const elapsed = hd.persona.channelId === null
+      ? '新しい名義のデビューの前'
+      : formatElapsed(hd.personaCount > 1 ? monthIndexOf(hd.persona.debutDate, hd.date) : hd.monthIndex);
+    headLine.textContent = `${formatYmJa(hd.date)} ${weekText}・${elapsed}・${hd.age}歳`;
     const p = hd.persona;
     const policy = obs.policy;
     const formatName = (policy && typeof policy.formatLabel === 'string' && policy.formatLabel) || FORMAT[p.format] || p.format;
     const liveName = (policy && typeof policy.liveModeLabel === 'string' && policy.liveModeLabel) || LIVE_MODE[p.liveMode] || p.liveMode;
-    const aff = obs.profile ? obs.profile.affiliation : null;
-    const affiliation = aff && typeof aff.label === 'string' ? aff.label : null;
-    headPersona.textContent = [p.label, affiliation, formatName, liveName, PERSONA_STATUS[p.status] ?? p.status].filter(Boolean).join('・');
+    // 所属とモデルは年代の読取り era.now（今の名義の所属・契約・モデル。ERA D6）。
+    const era = obs.era;
+    const affiliation = era && typeof era.affiliation === 'string' ? era.affiliation : null;
+    const model = era && typeof era.model === 'string' ? `モデル ${era.model}` : null;
+    headPersona.textContent = [p.label, affiliation, model, formatName, liveName, PERSONA_STATUS[p.status] ?? p.status].filter(Boolean).join('・');
+    futurePill.hidden = !(era && era.future);
+  }
+
+  function renderChannels(obs) {
+    const key = `${obs.channels.map((c) => c.channelId).join(',')}|${obs.weeksInfo.channelId}`;
+    if (key === lastChannelKey) return;
+    lastChannelKey = key;
+    fill(channelHost, channelSwitch({ channels: obs.channels, selected: obs.weeksInfo.channelId, onPick: (id) => ctrl.dispatch('graphChannel', id), focusPrefix: 'obs-channel' }));
   }
 
   function renderGraph(obs) {
@@ -302,6 +320,7 @@ export function createObserve(ctrl, env) {
       lastObsVersion = obs.version;
       lastDensity = density;
       renderHeader(obs);
+      renderChannels(obs);
       renderSide(obs);
       renderLists(obs);
       worksSection.update();

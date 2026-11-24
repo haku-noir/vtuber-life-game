@@ -29,6 +29,9 @@
   --marker-life: #2f7d3a;
   --radar-now: #1f5fa8;
   --radar-debut: #55555c;
+  --future-bg: rgba(106, 63, 176, 0.09);
+  --mark-bg: #fde3d3;
+  --mark-text: #6b2a05;
   --radius: 10px;
   color-scheme: light;
 }
@@ -62,6 +65,9 @@
     --marker-life: #8fd59a;
     --radar-now: #7fb2f0;
     --radar-debut: #b4b4bc;
+    --future-bg: rgba(195, 166, 255, 0.12);
+    --mark-bg: #4a2a17;
+    --mark-text: #ffd9c2;
     color-scheme: dark;
   }
 }
@@ -340,6 +346,41 @@ pre { white-space: pre-wrap; font-size: 0.875rem; }
   dl.pairs.compact { grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 0.1rem 0.75rem; }
   dl.pairs.compact dd { margin-bottom: 0; }
   dl.pairs.card-pairs dd { margin-bottom: 0; }
+}
+
+/* 年代（ERA D2、D10、D12）: 架空の将来、名義のチャンネル、確認カードの年代の欄、比較の画面 */
+.future-band { fill: var(--future-bg); }
+.graph-plot .future-text { fill: var(--muted); font-size: 0.75rem; }
+.future-pill { display: inline-block; margin: 0.25rem 0 0; font-size: 0.875rem; background: var(--badge-bg); color: var(--badge-text); padding: 0 0.5rem; border-radius: 999px; }
+.channel-switch { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0 0 0.5rem; }
+.card-world { margin-top: 0.75rem; }
+.card-world .alt-title { font-weight: 600; margin: 0 0 0.25rem; }
+.card-world .replacements ul { margin: 0.25rem 0 0; padding-left: 1.25rem; }
+.years label { display: inline-flex; align-items: center; gap: 0.25rem; margin: 0.15rem 0.75rem 0.15rem 0; min-height: 2.75rem; }
+.badge.mark { background: var(--mark-bg); color: var(--mark-text); margin-left: 0.25rem; }
+.compare-screen { display: grid; gap: 1rem; }
+.cmp-notes { background: var(--notice-bg); color: var(--notice-text); border-radius: var(--radius); padding: 0.5rem 0.75rem; }
+.cmp-notes p { margin: 0.25rem 0; }
+.cmp-table { width: 100%; border-collapse: collapse; margin: 0.5rem 0; }
+.cmp-table th, .cmp-table td { text-align: left; vertical-align: top; padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.cmp-table thead th { color: var(--muted); font-weight: 600; }
+.cmp-graphs { display: grid; gap: 1rem; }
+.cmp-life h3 { margin: 0.25rem 0 0.5rem; }
+.year-toggle { display: none; gap: 0.25rem; margin: 0 0 0.5rem; }
+.cmp-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.75rem; }
+.cmp-col { min-width: 0; }
+.cmp-year { color: var(--muted); font-size: 0.875rem; margin: 0; }
+.cmp-timeline { list-style: none; margin: 0; padding: 0; }
+.cmp-month { border-top: 1px solid var(--border); padding: 0.4rem 0; }
+.cmp-month h3 { margin: 0 0 0.25rem; font-size: 1rem; }
+.cmp-entry time { color: var(--muted); font-size: 0.875rem; margin-right: 0.5rem; }
+@media (max-width: 959px) {
+  .year-toggle { display: flex; flex-wrap: wrap; }
+  .cmp-graphs.show-base .cmp-alt, .cmp-graphs.show-alt .cmp-base { display: none; }
+}
+@media (max-width: 480px) {
+  .cmp-pair { grid-template-columns: minmax(0, 1fr); gap: 0.25rem; }
+  .cmp-table th, .cmp-table td { padding: 0.25rem 0.2rem; font-size: 0.875rem; }
 }
 
 /* 動き軽減（UI D13）: 端末の設定に従うか、設定で選ぶ */

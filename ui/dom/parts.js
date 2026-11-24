@@ -1,6 +1,6 @@
-// 画面の部品（UI D7）。出来事の行と支援の案内。
+// 画面の部品（UI D7）。出来事の行、支援の案内、名義のチャンネルの切替え。
 
-import { h } from './h.js';
+import { h, button } from './h.js';
 import { formatDateJa } from '../app/format.js';
 
 // 出来事の1行。非公開の印、選んだ選択肢、支援の案内を添える（UI D7）。
@@ -11,6 +11,17 @@ export function eventItem(e, supportCard) {
     e.optionText ? h('span', { class: 'event-option' }, `（選んだこと: ${e.optionText}）`) : null,
     e.visibility === 'private' ? h('span', { class: 'badge' }, '非公開（視聴者は知らない）') : null,
     e.supportCard && supportCard ? supportBlock(supportCard) : null);
+}
+
+// 名義のチャンネルの切替え（ERA D8、D12）。名義が1つなら出さない。登録者は名義の間で合算しない。
+export function channelSwitch({ channels, selected, onPick, focusPrefix, label = '名義のチャンネル' }) {
+  if (!channels || channels.length < 2) return null;
+  return h('div', { class: 'channel-switch', role: 'group', 'aria-label': label },
+    channels.map((c) => button(c.originName ? `${c.label}（${c.originName}）` : c.label, () => onPick(c.channelId), {
+      class: c.channelId === selected ? 'range on' : 'range',
+      'aria-pressed': c.channelId === selected ? 'true' : 'false',
+      dataset: { focusKey: `${focusPrefix}-${c.channelId}` },
+    })));
 }
 
 export function supportBlock(card) {

@@ -34,9 +34,9 @@ export function ticksFor(max) {
   return [0, 1, 2, 3, 4, 5].map((k) => k * step);
 }
 
-// 表示の幅（週の数）。'all' は記録のある週の全部。
-export function spanFor(range, lastIndex) {
-  return range === 'all' ? Math.max(1, lastIndex) : range;
+// 表示の幅（週の数）。'all' は記録のある週の全部（firstIndex はチャンネルの最初の週の番号）。
+export function spanFor(range, lastIndex, firstIndex = 1) {
+  return range === 'all' ? Math.max(1, lastIndex - firstIndex + 1) : range;
 }
 
 // 最後の週の番号（確定した週と進行中の週のうち大きいほう）。
@@ -46,11 +46,22 @@ export function lastIndexOf(weeks, current) {
 }
 
 // 右端の週の番号を決める。追従中は最後の週。過去を見ている間は与えた右端を、記録のある範囲に収める。
-export function windowEnd({ range, following, end, lastIndex }) {
+export function windowEnd({ range, following, end, lastIndex, firstIndex = 1 }) {
   if (following || end === null || end === undefined || range === 'all') return lastIndex;
-  const span = spanFor(range, lastIndex);
-  const minEnd = Math.min(lastIndex, span);
+  const span = spanFor(range, lastIndex, firstIndex);
+  const minEnd = Math.min(lastIndex, firstIndex + span - 1);
   return Math.max(minEnd, Math.min(lastIndex, end));
+}
+
+// 架空の将来（ERA D2。futureFrom の日を含む週から）の枠の範囲 { i, endI }（endI は記録のある最後の枠の次）。
+// 見えている範囲に将来の週がなければ null。記録のない枠（終わった後・観察の後）には広げない。
+function futureStart(slots, futureFrom) {
+  if (typeof futureFrom !== 'string') return null;
+  const first = slots.find((slot) => slot.row && slot.row.endDate >= futureFrom);
+  if (!first) return null;
+  let last = first.i;
+  for (const slot of slots) if (slot.row) last = slot.i;
+  return { i: first.i, endI: last + 1, date: futureFrom };
 }
 
 function segmentsOf(points) {
@@ -77,13 +88,17 @@ function segmentsOf(points) {
 //   following  追従中か。end は過去を見ているときの右端の週の番号
 //   axis       前の目盛りの上端 { left, right }。追従中はこれより下げない（6.2「拡張時だけ更新」）。null なら見えている範囲で決め直す
 //   closedDate 名義・チャンネルの終了の日（なければ null）
-export function buildGraphModel({ weeks, current = null, markers = [], range = 52, following = true, end = null, axis = null, closedDate = null, niceSteps = [1, 2, 5] }) {
+//   firstIndex チャンネルの最初の週の番号（後継の名義のチャンネルは途中の週から始まる。ERA D8）
+//   window     { startIdx, span } なら範囲をこれに固定する（比較の画面: 2つの人生を同じ横軸にそろえる。ERA D12）
+//   fixedAxis  { left, right } なら目盛りの上端をこれにする（比較の画面: 2つの大きい方にそろえる）
+//   futureFrom 架空の将来の始まりの日（YYYY-MM-DD。年代の調整値 futureFrom。なければ null）
+export function buildGraphModel({ weeks, current = null, markers = [], range = 52, following = true, end = null, axis = null, closedDate = null, niceSteps = [1, 2, 5], firstIndex = 1, window = null, fixedAxis = null, futureFrom = null }) {
   const rows = weeks.slice();
   const last = rows.length ? rows[rows.length - 1].weekIndex : 0;
   if (current && current.weekIndex > last) rows.push({ ...current, partial: true, inProgress: true });
   const lastIndex = lastIndexOf(weeks, current);
-  const span = spanFor(range, lastIndex);
-  const endIdx = windowEnd({ range, following, end, lastIndex });
+  const span = window ? window.span : spanFor(range, lastIndex, firstIndex);
+  const endIdx = window ? window.startIdx + window.span - 1 : windowEnd({ range, following, end, lastIndex, firstIndex });
   const startIdx = endIdx - span + 1;
   const byIndex = new Map(rows.map((r) => [r.weekIndex, r]));
 
@@ -97,7 +112,7 @@ export function buildGraphModel({ weeks, current = null, markers = [], range = 5
   let anyRow = false;
   for (let i = 0; i < span; i += 1) {
     const weekIndex = startIdx + i;
-    const row = weekIndex >= 1 ? byIndex.get(weekIndex) ?? null : null;
+    const row = weekIndex >= firstIndex ? byIndex.get(weekIndex) ?? null : null;
     slots.push({ i, weekIndex, row });
     if (!row) continue;
     anyRow = true;
@@ -118,7 +133,10 @@ export function buildGraphModel({ weeks, current = null, markers = [], range = 5
 
   let leftMax = niceCeil(leftNeed, niceSteps);
   let rightMax = niceCeil(rightNeed, niceSteps);
-  if (axis && following) {
+  if (fixedAxis) {
+    leftMax = fixedAxis.left;
+    rightMax = fixedAxis.right;
+  } else if (axis && following) {
     leftMax = Math.max(leftMax, axis.left);
     rightMax = Math.max(rightMax, axis.right);
   }
@@ -144,6 +162,7 @@ export function buildGraphModel({ weeks, current = null, markers = [], range = 5
     startIdx,
     endIdx,
     lastIndex,
+    firstIndex,
     atLatest: endIdx === lastIndex,
     slots,
     series: { S: segmentsOf(S), C: segmentsOf(Cpts), G, peaks },
@@ -152,6 +171,7 @@ export function buildGraphModel({ weeks, current = null, markers = [], range = 5
     axis: { left: leftMax, right: rightMax },
     markers: { v: [...lanes.v.values()].sort(byI), life: [...lanes.life.values()].sort(byI) },
     endLine,
+    future: futureStart(slots, futureFrom),
     noStreams: anyRow && Cpts.length === 0 && peaks.length === 0,
   };
 }
