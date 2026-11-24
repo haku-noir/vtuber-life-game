@@ -9,7 +9,7 @@ import { unwrapUiParams } from '../../ui/app/uiparams.js';
 import { createController } from '../../ui/app/controller.js';
 import { createMemoryBackend, createSaveStore } from '../../ui/app/saves.js';
 import { defaultSettings } from '../../ui/app/settings.js';
-import { CLASS_BADGES, NO_RUNS_TEXT, REAL_UNAVAILABLE_TEXT, TOO_EARLY_TEXT } from '../../ui/app/lifepos-view.js';
+import { CLASS_BADGES, NO_RUNS_TEXT, PERIOD_LABEL, REAL_UNAVAILABLE_TEXT, TOO_EARLY_TEXT } from '../../ui/app/lifepos-view.js';
 
 const params = loadParamFiles();
 const ui = unwrapUiParams(readJson('params/ui.json'));
@@ -81,6 +81,11 @@ test('AT121・AT122: 範囲外の指標を出さず、区分の印は文字と�
   assert.ok(lp05.text.startsWith('≈'));
   assert.ok(lp05.spoken.startsWith('推定、'));
   assert.deepEqual(lp05.sourceIds, ['M24']);
+  // 同梱の数値の時点（StatsDataset の period）を、人生の位置の行と出典と方法の計算式の欄の両方に出す。
+  const series = STATS.series.find((x) => x.seriesId === 'LP05');
+  assert.equal(lp05.periodText, `${PERIOD_LABEL}: ${series.period}`);
+  const dom = stripComments(readText('ui/dom/lifepos.js'));
+  assert.ok(dom.includes('it.periodText') && dom.includes('text: f.period'));
 });
 
 test('AT123: 免責はどちらの面にも常に出て閉じる操作がなく、「下位」「負け」「失敗」と赤色を使わず、結果の画面では年表・後日談の後に入口がある', async () => {
@@ -101,6 +106,7 @@ test('AT123: 免責はどちらの面にも常に出て閉じる操作がなく�
   const s = env.ctrl.lifePosition.view.sources;
   assert.ok(s.notes.length >= 4 && s.classes.length === 3 && s.sources.length === STATS.sources.length && s.formulas.length >= 1 && s.method.length >= 5);
   assert.equal(s.statsVersion, STATS.statsVersion);
+  for (const f of s.formulas) assert.equal(f.period, STATS.series.find((x) => x.seriesId === f.seriesId).period ?? null, f.seriesId);
   // 結果の画面の入口は、年表（節）と後日談の後、たねコードと操作の前。
   const ending = readText('ui/dom/ending.js');
   const at = (t) => ending.indexOf(t);

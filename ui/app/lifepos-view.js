@@ -56,6 +56,9 @@ function inGameView(ig, histogramLabels) {
   return out;
 }
 
+// 同梱の数値がいつの値か（StatsDataset の period）。人生の位置の行と、出典と方法の計算式の欄に出す。
+export const PERIOD_LABEL = '数値の時点';
+
 function realView(real) {
   if (real.status !== 'ok') return { status: 'unavailable', items: [], empty: REAL_UNAVAILABLE_TEXT };
   const items = real.items.map((it) => ({
@@ -65,6 +68,7 @@ function realView(real) {
     badge: badgeOf(it.evidenceClass),
     sourceIds: [...it.sourceIds],
     period: it.period,
+    periodText: it.period ? `${PERIOD_LABEL}: ${it.period}` : null,
     note: it.note,
     spoken: spoken(it.evidenceClass, `${it.label} ${it.text}`),
   }));
@@ -91,6 +95,7 @@ function sourcesView(pos, stats, runs) {
     ? stats.series.filter((s) => s.formula).map((s) => ({
       seriesId: s.seriesId,
       label: s.label,
+      period: s.period ?? null,
       formula: s.formula === 'threshold_share_with_lower_bound_denominator'
         ? '上位の割合 ＝ 閾値を超えた数 ÷ 分母（分母は下限なので、割合は上限として「未満」で示す）'
         : '上位の割合 ＝ 閾値を超えた数 ÷ 分母',

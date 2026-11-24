@@ -442,6 +442,7 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
 .lp-here { grid-column: 1 / -1; color: var(--accent); }
 .lp-real { padding-left: 1.2rem; }
 .lp-real li { margin: 0.25rem 0; }
+.lp-period { display: block; }
 .lp-source { border-top: 1px solid var(--surface-2); padding-top: 0.5rem; margin-top: 0.5rem; }
 .lp-source h4 { margin: 0.25rem 0; }
 .lp-source dd { word-break: break-all; }

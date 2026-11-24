@@ -3,7 +3,7 @@
 // 赤色・警告の記号・「下位」「負け」「失敗」の語は使わない。外部のサイトは確かめてから新しいタブで開く。
 
 import { h, button } from './h.js';
-import { OPEN_URL_TEXT } from '../app/lifepos-view.js';
+import { OPEN_URL_TEXT, PERIOD_LABEL } from '../app/lifepos-view.js';
 
 function badge(b) {
   return h('span', { class: `class-badge class-${b.style}` }, b.label);
@@ -39,7 +39,8 @@ function mainPage(ctrl, v) {
         badge(it.badge), ' ',
         h('span', null, `${it.label} `),
         h('strong', null, it.text),
-        h('span', { class: 'note' }, `［${it.sourceIds.join('・')}］`)))) : null),
+        h('span', { class: 'note' }, `［${it.sourceIds.join('・')}］`),
+        it.periodText ? h('span', { class: 'note lp-period' }, it.periodText) : null))) : null),
     h('div', { class: 'card-actions' },
       button('出典と方法を見る', () => ctrl.dispatch('lifeposSources'), { dataset: { focusKey: 'lp-sources' } }),
       button('閉じる', () => ctrl.dispatch('closeLifePosition'), { class: 'primary', dataset: { focusKey: 'lp-close' } })),
@@ -78,7 +79,10 @@ function sourcesPage(ctrl, v) {
       s.formulas.length ? s.formulas.map((f) => h('div', null,
         h('p', null, `${f.seriesId}: ${f.label}`),
         h('p', { class: 'note' }, f.formula),
-        pairs(f.inputs.map((i) => ({ label: i.key === 'count' ? '閾値を超えた数' : i.key === 'denominator' ? '分母' : i.key, text: `${i.value}${i.id ? `（${i.id}）` : ''}` })))))
+        pairs([
+          { label: PERIOD_LABEL, text: f.period },
+          ...f.inputs.map((i) => ({ label: i.key === 'count' ? '閾値を超えた数' : i.key === 'denominator' ? '分母' : i.key, text: `${i.value}${i.id ? `（${i.id}）` : ''}` })),
+        ])))
         : h('p', { class: 'note' }, '計算した数値はありません。')),
     h('section', { class: 'lp-block' }, h('h3', null, 'ゲーム内の周回分布の作り方'), pairs(s.method)),
     h('p', { class: 'note' }, `統計の版: ${s.statsVersion ?? '—'}`),

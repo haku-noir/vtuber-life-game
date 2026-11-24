@@ -74,7 +74,10 @@ export function drawTitles(params, rng, fixed = new Map()) {
     if (f && f.how === 'blank') formerTitle = null;
     else if (f) formerTitle = fixedId(f);
     else {
-      const pool = [...v.occupations.map((o) => o.id), ...v.statuses.map((s) => s.id).filter((id) => id !== statusRow.id)];
+      // 今の職業と同じ語の候補は除く（「元料理人の料理人」にしない）。自由入力の職業は、その文と同じ語を除く。
+      const occupationWord = occupation === CUSTOM ? fx('occupation').text : (v.occupations.find((o) => o.id === occupation) ?? {}).word;
+      const rows = [...v.occupations, ...v.statuses.filter((s) => s.id !== statusRow.id)];
+      const pool = rows.filter((r) => typeof occupationWord !== 'string' || r.word !== occupationWord).map((r) => r.id);
       formerTitle = pool[rng.weighted(pool.map(() => 1), 'vFormerTitle')];
     }
   }
