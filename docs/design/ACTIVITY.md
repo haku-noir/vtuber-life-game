@@ -28,11 +28,11 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 
 ## 決定
 
-### D1: 形式は5つ、liveMode は3つの値で持ち、形式ごとに時間の配分と作る公開物の種類を決める
+### D1: 形式は6つ、liveMode は3つの値で持ち、形式ごとに時間の配分と作る公開物の種類を決める
 
 | 項目 | 内容 |
 |---|---|
-| 決めたこと | 名義の形式は `video`（編集動画中心）、`shorts`、`music`（楽曲・MV中心）、`stream`（生配信中心）、`mixed`（複合型）。公開物の種類は `video`、`shorts`、`music`、`stream_video`（配信者の企画動画）、`short_video`（Shorts のない日の短い動画）の5つ。形式ごとに、作る種類と、活動の時間を制作・配信（準備を含む）・練習に分ける割合を下の表で決める。`stream` は常に liveMode=`regular`。`stream` 以外は `off` が基本で、`regular` にしたときは配信の割合を `live.regularStreamShare`（0.3）にし、制作と練習を同じ比で縮める。`one_off` は配信開始の選択（D10）の「一度だけ試す」だけで生じ、その1回の後に `off` に戻す。 |
+| 決めたこと | 名義の形式は `video`（編集動画中心）、`shorts`、`music`（楽曲・MV中心）、`stream`（生配信中心）、`mixed`（複合型）、`audio`（録音のASMR・音声作品中心。D18）。公開物の種類は `video`、`shorts`、`music`、`stream_video`（配信者の企画動画）、`short_video`（Shorts のない日の短い動画）、`asmr`（録音ASMR）、`voice_product`（有料の音声作品）、`voice_trial`（その試聴）、`music_original`（オリジナル曲。他の領域が作り、活動が取り込む）の9つ。形式ごとに、作る種類と、活動の時間を制作・配信（準備を含む）・練習に分ける割合を下の表で決める。`stream` は常に liveMode=`regular`。`stream` 以外は `off` が基本で、`regular` にしたときは配信の割合を `live.regularStreamShare`（0.3）にし、制作と練習を同じ比で縮める。`one_off` は配信開始の選択（D10）の「一度だけ試す」だけで生じ、その1回の後に `off` に戻す。 |
 | 理由 | 4.1の「公開の形」と4.2の liveMode を別に持てば、動画勢が配信を始めても形式は変わらず、配信をやめても動画勢に戻るだけになる（4.4、AT28）。P-22の形式ごとの配分をそのまま使える。複合型は人物の初期値に出ない（P-18b）が、仕様21.1が形式の1つとして求め、形式の見直し（D10）の行き先になる。 |
 | 検討した他の案 | 配信を始めたら形式を `mixed` に変える案: 単発の後に形式が変わったように見え、AT28の「単発で定期化しない」と紛らわしい。配信のアーカイブを公開物にして再生を数える案: 配信の多い人生で公開物が数千件増え、保存と計算が重くなる。配信の価値は同接と支援で表し、アーカイブは後の版にする（未決事項）。 |
 | 決めた人・日付 | Claude（vtl-activity）、2026-11-18。仕様4.1、4.2、4.4、21.1、P-22、P-18bに基づく。 |
@@ -44,6 +44,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | `music` | music 1 | 0.75／0／0.25 | P-22 formats.music |
 | `stream` | stream_video 1 | 0.2／0.65／0.15（常に regular） | P-22 formats.stream |
 | `mixed` | video 0.5、shorts 0.3、music 0.2 | 0.85／0／0.15 | 設計（動画の配分に3種類を混ぜる） |
+| `audio` | asmr 0.8、voice_product 0.2（公開した asmr が5件に満たない間は asmr だけ） | 0.85／0／0.15 | DREAM D13（配分は video と同じ） |
 
 | 種類 | 制作時間 | 制作費 | 到達の倍率 | 能力の重み（歌唱・画力・身体・ゲーム・トーク・掛け合い・企画・編集） | 由来 |
 |---|---|---|---|---|---|
@@ -52,11 +53,15 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | `music` | 160時間 | 5,000円 | 2 | 0.5, 0, 0, 0, 0, 0, 0.2, 0.3 | P-22 formats.music |
 | `stream_video` | 40時間 | 500円 | 0.6 | 0, 0, 0, 0.2, 0.4, 0.2, 0.1, 0.1 | P-22 formats.stream（配信者が作る企画・まとめの動画と解釈） |
 | `short_video` | 8時間 | 200円 | 1 | 0, 0.1, 0.1, 0.1, 0.2, 0, 0.2, 0.3 | ERA D3（時間・費用・能力の重みは shorts、発見は通常の動画） |
+| `asmr` | 16時間 | 500円 | 0.8 | 0, 0, 0, 0, 0.3, 0.05, 0.2, 0.45 | DREAM D13 |
+| `voice_product` | 60時間 | 20,000円 | —（再生なし。販売本数） | 0.05, 0, 0, 0, 0.45, 0.05, 0.2, 0.25 | DREAM D13 |
+| `voice_trial` | —（作品に含む） | — | 0.5 | `voice_product` と同じ（品質も作品と同じ値） | DREAM D13 |
+| `music_original` | —（取り込みだけ） | — | 2 | 0.5, 0, 0, 0, 0, 0, 0.2, 0.3 | DREAM D13 |
 
-- 公開物の種類はこの表の5つで、核の器はこの値を受け付ける（ARCHITECTURE D3）。
+- 公開物の種類はこの表の9つで、核の器はこの値を受け付ける（ARCHITECTURE D3）。
 - Shorts は年代の機能の解禁の日（`ctx.world.at(日).unlocked.shorts`。ERA D3）から作る。解禁の前は、形式の shorts の重みを `short_video`（通常の公開先に出す短い動画）に移す。`shorts` 形式の人も解禁の前は短い動画を作り、解禁の日から Shorts を作る。形式（志向）は変えない。
 - 配信1回は、`stream` 形式なら本番2時間＋準備1時間、他の形式なら本番3時間＋準備1時間（P-22の streamSessionHours、streamPreparationHours）。配信の能力の重みは `stream_video` と同じ行（P-22 formats.stream）を使う。
-- 楽曲は自動ではカバー（歌ってみた）だけを作る。オリジナル曲は高額制作の選択（EV08）で、後の版にする。
+- 楽曲は自動ではカバー（歌ってみた）だけを作る。オリジナル曲（`music_original`）は夢の領域の企画が作って公開し、活動が取り込む（D18）。
 - 公開物ごとに題材（`theme`）を種類の候補から活動の乱数で一様に1つ選んで持つ（例: video はゲーム実況・雑談・お絵かき・企画・解説）。題材は作品カードとコメントの文面だけに使い、数値に効かせない。
 
 ### D2: 活動に使う時間は、生活が渡す空き時間に距離感・ペース・疲労を掛けて決め、疲労は時間でたまり日数で抜ける
@@ -70,6 +75,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 
 - 小さな調整は自動で行う（9.1）: 疲労で使える時間が減るのが自動の縮小。疲労の係数が `events.fatigueFactorLow`（0.6）を下回ったら「疲れがたまり、ペースが落ちた」を記録する（D11）。大きな縮小（ペースを落とす）は選択にする（D10）。
 - 疲労は活動が持ち、表示用に読み出す（D14）。疲労を病名や卒業の判定に使わない（9.4）。
+- 企画の時間（D18、DREAM D10）: H のうち、レッスンの後、制作・配信・練習に分ける前に、夢の領域が求めた時間 `projectDemand.hours` を残りの範囲で企画に回す。H は変わらないので、活動の合計の時間と疲労は企画があっても同じ。
 - ペースは2つあり、どちらも掛ける: 活動のペース（`state.areas.activity.policy.pace`。形式の見直しの選択で決め、変えるまで続く）と、生活のペース（生活の期限付きの調整 `modifiers.pace`。休止明けなど生活の側の理由で一時的に掛かり、生活が `availableHours` に掛けた後の値を渡す）。理由と期間が別の決定なので、片方がもう片方を打ち消さない設計にした。今の値では、2つが重なったときのペースの係数の最小は 0.6 × 0.6 = 0.36（生活の `rest.paceFactor` 0.6 と活動の `time.calmPace` 0.6）。距離感（趣味0.4）と疲労の係数（最小0.2）まで重ねた、休止以外で H が空き時間に占める割合の下限は 0.4 × 0.36 × 0.2 ≈ 0.029 だが、使う時間が少ないと疲労はたまらないので、実際の下限はほぼ 0.4 × 0.36 ≈ 0.14。
 - 時間と疲労は期間の始めの値で計算するので、期間の分け方が違えば制作の進み方が少し変わる。境界の日はseedと操作の列で決まる（ARCHITECTURE D4、D5）ので、同じseedと操作の列なら同じ結果になり、保存と読込みの後も変わらない。期間の分け方に依存しないのは、公開済みの作品の再生と再発見の日（D4）。
 
@@ -193,6 +199,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | 決めた人・日付 | Claude（vtl-activity）、2026-11-18。仕様8.4、9.2、9.3、9.5、P-22 money、ARCHITECTURE D4に基づく。Shortsの広告単価は設計の仮置き。 |
 
 - `money.adYenPerView` は種類ごとの表で、video・music・stream_video は0.15（P-22）、shorts は0.015、short_video は0.05（再生1回の広告が動画より小さいという向きだけを入れた仮置き。現実の単価ではない）。
+- 有料の音声作品の販売（収入源 `voice`。D18）は、月の販売の売上を活動売上に、`floor(売上 × sales.receiptShare)`（0.6）を本人受取に記入する（所属先の契約の受取の割合は使わない）。
 - 取引idは核が決める全領域で共通の形式に従い、人生全体で一意にする。活動の取引は次の要素で区別する: 売上（暦月、収入源）、受取（暦月、収入源）、制作費（公開物id）、ボイトレ（暦月）、3Dを持つ費用（暦月）、準備費（選択のid）。
 - 任意の支出（制作費、ボイトレ、3Dを持つ費用、準備費）は、払える分がないときは行わない。生活上の不足を作らない。借入の記入、仕事・居住の変更を活動は一切しない（AT09）。
 - 3Dを持つ費用（ERA D4、仕様9.5）: 見た目が3Dの名義が活動中の月は、月初（段階1、番号32）に `model3d.maintenanceYen`（5,000円。初月と最終月は観察した日数で按分）から、所属先の支援の割合を除いた額を任意の支出として払う。払えない月は維持を見送り、出来事を記録する（続けて見送る間は最初の月だけ）。見送っても3Dは外れない。
@@ -227,11 +234,12 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 
 | 今の形式（liveMode） | 行き先の候補 |
 |---|---|
-| `video`（off） | `mixed`、`music`、`shorts` |
+| `video`（off） | `mixed`、`music`、`shorts`、`audio` |
 | `shorts`（off） | `video`、`mixed` |
-| `music`（off） | `mixed`、`video` |
-| `mixed`（off） | `video`、`music`、`shorts` |
-| `video`・`shorts`・`music`・`mixed`（regular） | 「配信をやめて投稿に戻る」（liveMode=off、形式はそのまま）、「配信を中心にする」（`stream`）、上の行の行き先（liveMode=regular のまま） |
+| `music`（off） | `mixed`、`video`、`audio` |
+| `mixed`（off） | `video`、`music`、`shorts`、`audio` |
+| `audio`（off） | `video`、`mixed` |
+| `video`・`shorts`・`music`・`mixed`・`audio`（regular） | 「配信をやめて投稿に戻る」（liveMode=off、形式はそのまま）、「配信を中心にする」（`stream`）、上の行の行き先（liveMode=regular のまま。`audio` に移った人はASMRの配信になる） |
 | `stream`（regular） | 「動画も作る」（`mixed`、regular のまま）、「配信をやめて動画に戻る」（`video`、off） |
 
 - 2つの選択は、一周の重大選択の数（P-17a「一周3～5回程度」。生活の選択と合わせた全体の数）に入る。全体の数は核の統合の作業が測って報告し、活動は自分の月ごとの確率と再通知の間隔で調整する。
@@ -252,14 +260,16 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | `activity.release` | daily | public | 公開物の公開ごと | EV04、EV07 |
 | `activity.buzz` | milestone | public | バズの始まり | EV29 |
 | `activity.rediscovery` | milestone | public | 再発見の始まり（遅れて伸びた／旧作の再発見を引数で分ける） | EV30 |
-| `activity.milestone.subscribers` | milestone | public | 登録者が `milestones.subscribers`（100、1,000、1万、10万、100万）を初めて越えた | EV31 |
-| `activity.milestone.views` | milestone | public | 公開物の累計再生が `milestones.releaseViews`（1万、10万、100万）を越えた | EV31 |
+| `activity.milestone.subscribers` | milestone | public | 登録者が `milestones.subscribers`（100、1,000、1万、10万、50万、100万）を初めて越えた | EV31 |
+| `activity.milestone.views` | milestone | public | 公開物の累計再生が `milestones.releaseViews`（1万、10万、100万、500万、1000万）を越えた | EV31 |
 | `activity.stream.trial`、`activity.stream.special` | milestone | public | 単発の配信（時間が取れず見送った場合を含む）、記念配信 | EV03 |
 | `activity.skill` | daily | private | 能力の軸が20の刻みを越えた | EV12 |
 | `activity.fatigue` | daily | private | 疲労の係数が0.6を下回った（`events.fatigueQuietMonths` の6か月は再び記録しない） | 9.1 |
 | `activity.lesson.skipped` | daily | private | ボイトレを見送った（続けて見送る間は最初の月だけ） | 4.3 |
 | `activity.production.waiting` | daily | private | 制作費を確保できず制作を待った（続く間は最初だけ） | 9.3 |
 | `activity.model3d.skipped` | daily | private | 3Dを持つ費用を払えず維持を見送った（続けて見送る間は最初の月だけ） | 9.5 |
+| `activity.asmr.retake` | daily（中の人 `life`） | private | 最初の3件の asmr の制作を始めた日に、録り直しが決まった（D18） | 29.2 |
+| `activity.sales.first` | milestone | public | そのチャンネルで有料の音声作品が初めて売れた（D18。代表の発言を付ける） | 29.3 |
 
 - 選択（D10）の記録と文章は核の選択の仕組みが残し、文章は同じ `text` が `activity.video_to_live.*`、`activity.format_review.*` で作る。
 - 活動の出来事は登録者を加算しない。登録の変化は D5 の計算だけで起き、出来事は寄与の印になるだけ（31.4「表示行為だけから登録者を加算しない」）。
@@ -280,11 +290,12 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | `production` | `seq`（作った件数）、`current`（`releaseId`、種類、必要時間、済んだ時間、確保の有無）、`waiting`（費用待ちの印） |
 | `fatigue` | 0〜`fatigueLimit` の実数 |
 | `audience` | `subscribers`（活動が数えた今の登録者）、`accG`・`accU`（繰越し）、`regulars`、`recentSubViews`、`streamHoursAcc`、`subMilestones`（越えた節目） |
-| `works` | 公開物ごと: id、チャンネルid `ch`、種類、題材、公開日、品質、偶然の幅、基準 b、登録者の視聴の基準、累計の実数（再生・コメント）、今週と先週の再生、バズ（始まりの日、倍率、出来事id、未発生なら予定の日）、再発見（次の日、回数、進行中の始まり・出来事id）、公開の出来事id、越えた再生の節目 |
+| `works` | 公開物ごと（取り込んだ公開物は `src` に作った領域、`title` に題。有料の音声作品は `sale` に販売の基準・実数の累計・整数の本数。D18）: id、チャンネルid `ch`、種類、題材、公開日、品質、偶然の幅、基準 b、登録者の視聴の基準、累計の実数（再生・コメント）、今週と先週の再生、バズ（始まりの日、倍率、出来事id、未発生なら予定の日）、再発見（次の日、回数、進行中の始まり・出来事id）、公開の出来事id、越えた再生の節目 |
 | `streams` | `recent`（直近30回の StreamSession）、`count`、`totalMinutes`、`oneOff`（単発の日と選択のid）、`debutPending`、`specialNext` |
-| `month` | `ym`、収入源ごとの売上の実数、レッスンの有無、前の月に使えた時間 |
+| `month` | `ym`、収入源ごと（`ad`、`support`、`voice`）の売上の実数、レッスンの有無、前の月に使えた時間 |
 | `week` | 進行中の週の寄与の集計（組ごとの和） |
-| `totals` | 人生の合計（制作・配信・練習・レッスンの時間、軸ごとの経験時間） |
+| `totals` | 人生の合計（制作・配信・練習・レッスン・企画の時間、軸ごとの経験時間） |
+| `adoptFrom` | 取り込みの位置（核の器の公開物の並びで、それより前はすべて片付いた位置。D18） |
 | `notes` | 出来事を続けて出さないための印（疲労、ボイトレと3Dの維持の見送り、費用待ちの最後の記録の日） |
 | `history` | 形式・liveMode・ペース・名義の変更（日、種類、前と後、理由） |
 
@@ -303,7 +314,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | 1 月初の計画 | 30 | `activity.budget` | 名義の交代を反映し（D17）、制作中か次の1件の制作費を確保する |
 | 1 月初の計画 | 31 | `activity.lesson` | ボイトレの実施を決め、費用を払う |
 | 1 月初の計画 | 32 | `activity.model3d` | 3Dを持つ費用を払う（D9） |
-| 3 期間の進行 | 20 | `activity.period` | 名義の交代を反映（D17） → 時間と配分 → 制作と公開 → 配信（初配信・単発・記念・通常） → 再生・波・到達・登録・解除・常連 → 作品コメント → 売上の集計 → 能力と疲労 → `activityHours` を書く |
+| 3 期間の進行 | 20 | `activity.period` | 名義の交代を反映（D17） → 時間と配分（レッスン → 企画 → 制作・配信・練習） → 制作と公開（有料の音声作品は試聴も） → 他の領域の公開物の取り込み（D18） → 配信（初配信・単発・記念・通常） → 再生・波・到達・登録・解除・常連 → 作品コメント → 販売本数 → 売上の集計 → 能力と疲労 → `activityHours`（`project` を含む）を書く |
 | 4 結果の反映 | 10 | `activity.results` | 登録者と再生の節目、能力の刻み、疲労と見送りの出来事 |
 | 5 週末 | 10 | `activity.week` | 週の寄与を渡し、公開物の今週の再生を先週へ送る |
 | 6 月末 | 10 | `activity.settle` | 売上と受取の記入、月の集計を閉じる |
@@ -321,12 +332,12 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 
 | 読取り | 引数 | 返すもの |
 |---|---|---|
-| `activity.works` | `{ sort, limit, offset, channelId? }`（sort は `recent`／`top`、limit は50まで。channelId は名義のチャンネルで、既定は今のチャンネル。D17） | 作品カード: id、チャンネルid、種類と題材の名前、番号、公開日（`YYYY-MM-DD`）、状態（制作中なら進み具合0〜1）、今週・先週・累計の再生、作品コメント数、登録への寄与、話題化（バズ・再発見の日と種類） |
+| `activity.works` | `{ sort, limit, offset, channelId? }`（sort は `recent`／`top`、limit は50まで。channelId は名義のチャンネルで、既定は今のチャンネル。D17） | 作品カード: id、チャンネルid、種類と題材の名前、番号、公開日（`YYYY-MM-DD`）、販売本数 `sold`（有料の音声作品だけ。ほかは null）、取り込んだ公開物を作った領域 `source`（なければ null）、状態（制作中なら進み具合0〜1）、今週・先週・累計の再生、作品コメント数、登録への寄与、話題化（バズ・再発見の日と種類） |
 | `activity.work` | `{ id }` | 1件の詳細（上に加え、制作費、バズ・再発見の経過） |
 | `activity.streams` | なし | 直近の配信: 日、種類、分数、平均同接、最高同接、配信コメント数。配信したことがなければ空と「配信なし」の文 |
 | `activity.comments` | `{ target: 'stream', index }` か `{ target: 'release', id }` | `{ label, total, shown: [文], more }`。label は「配信コメント」か「作品コメント」。shown は `comments.maxShown`（配信5、作品3）まで。総数0なら shown は空 |
 | `activity.load` | なし | 疲労（0〜100）、段階の名前（余裕あり／疲れ気味／限界に近い）、ペース、使える時間の係数 |
-| `activity.money` | `{ ym? }` | 月ごと: 収入源ごとの売上、本人受取、活動費の内訳、活動利益。人生の合計 |
+| `activity.money` | `{ ym? }` | 月ごと: 収入源ごと（広告・支援・音声作品の販売）の売上、本人受取、活動費の内訳、活動利益。人生の合計 |
 | `activity.attribution` | `{ weekIndex }` | その週の寄与（源の名前、作品、出来事、直接／波及、量）と「ゲーム内の推定寄与」の注記 |
 | `activity.policy` | なし | 形式、liveMode、距離感、ボイトレ、ペースと、変更の履歴（日と理由の文） |
 | `activity.skillNotes` | なし | 8軸の名前（8.1の表の順）、主に反映する経験の説明、この人生で積んだ経験の時間。値そのものは核の `skills` の読取り |
@@ -342,11 +353,14 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 
 | 名前 | 値 | 由来 | 暫定 |
 |---|---|---|---|
-| `formats.<形式>` | D1の表（作る種類の重み、制作・配信・練習の割合） | P-22 formats.*（`mixed` は ACTIVITY D1） | true |
-| `kinds.<種類>` | D1の表（制作時間、制作費、到達の倍率、能力の重み。能力の重みは軸のidをキーにしたオブジェクトで、8軸すべてを書く） | P-22 formats.*（`short_video` は ERA D3） | true |
+| `formats.<形式>` | D1の表（作る種類の重み、制作・配信・練習の割合） | P-22 formats.*（`mixed` は ACTIVITY D1、`audio` は DREAM D13） | true |
+| `kinds.<種類>` | D1の表（制作時間、制作費、到達の倍率、能力の重み。能力の重みは軸のidをキーにしたオブジェクトで、8軸すべてを書く） | P-22 formats.*（`short_video` は ERA D3、`asmr`・`voice_product`・`voice_trial`・`music_original` は DREAM D13） | true |
+| `audio.asmrFirst`、`audio.retake` | 5、`{ works: 3, chance: 0.3, extraHours: 4 }` | DREAM D13 | false、true |
+| `sales.dailyBase`、`decayDays`、`tailRatio`、`priceYen`、`receiptShare` | 2、30、0.02、1100、0.6 | DREAM D13 | true |
+| `chat.participationByFormat` | `{ audio: 0.1 }` | DREAM D13（19.6、AT64） | true |
 | `model3d.production` | `{ kinds: ['video', 'stream_video'], hoursFactor: 1.2, useCostYen: 3000 }` | ERA D4、仕様9.5 | true |
 | `model3d.maintenanceYen` | 5000 | ERA D4、仕様9.5 | true |
-| `themes.<種類>` | 題材の候補の id と名前（各3〜5） | ACTIVITY D1 | false |
+| `themes.<種類>` | 題材の候補の id と名前（各3〜5。試聴は作品の表を使い、取り込んだ公開物は題材を持たない） | ACTIVITY D1（`asmr`・`voice_product` は DREAM D13） | false |
 | `live.regularStreamShare` | 0.3 | ACTIVITY D1 | true |
 | `stream.sessionHours` | `{ stream: 2, other: 3 }` | P-22 formats.*.streamSessionHours | true |
 | `stream.preparationHours` | 1 | P-22 formats.*.streamPreparationHours | true |
@@ -367,10 +381,10 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | `stream.viewerPull`、`recentDays`、`walkInSubscribeRate`、`recentLimit` | 0.01、28、0.1、30 | ACTIVITY D5・D6 | true |
 | `stream.special.walkInMultiplier`、`pullMultiplier`、`peakRatio` | 3、3、1.2 | ACTIVITY D6 | true |
 | `chat.participation`、`postsPerMinute` | 0.3、0.15 | ACTIVITY D7（19.5の概念式の率） | true |
-| `money.adYenPerView` | `{ video: 0.15, shorts: 0.015, music: 0.15, stream_video: 0.15, short_video: 0.05 }` | P-22 money.adYenPerView（shorts は ACTIVITY D9、short_video は ERA D3） | true |
+| `money.adYenPerView` | `{ video: 0.15, shorts: 0.015, music: 0.15, stream_video: 0.15, short_video: 0.05, asmr: 0.15, voice_trial: 0.15, music_original: 0.15 }` | P-22 money.adYenPerView（shorts は ACTIVITY D9、short_video は ERA D3、asmr・voice_trial・music_original は video と同じ値の仮置き。D18） | true |
 | `money.supportYenPerViewerHour`、`receiptShare` | 1.5、0.8 | P-22 money | true |
-| `milestones.subscribers` | [100, 1000, 10000, 100000, 1000000] | ACTIVITY D11（EV31） | false |
-| `milestones.releaseViews` | [10000, 100000, 1000000] | ACTIVITY D11（EV31） | false |
+| `milestones.subscribers` | [100, 1000, 10000, 100000, 500000, 1000000] | ACTIVITY D11（EV31。50万人は DREAM D13） | false |
+| `milestones.releaseViews` | [10000, 100000, 1000000, 5000000, 10000000] | ACTIVITY D11（EV31。500万・1000万回は DREAM D13） | false |
 | `skills.milestoneStep` | 20 | 仕様8.1の目盛り | false |
 | `choices.videoToLive` | `monthlyChance` 0.02、`renotifyMonths` 24、`minMonthsSinceDebut` 3、`trialDelayMinDays` 7、`trialDelayMaxDays` 20、`prepCostYen` 5000 | ACTIVITY D10（付録A.1、4.4） | true |
 | `choices.formatReview` | `monthlyChance` 0.01、`fatigueHigh` 60、`fatigueBoost` 20、`renotifyMonths` 24、`minMonthsSinceDebut` 12、`minMonthsSinceChange` 24、`calmRecoverFatigue` 30、`targets`（D10の表） | ACTIVITY D10（EV33、9.1） | true |
@@ -390,6 +404,19 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 
 - 後継の名義のデビュー前は、時間を使わず（D2）、疲労だけが抜ける。
 - 作品カード（`activity.works`）は名義のチャンネルごとに出す。既定は今のチャンネルで、前の名義のチャンネルも id で選べる（D14）。結果の振り返りの最高の登録者は、名義が2つ以上なら名義ごとにも出す（D13）。
+
+### D18: 録音のASMR・音声作品は形式 `audio` で作り、販売本数を再生と別に数え、他の領域が公開した公開物を取り込み、企画の時間を回す
+
+| 項目 | 内容 |
+|---|---|
+| 決めたこと | DREAM D13 と D10 の活動の部分を次のように作る。形式 `audio`（表示名「ASMR・音声作品」）は、今のチャンネルで公開した `asmr` が `audio.asmrFirst`（5）件に満たない間は `asmr` だけを作り、その後は `asmr` 0.8、`voice_product` 0.2 の重みで選ぶ。今のチャンネルの最初の `audio.retake.works`（3）件の `asmr` の制作を始める日に、確率 `chance`（0.3）で録り直しを決め（キー `activity\|retake\|<制作の番号>`）、制作時間に `extraHours`（4）を足し、中の人の非公開の出来事 `activity.asmr.retake` を残す。`voice_product` を公開した日に、同じ番号・題材・品質の `voice_trial` を同じ日に作って公開する（費用0。公開の出来事は作品の出来事に結び付け、新しく記録しない）。`voice_product` は再生・バズ・再発見を計算せず、販売本数を `sales.js` で求める: 公開からの日数 a の日の期待本数 `sb × (e^(−a/sales.decayDays) + sales.tailRatio)`、`sb = sales.dailyBase × 品質 × 偶然の幅 × 支持`（公開の日に固定）。期間の和は閉じた式で実数の累計に足し、その整数部分を本数にする。増えた本数 × `sales.priceYen` を月の売上 `voice` に足す。そのチャンネルで初めて売れた期間の最後の日に `activity.sales.first`（公開、代表の発言あり）を記録する。他の領域が今のチャンネルに公開した公開物（`data.source` が活動以外の領域の id）は、期間の進行の中で作品に加え（取り込み）、公開の日を公開日、`data.eventId` を公開の出来事、`data.title` を題にして、同じ式で再生・登録・コメント・広告を計算する。番号と題材は持たない（null）。名義の配信の状態と同接は変えない。夢の領域の `projectDemand` は、レッスンの後の残りの範囲で企画に回し（`activityHours.project`）、企画ごとの求めた時間の比で、その能力の重みに経験として配る。配信コメントの参加率は形式ごとの `chat.participationByFormat`（`audio` は0.1）で、ない形式は `chat.participation`。 |
+| 理由 | DREAM D13 の決めたこと（29.1〜29.3、5.5、19.6、AT62〜AT65）と、D10 の「企画の時間を活動の時間の中から取る」。販売本数を再生と別の値にすれば、再生の欄を販売で置き換えない（5.5、AT63）。取り込みを活動の中に置けば、他の領域の公開物も、作品カード・寄与・週の再生・節目を今の作品と同じ仕組みで扱え、公演の外部配信の視聴者を同接に混ぜない（AT47）。 |
+| 検討した他の案 | 試聴に自分の公開の出来事を記録する案: 有料の作品1件ごとに同じ日の出来事が2つ並ぶ。取り込みのたびに器の公開物を全部読む案: 公開物の多い人生で期間ごとの計算が重くなる。片付いた位置 `adoptFrom` から読めば、作りかけの公開物の後だけを読む。販売の受取に所属先の契約の割合を使う案: 販売の場の取り分は所属と別の割合（DREAM D13 の `sales.receiptShare`）なので混ぜない。 |
+| 決めた人・日付 | Claude（vtl2-dream）、2026-11-24。DREAM D10、D13、仕様5.5、19.6、29.1〜29.5、AT47、AT62〜AT65に基づく。値は DREAM D17 と D15 の表の仮置き。 |
+
+- 取り込みの時機: 他の領域は、期間の進行の番号20より前（夢の領域は15〜19）に、その期間の日で公開する。後の段階で公開した分は次の期間に取り込み、取り込む前の日の再生は数えない。前の名義のチャンネルの公開物は取り込まない（D17）。
+- 聞く作品（`asmr`、`voice_trial`）の代表の発言は「見てくれて」ではなく「聞いてくれて」と言う。有料の音声作品の公開の文は「…を販売し、試聴も公開した」。
+- 販売本数は作品カード（`sold`）と結果の振り返りの「有料の音声作品の販売（本）」に出し、週の再生と寄与に入れない。
 
 ### D16: 活動の試験は、割り当てられたATを計算と表示の試験で確かめ、動画だけと配信の人生を画面なしで最後まで通す
 
@@ -418,6 +445,8 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | `activity: 発見の基準に普及・3Dの表現・所属の宣伝の倍率が掛かり、…` | 年代と所属の倍率（D4）と、3Dと支援による制作の時間と費用（D3）を、世界の値の組で確かめる |
 | `AT11（一部）: …` | Shorts の解禁の前から短尺の形式の人は短い動画を公開し、解禁の日から Shorts を作る。形式は変わらない |
 | `activity: 大きな事務所の専属では、…` | 制作費の8割を事務所が持ち（3Dの提供の後は使う費用も）、受取は売上の半分になる |
+| `AT62: …`〜`AT65: …`（`audio.test.js`） | 録音ASMRだけの人生が同接 null のまま結果まで進み、作品コメントが出る。再生・試聴の再生・販売本数が別の値で、販売は月末に売上と受取（×0.6）になる。ASMRの配信の参加率が低く、同じ形式では同接に比例する。8軸のままで、ASMRを歌唱だけで評価しない |
+| `取り込みとAT47（一部）: …`、`企画の時間: …`、`形式の見直しの行き先に音声作品があり、…` | 他の領域の公開物を作品に加えて再生と登録を計算し、同接・配信の状態を変えない。企画の時間を回しても活動の合計の時間と疲労は同じで、求めた重みで能力が伸びる。`to_audio` で移ると asmr から作り、regular の人は配信を続ける |
 | `AT29（一部）: …` | 初めから3Dの動画の人は動画の公開でデビューし、3Dの制作の費用と、月ごとの持つ費用を払う |
 | `activity: 名義が替わると…` | 作りかけを取りやめて確保を戻し、新しいチャンネルで0人から始め、デビューの日に公開し、前の作品は伸びない。振り返りに名義ごとの最高の登録者が出る。保存と読込みが通る |
 | `activity: 一括試行` | 固定seedの人物（動画・Shorts・音楽・配信・複合型）を各数十周し、最後の登録者・同接・再生・受取の分布を出力する（合否には使わない。調整の記録。20.3、20.5） |

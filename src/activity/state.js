@@ -1,6 +1,6 @@
 // 活動の状態 state.areas.activity の初期化と検査（ACTIVITY D12）。
 
-import { SKILL_AXES, VIEW_SOURCES, SUB_SOURCES, zeroAxes } from './common.js';
+import { SALES_SOURCES, SKILL_AXES, VIEW_SOURCES, SUB_SOURCES, emptySales, zeroAxes } from './common.js';
 import { checkFormat } from './formats.js';
 import { debut } from './production.js';
 
@@ -27,9 +27,10 @@ export function initSlice(ctx) {
     audience: { subscribers: 0, accG: 0, accU: 0, regulars: 0, recentSubViews: 0, streamHoursAcc: 0, nextSubMilestone: 0 },
     works: [],
     streams: { recent: [], count: 0, minutes: 0, oneOff: null, debutPending: false, specialNext: false },
-    month: { ym: null, sales: { ad: 0, support: 0 }, lesson: null, hoursUsed: 0, prevHoursUsed: null },
+    month: { ym: null, sales: emptySales(), lesson: null, hoursUsed: 0, prevHoursUsed: null },
     week: { subs: [], views: [] },
-    totals: { production: 0, stream: 0, practice: 0, lesson: 0, axisHours: zeroAxes() },
+    totals: { production: 0, stream: 0, practice: 0, lesson: 0, project: 0, axisHours: zeroAxes() },
+    adoptFrom: 0,
     notes: { fatigueDay: null, lessonSkipping: false, model3dSkipping: false, skillLevels: SKILL_AXES.map((axis) => Math.floor(skills[axis] / P.skills.milestoneStep)) },
     history: [],
   };
@@ -75,6 +76,12 @@ export function validateSlice(state, params) {
     seen.add(w.id);
     for (const k of ['q', 'vr', 'b', 'sb', 'vx', 'wk', 'lw', 'subs']) if (!nonNeg(w[k])) out.push(`work ${w.id}.${k} must be non-negative`);
     if (w.rd.next !== null && !Number.isSafeInteger(w.rd.next)) out.push(`work ${w.id} rediscovery day is not a day`);
+    if (!(w.src === null || (typeof w.src === 'string' && w.src !== 'activity')) || !(w.title === null || typeof w.title === 'string')) out.push(`work ${w.id} source is invalid`);
+    // 販売本数を数える作品（DREAM D13）は再生を持たず、本数は累計の整数部分。
+    if (w.kind === 'voice_product') {
+      const sale = w.sale;
+      if (!sale || !(nonNeg(sale.sb) && nonNeg(sale.sx) && count(sale.sold) && sale.sold === Math.floor(sale.sx)) || w.vx !== 0 || w.b !== 0) out.push(`work ${w.id} sales are invalid`);
+    } else if (w.sale !== undefined) out.push(`work ${w.id} has sales but is not sold`);
     if (out.length > 20) break;
   }
   const cur = a.production.current;
@@ -85,7 +92,8 @@ export function validateSlice(state, params) {
   }
   if (a.streams.recent.length > params.stream.recentLimit) out.push('too many recent streams');
   for (const s of a.streams.recent) if (!(nonNeg(s.minutes) && count(s.viewerMinutes) && count(s.chat))) out.push('a recent stream has bad numbers');
-  for (const src of ['ad', 'support']) if (!nonNeg(a.month.sales[src])) out.push(`month.sales.${src} must be non-negative`);
+  for (const src of SALES_SOURCES) if (!nonNeg(a.month.sales[src])) out.push(`month.sales.${src} must be non-negative`);
+  if (!(count(a.adoptFrom) && a.adoptFrom <= state.releases.length)) out.push('adoptFrom is out of range');
   for (const e of a.week.subs) if (!(count(e.amount) && SUB_SOURCES.includes(e.source))) out.push('bad week attribution (subscribers)');
   for (const e of a.week.views) if (!(count(e.amount) && VIEW_SOURCES.includes(e.source))) out.push('bad week attribution (views)');
   return out;

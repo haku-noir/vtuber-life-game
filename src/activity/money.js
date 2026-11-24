@@ -34,6 +34,7 @@ export function planLesson(ctx, a) {
 
 // 月末（段階6、番号10）: 収入源ごとに売上を切り捨てて記録し、受取を切り捨てて現金で受け取る。
 // 本人の受取の割合は、所属先の契約があればその割合、なければ活動の既定（ERA D6）。
+// 有料の音声作品の販売（voice）は販売の割合 sales.receiptShare（DREAM D13）。
 export function settleMonth(ctx, a) {
   const contract = ctx.world.at(ctx.date, a.personaId).persona.support.receiptShare;
   const share = contract === null ? ctx.params.money.receiptShare : contract;
@@ -42,7 +43,7 @@ export function settleMonth(ctx, a) {
     a.month.sales[src] = 0;
     if (amountYen <= 0) continue;
     ctx.ledger.recordSales({ txId: ctx.ledger.txId('sales', ctx.ym, src), category: src, amountYen });
-    const receipt = Math.floor(amountYen * share);
+    const receipt = Math.floor(amountYen * (src === 'voice' ? ctx.params.sales.receiptShare : share));
     if (receipt > 0) ctx.ledger.receive({ txId: ctx.ledger.txId('receipt', ctx.ym, src), kind: 'receipt', category: src, amountYen: receipt });
   }
 }

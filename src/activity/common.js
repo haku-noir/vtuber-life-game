@@ -7,15 +7,23 @@ export { SKILL_AXES };
 
 // 公開物の種類（ACTIVITY D1）と形式。
 // short_video は Shorts のない日に短尺の志向で作る短い動画（ERA D3）。
-export const KIND_ORDER = Object.freeze(['video', 'shorts', 'music', 'stream_video', 'short_video']);
-export const FORMATS = Object.freeze(['video', 'shorts', 'music', 'stream', 'mixed']);
+// asmr（録音ASMR）・voice_product（有料の音声作品）・voice_trial（その試聴）は形式 audio の種類、
+// music_original（オリジナル曲）は他の領域が作って公開し、活動が取り込む種類（DREAM D13）。
+export const KIND_ORDER = Object.freeze(['video', 'shorts', 'music', 'stream_video', 'short_video', 'asmr', 'voice_product', 'voice_trial', 'music_original']);
+export const FORMATS = Object.freeze(['video', 'shorts', 'music', 'stream', 'mixed', 'audio']);
+// 再生を計算せず、販売本数を数える種類（DREAM D13、仕様5.5）。
+export const SOLD_KINDS = Object.freeze(['voice_product']);
 
 // 再生と登録の源（ACTIVITY D4、D5）。最大剰余法の同点はこの順。
 export const VIEW_SOURCES = Object.freeze(['initial', 'tail', 'subscribers', 'buzz', 'rediscovery', 'spill']);
 export const SUB_SOURCES = Object.freeze(['initial', 'tail', 'buzz', 'rediscovery', 'spill', 'stream']);
 
-// 売上の収入源（ACTIVITY D9）。会員・案件・作品販売は v0.1.0 では0なので持たない。
-export const SALES_SOURCES = Object.freeze(['ad', 'support']);
+// 売上の収入源（ACTIVITY D9）。voice は有料の音声作品の販売（DREAM D13）。会員・案件は持たない。
+export const SALES_SOURCES = Object.freeze(['ad', 'support', 'voice']);
+
+export function emptySales() {
+  return { ad: 0, support: 0, voice: 0 };
+}
 
 export function clamp(x, lo, hi) {
   return Math.min(hi, Math.max(lo, x));

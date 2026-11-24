@@ -1,7 +1,10 @@
 // 活動の出来事・選択・結果の振り返りの文章（ARCHITECTURE D1、ACTIVITY D11、D13、D14）。保存には引数だけを入れ、表示のときにここで作る。
 
-const KIND = Object.freeze({ video: '動画', shorts: 'ショート動画', music: '歌ってみた', stream_video: '配信の企画動画', short_video: '短い動画' });
-const FORMAT = Object.freeze({ video: '動画', shorts: 'ショート動画', music: '音楽', stream: '配信', mixed: '複合型' });
+const KIND = Object.freeze({
+  video: '動画', shorts: 'ショート動画', music: '歌ってみた', stream_video: '配信の企画動画', short_video: '短い動画',
+  asmr: 'ASMR', voice_product: '有料の音声作品', voice_trial: '音声作品の試聴', music_original: 'オリジナル曲',
+});
+const FORMAT = Object.freeze({ video: '動画', shorts: 'ショート動画', music: '音楽', stream: '配信', mixed: '複合型', audio: 'ASMR・音声作品' });
 const LIVE = Object.freeze({ off: '配信なし', one_off: '一度だけ配信する予定', regular: '定期配信あり' });
 const DISTANCE = Object.freeze({ hobby: '趣味', balanced: '本業と両立', career: '将来は専業志向' });
 const PACE = Object.freeze({ normal: 'ふだんどおり', calm: '控えめ' });
@@ -40,7 +43,9 @@ export const axisNote = (axis) => AXIS_NOTE[axis] ?? '';
 export const sourceLabel = (s) => SOURCE[s] ?? s;
 export const streamKindLabel = (k) => STREAM_KIND[k] ?? k;
 
+// 作品の題。取り込んだ公開物（制作の番号がない）は、作った領域の題があればそれを添える（DREAM D13）。
 export function workTitle(args) {
+  if (args.no === null || args.no === undefined) return args.title ? `${kindLabel(args.kind)}「${args.title}」` : kindLabel(args.kind);
   const label = args.themeLabel ? `「${args.themeLabel}」` : '';
   return `${kindLabel(args.kind)}${label}（${args.no}作目）`;
 }
@@ -51,7 +56,9 @@ function percent(x) {
 
 const RENDER = {
   'activity.debut': (a) => (a.kind === 'stream' ? '初配信でデビューした' : `${workTitle(a)}でデビューした`),
-  'activity.release': (a) => `${workTitle(a)}を公開した`,
+  'activity.release': (a) => (a.kind === 'voice_product' ? `${workTitle(a)}を販売し、試聴も公開した` : `${workTitle(a)}を公開した`),
+  'activity.asmr.retake': (a) => `録音のあとで部屋の雑音に気づき、録り直した（${a.hours}時間）`,
+  'activity.sales.first': (a) => `${workTitle(a)}が、はじめて売れた`,
   'activity.buzz': (a) => `${workTitle(a)}が話題になり、再生が大きく伸びた`,
   'activity.rediscovery': (a) => (a.old ? `公開から時間がたった${workTitle(a)}が見つけ直され、再生が伸びた` : `${workTitle(a)}が遅れて伸び始めた`),
   'activity.milestone.subscribers': (a) => `登録者が${formatNumber(a.count)}人を超えた`,
@@ -122,6 +129,7 @@ const RENDER = {
   'activity.model3d.skipped': (a) => `3Dモデルの維持の費用（${a.costYen}円）を払えず、今月は更新を見送った。`,
   'activity.summary.subscribers': () => '最後の登録者（人）',
   'activity.summary.views': () => '作品の再生の合計（回）',
+  'activity.summary.voiceSold': () => '有料の音声作品の販売（本）',
   'activity.summary.sales': () => '活動の売上の合計（円）',
   'activity.summary.receipts': () => '本人の受取の合計（円）',
   'activity.summary.costs': () => '活動費の合計（円）',

@@ -2,7 +2,7 @@
 // 表示用の乱数は activity.comments だけが使う（ARCHITECTURE D8）。
 
 import { toIso } from '../core/calendar.js';
-import { SKILL_AXES, SALES_SOURCES, SUB_SOURCES, VIEW_SOURCES } from './common.js';
+import { SKILL_AXES, SALES_SOURCES, SUB_SOURCES, VIEW_SOURCES, emptySales } from './common.js';
 import { themeLabel } from './formats.js';
 import { fatigueFactor } from './period.js';
 import { topEntries } from './steps.js';
@@ -39,6 +39,7 @@ function topicsIndex(state) {
 function workCard(params, state, w, topics) {
   const label = themeLabel(params, w.kind, w.theme);
   const situation = releaseSituation(params, w, state.run.date);
+  // 販売本数は再生と別の値（有料の音声作品だけ。ほかは null。DREAM D13、AT63）。source は取り込んだ公開物を作った領域。
   return {
     id: w.id,
     channelId: w.ch,
@@ -47,10 +48,12 @@ function workCard(params, state, w, topics) {
     theme: w.theme,
     themeLabel: label,
     no: w.no,
-    title: workTitle({ kind: w.kind, themeLabel: label, no: w.no }),
+    title: workTitle({ kind: w.kind, themeLabel: label, no: w.no, title: w.title }),
     status: 'published',
     progress: null,
     publishDate: toIso(w.pub),
+    sold: w.sale ? w.sale.sold : null,
+    source: w.src,
     viewsThisWeek: w.wk,
     viewsLastWeek: w.lw,
     views: Math.floor(w.vx),
@@ -76,6 +79,8 @@ function productionCard(params, a) {
     status: 'in_production',
     progress: Math.min(1, cur.hoursDone / cur.hoursNeeded),
     publishDate: null,
+    sold: cur.kind === 'voice_product' ? 0 : null,
+    source: null,
     viewsThisWeek: 0,
     viewsLastWeek: 0,
     views: 0,
@@ -194,7 +199,7 @@ function money({ state, args }) {
   const months = [];
   for (const name of Object.keys(state.ledger.months).sort()) {
     if (args.ym !== undefined && name !== args.ym) continue;
-    const row = { ym: name, sales: { ad: 0, support: 0 }, receipts: { ad: 0, support: 0 }, costs: { production: 0, lesson: 0, equipment: 0 }, profit: 0 };
+    const row = { ym: name, sales: emptySales(), receipts: emptySales(), costs: { production: 0, lesson: 0, equipment: 0 }, profit: 0 };
     let any = false;
     for (const e of state.ledger.months[name].entries) {
       if (e.area !== 'activity') continue;
@@ -203,15 +208,15 @@ function money({ state, args }) {
       if (e.kind === 'receipt' && SALES_SOURCES.includes(e.category)) row.receipts[e.category] += e.amountYen;
       if (e.kind === 'activityCost') row.costs[e.category] = (row.costs[e.category] ?? 0) + (e.paidYen ?? e.amountYen);
     }
-    const receipts = row.receipts.ad + row.receipts.support;
+    const receipts = SALES_SOURCES.reduce((x, src) => x + row.receipts[src], 0);
     const costs = Object.values(row.costs).reduce((x, y) => x + y, 0);
     row.profit = receipts - costs;
     if (any || args.ym !== undefined) months.push(row);
   }
   const sum = (f) => months.reduce((x, m) => x + f(m), 0);
   const totals = {
-    sales: sum((m) => m.sales.ad + m.sales.support),
-    receipts: sum((m) => m.receipts.ad + m.receipts.support),
+    sales: sum((m) => SALES_SOURCES.reduce((x, src) => x + m.sales[src], 0)),
+    receipts: sum((m) => SALES_SOURCES.reduce((x, src) => x + m.receipts[src], 0)),
     costs: sum((m) => Object.values(m.costs).reduce((x, y) => x + y, 0)),
   };
   totals.profit = totals.receipts - totals.costs;
@@ -226,7 +231,7 @@ function attributionRows(state, params, list) {
       source: e.source,
       sourceLabel: sourceLabel(e.source),
       releaseId: e.releaseId,
-      workTitle: w ? workTitle({ kind: w.kind, themeLabel: themeLabel(params, w.kind, w.theme), no: w.no }) : null,
+      workTitle: w ? workTitle({ kind: w.kind, themeLabel: themeLabel(params, w.kind, w.theme), no: w.no, title: w.title }) : null,
       eventId: e.eventId,
       effect: e.effect,
       amount: e.amount,

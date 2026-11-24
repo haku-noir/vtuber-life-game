@@ -1,6 +1,6 @@
 // 形式と公開物の種類（ACTIVITY D1）。
 
-import { FORMATS, KIND_ORDER, SKILL_AXES } from './common.js';
+import { FORMATS, KIND_ORDER, SKILL_AXES, slice } from './common.js';
 
 export function checkFormat(params, format) {
   if (!FORMATS.includes(format) || !params.formats[format]) throw new RangeError(`activity: unknown format ${format}`);
@@ -37,8 +37,18 @@ export function kindWeights(params, format, shortsOk) {
   return ws;
 }
 
+// 今のチャンネルで公開した種類 kind の作品の数。
+export function publishedCount(a, kind) {
+  let n = 0;
+  for (const w of a.works) if (w.ch === a.channelId && w.kind === kind) n += 1;
+  return n;
+}
+
 // 次に作る種類。重みが1つだけならそれ、複数なら活動の乱数で選ぶ（キーは作る順の番号）。
-export function nextKind(ctx, format, seq, day) {
+// 形式 audio は、今のチャンネルで公開した asmr が audio.asmrFirst 件に満たない間は asmr だけを作る（DREAM D13）。
+// a は活動の状態（開始の処理の中では、まだ ctx.state にない）。
+export function nextKind(ctx, format, seq, day, a = slice(ctx)) {
+  if (format === 'audio' && publishedCount(a, 'asmr') < ctx.params.audio.asmrFirst) return 'asmr';
   const ws = kindWeights(ctx.params, format, shortsAvailable(ctx, day));
   const nonzero = ws.filter((w) => w > 0).length;
   if (nonzero === 1) return KIND_ORDER[ws.findIndex((w) => w > 0)];
@@ -62,8 +72,10 @@ export function pickTheme(ctx, kind, key) {
   return list[Math.floor(ctx.rng.uniform('theme', key) * list.length)][0];
 }
 
+// 試聴は作品と同じ題材の表を使う（DREAM D13）。取り込んだ公開物は題材を持たない（null）。
 export function themeLabel(params, kind, theme) {
-  const hit = (params.themes[kind] ?? []).find((t) => t[0] === theme);
+  const list = params.themes[kind === 'voice_trial' ? 'voice_product' : kind] ?? [];
+  const hit = list.find((t) => t[0] === theme);
   return hit ? hit[1] : theme;
 }
 
