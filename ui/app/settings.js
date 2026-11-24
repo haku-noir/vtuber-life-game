@@ -7,7 +7,7 @@ export const DENSITIES = Object.freeze(['normal', 'few']);
 export const MOTIONS = Object.freeze(['system', 'reduce', 'full']);
 
 export function defaultSettings(ui) {
-  return { textScale: ui.text.scales[0], density: 'normal', motion: 'system', speed: 1, graphRange: ui.graph.defaultWeeks };
+  return { textScale: ui.text.scales[0], density: 'normal', motion: 'system', speed: 1, graphRange: ui.graph.defaultWeeks, lifePosition: true };
 }
 
 // 1つの設定を検査して入れた新しい組を返す。正しくなければ前のまま。
@@ -18,6 +18,8 @@ export function applySetting(settings, key, value, ui) {
     motion: () => MOTIONS.includes(value),
     speed: () => typeof value === 'number' && Number.isFinite(value) && value > 0,
     graphRange: () => ui.graph.ranges.includes(value),
+    // 人生の位置を表示する（CHARACTER D11、36.10。初めは表示する）。
+    lifePosition: () => typeof value === 'boolean',
   }[key];
   if (!ok || !ok()) return settings;
   return { ...settings, [key]: value };

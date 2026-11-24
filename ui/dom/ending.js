@@ -90,6 +90,11 @@ export function createResult(ctrl, env) {
       cards.length ? h('section', { class: 'result-block', 'aria-labelledby': 'res-epilogue' },
         h('h2', { id: 'res-epilogue' }, s.epilogue.kind === 'afterword' ? '後日談' : '観察の終わりの時点'),
         cards.map((c) => (c.text ? h('p', null, c.text) : null))) : null,
+      // 人生の位置は結果の画面の最後（年表・後日談の後）にだけ入口を置く（36.10）。
+      ctrl.settings.lifePosition ? h('section', { class: 'result-block' },
+        h('h2', null, '人生の位置'),
+        h('p', { class: 'note' }, '同じ年に始めたゲーム内の人生と、現実の参考の数値を並べて見られます。'),
+        button('人生の位置を見る', () => ctrl.dispatch('openLifePosition'), { dataset: { focusKey: 'lifepos' } })) : null,
       seedBlock(ctrl.seedCode()),
       h('div', { class: 'card-actions' },
         button('次の人生へ', () => ctrl.dispatch('nextLife'), { class: 'primary', dataset: { focusKey: 'nextLife' } }),

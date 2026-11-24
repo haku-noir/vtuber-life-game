@@ -125,6 +125,8 @@ export function createObserve(ctrl, env) {
   }
   if (wideQuery) wideQuery.addEventListener('change', applyTabs);
 
+  // 人生の位置（CHARACTER D11）。設定で表示しないときは出さない。開いても観察は止まらない。
+  const lifeposButton = button('人生の位置', () => ctrl.dispatch('openLifePosition'), { dataset: { focusKey: 'lifepos' } });
   const el = h('main', { class: 'screen observe' },
     h('header', { class: 'obs-head' }, headLine, headPersona, futurePill, reasonPill),
     h('div', { class: 'obs-controls' },
@@ -133,6 +135,7 @@ export function createObserve(ctrl, env) {
       h('div', { class: 'progress' }, progressLabel, progress),
       h('div', { class: 'obs-more' },
         button('この人について', () => ctrl.dispatch('toggleProfile'), { dataset: { focusKey: 'profile' } }),
+        lifeposButton,
         button('ファイルに書き出す', () => env.exportSave(), { dataset: { focusKey: 'export' } }),
         button('設定', () => ctrl.dispatch('openSettings'), { dataset: { focusKey: 'settings' } }),
         button('観察を終える', () => ctrl.dispatch('askEnd'), { class: 'quiet', dataset: { focusKey: 'end' } }))),
@@ -310,6 +313,7 @@ export function createObserve(ctrl, env) {
   }
 
   function update() {
+    lifeposButton.hidden = !ctrl.settings.lifePosition;
     const obs = ctrl.obs;
     const s = ctrl.screen;
     banner.hidden = !s.banner;
