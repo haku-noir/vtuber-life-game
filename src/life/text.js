@@ -246,6 +246,25 @@ const TEXTS = Object.freeze({
   'life.c.restConsider.reduce': () => '予定を減らして続ける',
   'life.c.restConsider.continue': () => 'このまま続ける',
   'life.c.restConsider.done': (a) => ({ rest: 'しばらく休むことにした。', reduce: '予定を減らして続けることにした。', continue: '今のペースで続けることにした。' })[a.optionId],
+  // 重い出来事（LIFE D15、仕様12.9）。場面・文面・手口・場所・病名を書かない。選択肢に正解の印や評価の言葉を付けない。
+  'life.c.heavy.comments': () => '心ないコメントが続いている',
+  'life.c.heavy.comments.situation': () => '活動に、心ないコメントが続けて届いている。どう対処するかは、自分で決めてよい。',
+  'life.c.heavy.comments.hide': () => 'コメントを非表示にする',
+  'life.c.heavy.comments.report': () => '窓口に報告する',
+  'life.c.heavy.comments.rest': (a) => `しばらく休む（${a.months}か月、活動の時間を大きく減らす）`,
+  'life.c.heavy.comments.consult': () => '信頼できる人に相談する',
+  'life.c.heavy.comments.done': (a) => ({ hide: '心ないコメントを非表示にした。', report: '心ないコメントを窓口に報告した。', rest: '心ないコメントが続き、しばらく休むことにした。', consult: '心ないコメントのことを、信頼できる人に相談した。' })[a.optionId],
+  'life.c.heavy.stalking': () => 'つきまといの不安がある',
+  'life.c.heavy.stalking.situation': () => '身の回りで、つきまといではないかと不安になることが続いている。どう対処するかは、自分で決めてよい。',
+  'life.c.heavy.stalking.consult': () => '相談する',
+  'life.c.heavy.stalking.safety': () => '身の回りの対策をする',
+  'life.c.heavy.stalking.pause': (a) => `活動を休止する（${a.months}か月）`,
+  'life.c.heavy.stalking.done': (a) => ({ consult: 'つきまといの不安について相談した。', safety: 'つきまといの不安から、身の回りの対策をした。', pause: 'つきまといの不安から、活動を休止することにした。' })[a.optionId],
+  'life.c.heavy.health': () => '体調がすぐれない',
+  'life.c.heavy.health.situation': () => '体調や喉の調子がすぐれない日が続いている。どう対処するかは、自分で決めてよい。',
+  'life.c.heavy.health.rest': (a) => `しばらく休む（${a.months}か月、活動の時間を大きく減らす）`,
+  'life.c.heavy.health.reduce': (a) => `予定を減らす（${a.months}か月）`,
+  'life.c.heavy.health.done': (a) => ({ rest: '体調がすぐれず、しばらく休むことにした。', reduce: '体調がすぐれず、予定を減らすことにした。' })[a.optionId],
   'life.c.restReturn': () => '活動に戻るかを決める',
   'life.c.restReturn.situation': (a) => (a.months > 0 ? `休止して${a.months}か月がたった。` : '休止の予定の日になった。'),
   'life.c.restReturn.back': () => '元のペースで戻る',
@@ -354,6 +373,13 @@ const TEXTS = Object.freeze({
   'life.summary.ending.snapshot': (a) => `${a.observer ? '観察を終えた' : '観察の期間の終わりの'}時点で、活動は${({ hiatus: '休止中', preparing: '新しい名義の準備中' })[a.status] ?? 'まだ続いていた'}。観察した期間は${a.months}か月。`,
   'life.summary.ending.persona': (a) => `${ymJa(a.ym)}、${PERSONA_CHANGED[a.origin] ?? '新しい名義になった'}${a.label ? `（「${a.label}」）` : ''}。`,
   'life.epilogue.personas': (a) => `${a.count}つの名義で過ごした日々は、名前が変わっても、一つの続いた道だった。`,
+  // 仲間（活動の記録の args.peerId・args.peer・args.peerKind。LIFE D16、CONTENT D6）。
+  'life.epilogue.peer': (a) => {
+    const peer = typeof a.peer === 'string' ? a.peer : '仲間';
+    if (a.kind === 'clipper') return `切り抜きを作り続けてくれた${peer}のことも、ときどき思い出す。`;
+    if (a.graduated) return `卒業を見送った${peer}と重ねた企画のことも、ときどき思い出す。`;
+    return `${peer}と重ねた企画のことは、今もときどき思い出す。`;
+  },
   'life.summary.ending.noHiatus': () => '活動を休止した期間はなかった。',
   'life.summary.label.hiatusCount': (a) => `${HIATUS_SHORT[a.kind] ?? '休止'}の回数`,
   'life.summary.label.hiatusMonths': (a) => `${HIATUS_SHORT[a.kind] ?? '休止'}の月数`,
@@ -400,6 +426,12 @@ const TEXTS = Object.freeze({
   'life.fact.friendsKept': () => '地元の友人との関係は今のまま',
   'life.fact.nowHome': (a) => `今の住まい: ${REGION_LABELS[a.region] ?? '地方'}`,
   'life.fact.worksStayPublished': () => '公開済みの作品は、休んでいる間も見られる',
+  'life.fact.heavyNoEffect': () => 'どの対処を選んでも、登録者や再生は変わらない',
+  'life.fact.activityTimeMuchLess': (a) => `これから${a.months}か月、活動に使う時間を大きく減らす`,
+  'life.fact.commentsHidden': () => 'コメントが目に入らなくなる。活動の予定は変わらない',
+  'life.fact.reported': () => 'プラットフォームの窓口に知らせる。活動の予定は変わらない',
+  'life.fact.consulted': () => '身近な人や相談窓口に話す。活動の予定は変わらない',
+  'life.fact.safetyMeasures': () => '住まいや外出のときの備えを見直す。活動の予定は変わらない',
   'life.fact.hiatusMonths': (a) => `${a.months}か月、活動を休止する`,
   'life.fact.hiatusAnnounced': () => '休止は理由を言わずに告知する',
   'life.fact.backNormal': () => 'これまでのペースで活動する',

@@ -103,6 +103,12 @@
       "class": "仮置き",
       "provisional": true
     },
+    "epilogue.peerMinEvents": {
+      "value": 2,
+      "from": "CONTENT D6、LIFE D16（後日談の仲間のカードに要る、共有した出来事の最少の数）",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
     "epilogue.snapshotChars": {
       "value": [
         1,
@@ -446,6 +452,58 @@
     "friends.monthlyDrift": {
       "value": 2,
       "from": "LIFE D6（会わず私生活の時間が少ない月の親しさの低下）",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "heavy.comments": {
+      "value": {
+        "monthly": 0.015,
+        "cooldownMonths": 12,
+        "minSubscribers": 100
+      },
+      "from": "P-18 EV86（月1.5%、再発12か月）。登録者の下限は CONTENT D7（公開の活動がある）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "heavy.health": {
+      "value": {
+        "monthly": 0.015,
+        "cooldownMonths": 6
+      },
+      "from": "P-18 EV88（月1.5%、再発6か月）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "heavy.healthLeave": {
+      "value": {
+        "months": 1,
+        "paceFactor": 0.2
+      },
+      "from": "P-22 healthLeave.months（休む場合の健康休養は1暦月）。倍率は CONTENT D7",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "heavy.reducePlan": {
+      "value": {
+        "months": 2,
+        "paceFactor": 0.6
+      },
+      "from": "CONTENT D7（EV88 の予定を減らす）",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "heavy.stalking": {
+      "value": {
+        "monthly": 0.005,
+        "cooldownMonths": 24
+      },
+      "from": "P-18 EV87（月0.5%、再発24か月）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "heavy.stalkingHiatusMonths": {
+      "value": 3,
+      "from": "CONTENT D7（EV87 の休止の月数）",
       "class": "ゲーム設定",
       "provisional": true
     },
