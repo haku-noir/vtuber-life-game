@@ -22,14 +22,15 @@ function pushRecent(ctx, a, entry) {
   a.streams.minutes += entry.minutes;
 }
 
-// 1回の配信。kind は regular（通常）、trial（単発）、debut（初配信）、milestone（記念配信）。
+// 1回の配信。kind は regular（通常）、trial（単発）、debut（初配信）、milestone（記念配信）、
+// occasion（衣装のお披露目・耐久配信の特別配信。計算は記念配信と同じで、記録は出来事の側にある。CONTENT D4）。
 function runSession(ctx, a, s, perDay) {
   const P = ctx.params;
   const A = P.audience;
   const au = a.audience;
   const idx = perDay.get(s.day) ?? 0;
   perDay.set(s.day, idx + 1);
-  const special = s.kind === 'debut' || s.kind === 'milestone';
+  const special = s.kind === 'debut' || s.kind === 'milestone' || s.kind === 'occasion';
   const sp = P.stream.special;
   const att = special ? A.attendanceMax : A.attendanceMin + (A.attendanceMax - A.attendanceMin) * ctx.rng.uniform('streamAtt', s.day, idx);
   // 配信の通りすがりに年代の倍率を掛ける（ライブ型の入口。ERA D2）。
@@ -53,7 +54,7 @@ function runSession(ctx, a, s, perDay) {
   }
   if (chat > 0) ctx.metrics.add(ch, 'liveChatCount', chat);
   au.regulars += (pull + walkIn) * A.regularConversion;
-  pushRecent(ctx, a, { day: s.day, kind: s.kind, minutes: s.minutes, viewerMinutes, average: s.minutes > 0 ? viewerMinutes / s.minutes : 0, peak, chat });
+  pushRecent(ctx, a, { day: s.day, kind: s.kind, minutes: s.minutes, viewerMinutes, average: s.minutes > 0 ? viewerMinutes / s.minutes : 0, peak, chat, ...(s.with ? { with: s.with } : {}) });
   return { walkIn, supportYen: (viewerMinutes / 60) * P.money.supportYenPerViewerHour };
 }
 
@@ -83,9 +84,21 @@ export function runStreams(ctx, a, from, to, plan) {
       const k = Math.floor(a.audience.streamHoursAcc / total + 1e-9);
       a.audience.streamHoursAcc = Math.max(0, a.audience.streamHoursAcc - k * total);
       for (let i = 0; i < k; i += 1) {
-        const kind = st.specialNext ? 'milestone' : 'regular';
+        let kind = 'regular';
+        if (st.specialNext) kind = 'milestone';
+        else if (st.occasionSpecial > 0) {
+          kind = 'occasion';
+          st.occasionSpecial -= 1;
+        }
         st.specialNext = false;
-        sessions.push({ day: from + Math.floor(((i + 0.5) * n) / k), kind, minutes: sh * 60 });
+        const session = { day: from + Math.floor(((i + 0.5) * n) / k), kind, minutes: sh * 60 };
+        // コラボ（CONTENT D3）: 生配信をする人の次の定期の配信を、仲間とのコラボ配信にする。
+        const c = a.occasions.collabNext;
+        if (c && c.mode === 'stream') {
+          session.with = c.peerId;
+          a.occasions.collabNext = null;
+        }
+        sessions.push(session);
       }
     }
   }

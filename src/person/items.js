@@ -22,6 +22,8 @@ export const METHOD_LABELS = Object.freeze({
 
 // 由来を持たない固定の欄（他の値から決まらない定数）。
 export const FIXED_FIELDS = Object.freeze({ person: Object.freeze(['id']), v: Object.freeze([]) });
+// ほかの項目の値から決まる欄（由来は元の項目にある）。characterFacts はキャラ設定の設定の誕生日とタグから決まる（PERSON D8）。
+export const DERIVED_FIELDS = Object.freeze({ person: Object.freeze([]), v: Object.freeze(['characterFacts']) });
 
 const P = 'person';
 const V = 'v';

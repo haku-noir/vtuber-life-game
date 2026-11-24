@@ -20,6 +20,14 @@ const ARGS = Object.freeze({
   'activity.stream.trial': { done: true },
   'activity.stream.special': {},
   'activity.buzz': { kind: 'shorts', theme: 't', themeLabel: 'ダンス', no: 3 },
+  'activity.anniversary': { years: 3, works: 40, subscribers: 1200 },
+  'activity.costume': { first: true, live: false },
+  'activity.birthday': { first: true, live: true, month: 9, day: 23 },
+  'activity.peer.collab': { peerId: 'pf1', peer: 'VF-01', peerKind: 'creator', mode: 'stream', first: true, reunion: false },
+  'activity.peer.graduate': { peerId: 'pf2', peer: 'VF-02', peerKind: 'creator' },
+  'activity.selfIntro': {},
+  'activity.fanArt': { introduced: true, first: true },
+  'activity.endurance': { first: true },
 });
 // 性別・年齢を推定する語（34.5、AT107）。
 const GENDER_AGE = ['彼', '男', '女', '姫', '娘', 'お兄', 'お姉', '少年', '少女', 'おじ', 'おば', '坊', '嬢'];

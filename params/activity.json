@@ -26,6 +26,17 @@
       "class": "仮置き",
       "provisional": true
     },
+    "anniversary.months": {
+      "value": [
+        12,
+        36,
+        60,
+        120
+      ],
+      "from": "CONTENT D4（EV76 の1・3・5年等）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
     "audience.attendanceMax": {
       "value": 0.7,
       "from": "P-22 audience.attendanceMax",
@@ -311,6 +322,16 @@
       "class": "仮置き",
       "provisional": true
     },
+    "costume": {
+      "value": {
+        "monthly": 0.08,
+        "afterMonths": 10,
+        "costYen": 30000
+      },
+      "from": "CONTENT D4（EV09 の軽い更新）",
+      "class": "仮置き",
+      "provisional": true
+    },
     "discovery.dailyReach": {
       "value": 55,
       "from": "P-22 discovery.dailyReach",
@@ -374,6 +395,16 @@
     "discovery.waveMaxDays": {
       "value": 196,
       "from": "ACTIVITY D4（再発見の長さ。減衰の日数の7倍）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "endurance": {
+      "value": {
+        "fatigue": 20,
+        "maxFatigueShare": 0.3,
+        "minMonthHours": 40
+      },
+      "from": "CONTENT D4（EV81。疲れが少なく時間が足りるときだけ。条件の値は ACTIVITY D20）",
       "class": "仮置き",
       "provisional": true
     },
@@ -748,6 +779,165 @@
     "money.supportYenPerViewerHour": {
       "value": 1.5,
       "from": "P-22 money.supportYenPerViewerHour",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "occasions": {
+      "value": {
+        "selfIntro": 0.4,
+        "selfIntroMonths": 3,
+        "motifProject": 0.01,
+        "motifGain": 3,
+        "fanArt": 0.04,
+        "fanArtMinSubscribers": 300,
+        "fanArtIntroduce": [
+          "balanced",
+          "career"
+        ],
+        "endurance": 0.02,
+        "advice": 0.01
+      },
+      "from": "CONTENT D4（EV68、EV70、EV92、EV81、EV83）。ファンアートを紹介する距離感は ACTIVITY D20",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "peers.clip": {
+      "value": {
+        "monthly": 0.05,
+        "minViews": 10000,
+        "minConcurrent": 50,
+        "closeness": 10,
+        "gain": 3
+      },
+      "from": "CONTENT D3（EV06）。配信の同接の下限と投稿者の初めの親しさは ACTIVITY D19",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "peers.collab": {
+      "value": {
+        "monthly": 0.06,
+        "formatFactor": {
+          "stream": 1.5,
+          "mixed": 1.2,
+          "video": 1,
+          "music": 0.8,
+          "shorts": 0.6,
+          "audio": 0.6
+        },
+        "gain": 8,
+        "distantWeight": 0.3
+      },
+      "from": "CONTENT D3（EV05）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "peers.contest": {
+      "value": {
+        "monthly": 0.02,
+        "gamingSkill": 40,
+        "newPeer": 0.3,
+        "closeness": 20,
+        "gain": 3
+      },
+      "from": "CONTENT D3（EV11）。知り合った相手の親しさと一緒に参加したときの親しさは ACTIVITY D19",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "peers.distantMonths": {
+      "value": 18,
+      "from": "CONTENT D3（共有した出来事がない月数で疎遠にする）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "peers.dohki": {
+      "value": {
+        "small": 1,
+        "mid": 2,
+        "large": 2,
+        "closeness": 40
+      },
+      "from": "CONTENT D3（EV15 の同期。デビューのときの所属の大きさ）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "peers.graduate": {
+      "value": {
+        "monthly": 0.006,
+        "afterMonths": 24
+      },
+      "from": "CONTENT D3（EV90。M25 の卒業の傾向は件数の根拠にしない）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "peers.max": {
+      "value": 6,
+      "from": "CONTENT D3（10.2 の中心となる相手は少人数）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "peers.names": {
+      "value": [
+        {
+          "id": "NM_F01",
+          "value": "VF-01"
+        },
+        {
+          "id": "NM_F02",
+          "value": "VF-02"
+        },
+        {
+          "id": "NM_F03",
+          "value": "VF-03"
+        },
+        {
+          "id": "NM_F04",
+          "value": "VF-04"
+        },
+        {
+          "id": "NM_F05",
+          "value": "VF-05"
+        },
+        {
+          "id": "NM_F06",
+          "value": "VF-06"
+        },
+        {
+          "id": "NM_F07",
+          "value": "VF-07"
+        },
+        {
+          "id": "NM_F08",
+          "value": "VF-08"
+        },
+        {
+          "id": "NM_F09",
+          "value": "VF-09"
+        },
+        {
+          "id": "NM_F10",
+          "value": "VF-10"
+        },
+        {
+          "id": "NM_F11",
+          "value": "VF-11"
+        },
+        {
+          "id": "NM_F12",
+          "value": "VF-12"
+        }
+      ],
+      "from": "CONTENT D9（名前の台帳のテスト用のID。kind peer_name）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "peers.relay": {
+      "value": {
+        "monthly": 0.03,
+        "newPeer": 0.5,
+        "closeness": 25,
+        "gain": 5
+      },
+      "from": "CONTENT D3（EV71）",
       "class": "仮置き",
       "provisional": true
     },

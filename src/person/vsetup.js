@@ -114,6 +114,23 @@ export function drawName(params, rng, exclude = null) {
 }
 
 // Vの設定を作る。vSeed は引き直しの回数で作り直したVシード（rolledSeed）。固定した値の検査は choices.js が行う。
+// キャラ設定から決まる、他の領域が計算に使う値（PERSON D8、CONTENT D4）。他の領域はキャラ設定の候補IDも人物の調整値も
+// 読まないので、人物がここで解いて渡す。birthday は設定上の誕生日の月日 'MM-DD'（自由入力の設定は年齢だけなので null）、
+// fanArtTag はファンアートのタグの語（タグがなければ null）。
+export function characterFactsOf(params, cp) {
+  const v = params.v;
+  const profile = cp.profile === CUSTOM ? null : v.profile.find((r) => r.id === cp.profile) ?? null;
+  let tags = null;
+  if (cp.tags === CUSTOM) tags = cp.custom && cp.custom.tags ? cp.custom.tags : null;
+  else {
+    const row = v.tags.find((r) => r.id === cp.tags);
+    tags = row ? row.value : null;
+  }
+  const birthday = profile && typeof profile.value.birthday === 'string' ? profile.value.birthday : null;
+  const fanArtTag = tags && typeof tags.fanArt === 'string' && tags.fanArt.length > 0 ? tags.fanArt : null;
+  return { birthday, fanArtTag };
+}
+
 export function generateV(params, vSeed, person, fixed = new Map()) {
   const v = params.v;
   const rng = bindRng('person', vSeed);
@@ -183,6 +200,7 @@ export function generateV(params, vSeed, person, fixed = new Map()) {
     policy: { id: policyRow.id, distance: policyRow.value.distance, voiceTraining: policyRow.value.voiceTraining },
     topics: { main: v.topicsDefault.main, secondary: v.topicsDefault.secondary },
     characterProfile,
+    characterFacts: characterFactsOf(params, characterProfile),
     dream: dreamOf(params, fixed),
     omakase: false,
   };

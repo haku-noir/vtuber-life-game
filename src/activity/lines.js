@@ -18,6 +18,7 @@ const FINALS = Object.freeze({
   fun: { polite: '緊張しましたが、楽しかったです', soft: '緊張したけど、楽しかったな', casual: '緊張したけど楽しかった！', dayo: '緊張したけど、楽しかったんだよ', noja: '緊張したが、楽しかったのじゃ', desuwa: '緊張しましたけれど、楽しかったですわ', ssu: '緊張したけど、楽しかったっす', base: '緊張したけど楽しかった' },
   again: { polite: 'これからもよろしくお願いします', soft: 'これからもよろしくね', casual: 'これからもよろしく！', dayo: 'これからもよろしくだよ', noja: 'これからもよろしく頼むのじゃ', desuwa: 'これからもよろしくお願いしますわ', ssu: 'これからもよろしくっす', base: 'これからもよろしく' },
   funAgain: { polite: 'やっぱり楽しかったです', soft: 'やっぱり楽しかったな', casual: 'やっぱり楽しかった！', dayo: 'やっぱり楽しかったんだよ', noja: 'やはり楽しかったのじゃ', desuwa: 'やっぱり楽しかったですわ', ssu: 'やっぱり楽しかったっす', base: 'やっぱり楽しかった' },
+  farewell: { polite: '本当におつかれさまでした', soft: '本当におつかれさまだったね', casual: 'ほんとにおつかれさま！', dayo: '本当におつかれさまだよ', noja: '本当にご苦労であったのじゃ', desuwa: '本当におつかれさまでしたわ', ssu: '本当におつかれさまっす', base: '本当におつかれさま' },
   always: { polite: 'いつも本当にありがとうございます', soft: 'いつも本当にありがとうね', casual: 'いつもほんとにありがとう！', dayo: 'いつも本当にありがとうだよ', noja: 'いつも感謝しておるのじゃ', desuwa: 'いつも本当にありがとうございますわ', ssu: 'いつも本当にありがとうっす', base: 'いつも本当にありがとう' },
   surprised: { polite: '驚いています', soft: 'びっくりしちゃった', casual: 'びっくりした！', dayo: 'びっくりしたんだよ', noja: '驚いたのじゃ', desuwa: '驚きましたわ', ssu: 'びっくりしたっす', base: 'びっくりした' },
 });
@@ -32,6 +33,20 @@ const LEADS = Object.freeze({
   special: { polite: (call) => `${call}と過ごす記念の配信です。`, soft: (call) => `${call}と過ごす記念の配信をするね。`, casual: (call) => `${call}と記念の配信！` },
   buzz: { polite: (fp, what) => `${fp}の${what}を、たくさんの人が見てくれているみたいです。`, soft: (fp, what) => `${fp}の${what}を、たくさんの人が見てくれてるみたい。`, casual: (fp, what) => `${fp}の${what}、すごく見られてる！` },
   buzzHeard: { polite: (fp, what) => `${fp}の${what}を、たくさんの人が聞いてくれているみたいです。`, soft: (fp, what) => `${fp}の${what}を、たくさんの人が聞いてくれてるみたい。`, casual: (fp, what) => `${fp}の${what}、すごく聞かれてる！` },
+  // 仲間と活動の機会（CONTENT D4 の「発言を付ける記録」）。耐久配信は睡眠を削ったことを称えない。
+  anniversary: { polite: (y) => `活動を始めて${y}年になりました。`, soft: (y) => `活動を始めて${y}年になったよ。`, casual: (y) => `活動${y}年！` },
+  birthday: { polite: () => '誕生日をお祝いしてもらいました。', soft: () => '誕生日、お祝いしてもらったよ。', casual: () => '誕生日、お祝いしてもらった！' },
+  costume: { polite: () => '新しい衣装をお披露目しました。', soft: () => '新しい衣装、お披露目したよ。', casual: () => '新しい衣装、お披露目！' },
+  collab: { polite: (p) => `${p}さんと、はじめてコラボしました。`, soft: (p) => `${p}さんと、はじめてコラボしたよ。`, casual: (p) => `${p}と初コラボ！` },
+  collabAgain: { polite: (p) => `久しぶりに${p}さんとコラボしました。`, soft: (p) => `久しぶりに${p}さんとコラボしたよ。`, casual: (p) => `${p}と久しぶりのコラボ！` },
+  graduate: { polite: (p) => `${p}さんの最後の配信を見送りました。`, soft: (p) => `${p}さんの最後の配信、見送ったよ。`, casual: (p) => `${p}の最後の配信、見送った。` },
+  selfIntro: {
+    polite: (v) => `自己紹介の企画に参加しました。${v.fanName ? `ファンネームは「${v.fanName}」です。` : ''}${v.mark ? `推しマークは${v.mark}です。` : ''}`,
+    soft: (v) => `自己紹介の企画に参加したよ。${v.fanName ? `ファンネームは「${v.fanName}」。` : ''}${v.mark ? `推しマークは${v.mark}。` : ''}`,
+    casual: (v) => `自己紹介の企画に参加！${v.fanName ? `ファンネームは「${v.fanName}」。` : ''}${v.mark ? `推しマークは${v.mark}。` : ''}`,
+  },
+  fanArt: { polite: (call) => `${call}からファンアートが届きました。`, soft: (call) => `${call}からファンアートが届いたよ。`, casual: (call) => `${call}からファンアート！` },
+  endurance: { polite: () => '長い配信に、最後まで付き合ってくれました。', soft: () => '長い配信に、最後まで付き合ってくれたね。', casual: () => '長い配信、最後まで一緒！' },
   sold: { polite: (fp) => `${fp}の音声作品を、はじめて買っていただきました。`, soft: (fp) => `${fp}の音声作品、はじめて買ってもらえたの。`, casual: (fp) => `${fp}の音声作品、はじめて売れた！` },
 });
 
@@ -85,6 +100,18 @@ const LINES = Object.freeze({
   'activity.buzz': (a, v, s) => [(heard(a) ? LEADS.buzzHeard : LEADS.buzz)[s](firstPersonOf(v), workOf(a)), 'surprised'],
   // 最初に売れた有料の音声作品（チャンネルに1回。DREAM D13）。
   'activity.sales.first': (a, v, s) => [LEADS.sold[s](firstPersonOf(v)), 'thanks'],
+  // 仲間と活動の機会（CONTENT D4）。代表でない記録（2回目からの衣装、2回目からのコラボなど）には発言がない。
+  'activity.anniversary': (a, v, s) => [LEADS.anniversary[s](a.years), 'always'],
+  'activity.costume': (a, v, s) => (a.first ? [LEADS.costume[s](), 'again'] : null),
+  'activity.birthday': (a, v, s) => (a.first ? [LEADS.birthday[s](), 'thanks'] : null),
+  'activity.peer.collab': (a, v, s) => {
+    if (a.first) return [LEADS.collab[s](a.peer), 'fun'];
+    return a.reunion ? [LEADS.collabAgain[s](a.peer), 'funAgain'] : null;
+  },
+  'activity.peer.graduate': (a, v, s) => [LEADS.graduate[s](a.peer), 'farewell'],
+  'activity.selfIntro': (a, v, s) => [LEADS.selfIntro[s](v), 'again'],
+  'activity.fanArt': (a, v, s) => (a.first ? [LEADS.fanArt[s](callOf(v)), 'thanks'] : null),
+  'activity.endurance': (a, v, s) => (a.first ? [LEADS.endurance[s](), 'thanks'] : null),
 });
 
 export const LINE_KEYS = Object.freeze(Object.keys(LINES));

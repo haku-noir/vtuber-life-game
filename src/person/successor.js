@@ -25,5 +25,6 @@ export function buildSuccessor(ctx, { personaId, fromPersona }) {
     appearance: { id: look.id, hair: look.value.hair, outfit: look.value.outfit, color: look.value.color },
     personaStyle: { primary: v.personaStyleDefault.primary, secondary: v.personaStyleDefault.secondary },
     characterProfile: drawn.characterProfile,
+    characterFacts: drawn.characterFacts,
   };
 }

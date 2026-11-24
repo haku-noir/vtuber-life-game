@@ -61,6 +61,8 @@ function workCard(params, state, w, topics) {
     subscribersGained: w.subs,
     topics: topics.get(w.id) ?? [],
     trending: situation === 'buzz' || situation === 'rediscovery',
+    // コラボ作品の相手の名前（CONTENT D3）。コラボでなければ null。
+    withPeer: w.with ? (state.areas.activity.peers.find((p) => p.id === w.with) ?? { label: null }).label : null,
   };
 }
 
