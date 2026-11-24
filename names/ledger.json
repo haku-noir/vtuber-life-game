@@ -95,6 +95,13 @@
       "idKey": "id",
       "textKey": "value",
       "kind": "organizer"
+    },
+    {
+      "file": "params/activity.json",
+      "entry": "peers.names",
+      "idKey": "id",
+      "textKey": "value",
+      "kind": "peer_name"
     }
   ],
   "records": [
@@ -2190,6 +2197,186 @@
       ],
       "usedIn": [
         "params/dream.json#names.organizers"
+      ]
+    },
+    {
+      "id": "NM_F01",
+      "kind": "peer_name",
+      "text": "VF-01",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/activity.json#peers.names"
+      ]
+    },
+    {
+      "id": "NM_F02",
+      "kind": "peer_name",
+      "text": "VF-02",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/activity.json#peers.names"
+      ]
+    },
+    {
+      "id": "NM_F03",
+      "kind": "peer_name",
+      "text": "VF-03",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/activity.json#peers.names"
+      ]
+    },
+    {
+      "id": "NM_F04",
+      "kind": "peer_name",
+      "text": "VF-04",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/activity.json#peers.names"
+      ]
+    },
+    {
+      "id": "NM_F05",
+      "kind": "peer_name",
+      "text": "VF-05",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/activity.json#peers.names"
+      ]
+    },
+    {
+      "id": "NM_F06",
+      "kind": "peer_name",
+      "text": "VF-06",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/activity.json#peers.names"
+      ]
+    },
+    {
+      "id": "NM_F07",
+      "kind": "peer_name",
+      "text": "VF-07",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/activity.json#peers.names"
+      ]
+    },
+    {
+      "id": "NM_F08",
+      "kind": "peer_name",
+      "text": "VF-08",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/activity.json#peers.names"
+      ]
+    },
+    {
+      "id": "NM_F09",
+      "kind": "peer_name",
+      "text": "VF-09",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/activity.json#peers.names"
+      ]
+    },
+    {
+      "id": "NM_F10",
+      "kind": "peer_name",
+      "text": "VF-10",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/activity.json#peers.names"
+      ]
+    },
+    {
+      "id": "NM_F11",
+      "kind": "peer_name",
+      "text": "VF-11",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/activity.json#peers.names"
+      ]
+    },
+    {
+      "id": "NM_F12",
+      "kind": "peer_name",
+      "text": "VF-12",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（テスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/activity.json#peers.names"
       ]
     }
   ]

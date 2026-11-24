@@ -54,6 +54,23 @@ function percent(x) {
   return `${Math.round(x * 100)}%`;
 }
 
+// 仲間の出会い方と、結果の節の数え方（CONTENT D5）。
+const PEER_ORIGIN = Object.freeze({ dohki: '同期', relay: 'リレー企画で知り合った', contest: '大会で知り合った', clip: '切り抜きの投稿者' });
+const PEER_COUNTS = Object.freeze([['collab', 'コラボ', '回'], ['relay', 'リレー', '回'], ['contest', '大会', '回'], ['motifProject', '企画', '回'], ['clip', '切り抜き', '本']]);
+const ymText = (ym) => {
+  const [y, m] = String(ym).split('-').map(Number);
+  return `${y}年${m}月`;
+};
+
+function peerRow(a) {
+  const counts = a.counts ?? {};
+  const parts = PEER_COUNTS.filter(([k]) => counts[k] > 0).map(([k, label, unit]) => `${label}${counts[k]}${unit}`);
+  let state = a.kind === 'clipper' ? 'いまも切り抜きを作っている' : 'いまも一緒に活動している';
+  if (a.state === 'distant') state = 'しばらく会っていない';
+  if (a.state === 'graduated') state = a.graduatedYm ? `${ymText(a.graduatedYm)}に卒業を見送った` : '卒業を見送った';
+  return `${a.peer}（${PEER_ORIGIN[a.origin] ?? '仲間'}）。${parts.length ? `${parts.join('、')}。` : ''}${state}。`;
+}
+
 const RENDER = {
   'activity.debut': (a) => (a.kind === 'stream' ? '初配信でデビューした' : `${workTitle(a)}でデビューした`),
   'activity.release': (a) => (a.kind === 'voice_product' ? `${workTitle(a)}を販売し、試聴も公開した` : `${workTitle(a)}を公開した`),
@@ -65,6 +82,32 @@ const RENDER = {
   'activity.milestone.views': (a) => `${workTitle(a)}の再生が${formatNumber(a.views)}回を超えた`,
   'activity.stream.trial': (a) => (a.done ? '試しに一度だけ配信した' : '試しの配信は時間が取れず見送った'),
   'activity.stream.special': () => '登録者の節目を記念して配信した',
+  // 仲間（CONTENT D3）。記録は仲間1人ごと（args.peerId・peer・peerKind）。
+  'activity.peer.dohki': (a) => `${a.agency ?? '事務所'}から同じ時期にデビューした${a.peer}と、同期として活動を始めた`,
+  'activity.peer.relay': (a) => {
+    if (!a.peer) return 'リレー企画に参加した';
+    return a.newPeer ? `リレー企画に参加し、${a.peer}と知り合った` : `${a.peer}と一緒にリレー企画に参加した`;
+  },
+  'activity.peer.collab': (a) => {
+    const what = a.mode === 'stream' ? 'コラボ配信をした' : 'コラボ作品を作った';
+    if (a.first) return `${a.peer}とはじめて${what}`;
+    return a.reunion ? `久しぶりに${a.peer}と${what}` : `${a.peer}と${what}`;
+  },
+  'activity.peer.contest': (a) => {
+    const how = a.mode === 'stream' ? '配信で' : '動画で';
+    if (!a.peer) return `${how}ゲームの大会企画に参加した`;
+    return a.newPeer ? `${how}ゲームの大会企画に参加し、${a.peer}と知り合った` : `${a.peer}と一緒に、${how}ゲームの大会企画に参加した`;
+  },
+  'activity.peer.clip': (a) => `${a.peer}が、${a.source === 'stream' ? '配信' : workTitle(a)}の切り抜きを作った`,
+  'activity.peer.graduate': (a) => `${a.peer}が卒業を告知し、その最後の配信を見送った`,
+  // 活動の機会（CONTENT D4）。
+  'activity.costume': (a) => (a.live ? '新しい衣装をお披露目する配信をした' : '新しい衣装をお披露目した'),
+  'activity.anniversary': (a) => `活動${a.years}年。これまでに作品を${formatNumber(a.works)}本公開し、登録者は${formatNumber(a.subscribers)}人になった`,
+  'activity.selfIntro': () => '自己紹介の企画に参加した',
+  'activity.motifProject': (a) => (a.peer ? `設定にちなんだ企画を、${a.peer}とのリレーで行った` : '設定にちなんだ企画をした'),
+  'activity.fanArt': (a) => (a.introduced ? 'ファンアートが届き、紹介した' : 'ファンアートが届いた'),
+  'activity.endurance': () => '長い時間の配信をした。そのぶん疲れが残った',
+  'activity.advice': () => 'お悩み相談の企画をした（相談の中身は残さない）',
   'activity.skill': (a) => `${axisLabel(a.axis)}の技術が${a.level}に届いた`,
   'activity.fatigue': () => '疲れがたまり、活動のペースが落ちた',
   'activity.lesson.skipped': (a) => (a.reason === 'money' ? '資金に余裕がなく、今月のボイトレは見送った' : '時間が取れず、今月のボイトレは見送った'),
@@ -136,6 +179,10 @@ const RENDER = {
   'activity.summary.profit': () => '活動の利益（受取 − 活動費、円）',
   'activity.summary.noStream': () => '生配信はせず、作品を公開して活動した。',
   'activity.summary.skillGrowth': (a) => `いちばん伸びた技術は${axisLabel(a.axis)}（デビュー時${a.from} → ${a.to}）。`,
+  'activity.summary.peers': () => '仲間との関係',
+  'activity.summary.noPeers': () => 'この人生では、繰り返し一緒に活動する仲間はいなかった。',
+  'activity.summary.peersOf': (a) => `${a.label}の仲間`,
+  'activity.summary.peerRow': peerRow,
 };
 
 export function render(textKey, args = {}) {

@@ -90,6 +90,12 @@ export function publishWork(ctx, a, { id, kind, theme, no, day, debut = false, q
   };
   // 販売本数（DREAM D13）: sb は日ごとの基準（品質・偶然の幅・支持）、sx は実数の累計、sold は整数の本数。
   if (sold) work.sale = { sb: round6(P.sales.dailyBase * q * vr * support), sx: 0, sold: 0 };
+  // コラボ（CONTENT D3）: 生配信をしない人の次に公開する作品を、仲間とのコラボ作品にする（デビューと取り込みの作品は除く）。
+  const c = a.occasions ? a.occasions.collabNext : null;
+  if (c && c.mode === 'work' && !debut && src === null) {
+    work.with = c.peerId;
+    a.occasions.collabNext = null;
+  }
   a.works.push(work);
   return eventId;
 }

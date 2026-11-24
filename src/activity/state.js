@@ -3,6 +3,8 @@
 import { SALES_SOURCES, SKILL_AXES, VIEW_SOURCES, SUB_SOURCES, emptySales, zeroAxes } from './common.js';
 import { checkFormat } from './formats.js';
 import { debut } from './production.js';
+import { initOccasions } from './occasions.js';
+import { CLIPPER, CREATOR, PEER_ORIGINS, PEER_STATES } from './peers.js';
 
 // slice.init: 開始設定を読み、活動の状態を作り、デビューの公開物をデビュー日に公開する（ACTIVITY D3）。
 export function initSlice(ctx) {
@@ -26,16 +28,43 @@ export function initSlice(ctx) {
     fatigue: 0,
     audience: { subscribers: 0, accG: 0, accU: 0, regulars: 0, recentSubViews: 0, streamHoursAcc: 0, nextSubMilestone: 0 },
     works: [],
-    streams: { recent: [], count: 0, minutes: 0, oneOff: null, debutPending: false, specialNext: false },
+    streams: { recent: [], count: 0, minutes: 0, oneOff: null, debutPending: false, specialNext: false, occasionSpecial: 0 },
     month: { ym: null, sales: emptySales(), lesson: null, hoursUsed: 0, prevHoursUsed: null },
     week: { subs: [], views: [] },
     totals: { production: 0, stream: 0, practice: 0, lesson: 0, project: 0, axisHours: zeroAxes() },
     adoptFrom: 0,
     notes: { fatigueDay: null, lessonSkipping: false, model3dSkipping: false, skillLevels: SKILL_AXES.map((axis) => Math.floor(skills[axis] / P.skills.milestoneStep)) },
     history: [],
+    // 仲間と機会の出来事（CONTENT D3、D4。ACTIVITY D19、D20）。
+    peers: [],
+    peerSeq: 0,
+    occasions: initOccasions(),
   };
   debut(ctx, a, persona.format);
   return a;
+}
+
+// 仲間と機会の状態の検査（ACTIVITY D19、D20）。
+function checkPeers(state, a) {
+  const out = [];
+  if (!Array.isArray(a.peers) || !count(a.peerSeq)) return ['peers must be a list with a counter'];
+  const ids = new Set();
+  const personas = new Set(state.personas.map((p) => p.id));
+  for (const p of a.peers) {
+    if (typeof p.id !== 'string' || ids.has(p.id)) out.push(`peer ${p.id} id`);
+    ids.add(p.id);
+    if (!personas.has(p.personaId)) out.push(`peer ${p.id} persona`);
+    if (![CREATOR, CLIPPER].includes(p.kind) || !PEER_ORIGINS.includes(p.origin) || !PEER_STATES.includes(p.state)) out.push(`peer ${p.id} kind, origin or state`);
+    if (!(nonNeg(p.closeness) && p.closeness <= 100) || typeof p.label !== 'string' || typeof p.nameId !== 'string') out.push(`peer ${p.id} values`);
+    for (const k of ['sinceDay', 'stateSinceDay', 'lastDay']) if (!Number.isSafeInteger(p[k])) out.push(`peer ${p.id}.${k}`);
+  }
+  const o = a.occasions;
+  if (!o || typeof o !== 'object' || !Array.isArray(o.anniversaries)) return out.concat('occasions has another shape');
+  for (const k of ['dohkiChecked', 'costumeDone', 'selfIntroDone', 'fanArtDone', 'enduranceDone']) if (typeof o[k] !== 'boolean') out.push(`occasions.${k}`);
+  if (!(o.lastCostumeDay === null || Number.isSafeInteger(o.lastCostumeDay))) out.push('occasions.lastCostumeDay');
+  if (!(o.collabNext === null || (o.collabNext && ids.has(o.collabNext.peerId) && ['stream', 'work'].includes(o.collabNext.mode)))) out.push('occasions.collabNext');
+  for (const w of a.works) if (w.with !== undefined && !ids.has(w.with)) out.push(`work ${w.id} collab peer`);
+  return out;
 }
 
 function nonNeg(v) {
@@ -94,6 +123,8 @@ export function validateSlice(state, params) {
   for (const s of a.streams.recent) if (!(nonNeg(s.minutes) && count(s.viewerMinutes) && count(s.chat))) out.push('a recent stream has bad numbers');
   for (const src of SALES_SOURCES) if (!nonNeg(a.month.sales[src])) out.push(`month.sales.${src} must be non-negative`);
   if (!(count(a.adoptFrom) && a.adoptFrom <= state.releases.length)) out.push('adoptFrom is out of range');
+  if (!count(a.streams.occasionSpecial)) out.push('streams.occasionSpecial must be a count');
+  out.push(...checkPeers(state, a));
   for (const e of a.week.subs) if (!(count(e.amount) && SUB_SOURCES.includes(e.source))) out.push('bad week attribution (subscribers)');
   for (const e of a.week.views) if (!(count(e.amount) && VIEW_SOURCES.includes(e.source))) out.push('bad week attribution (views)');
   return out;

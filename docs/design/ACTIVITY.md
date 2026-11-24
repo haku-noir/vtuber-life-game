@@ -273,6 +273,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 
 - 選択（D10）の記録と文章は核の選択の仕組みが残し、文章は同じ `text` が `activity.video_to_live.*`、`activity.format_review.*` で作る。
 - 活動の出来事は登録者を加算しない。登録の変化は D5 の計算だけで起き、出来事は寄与の印になるだけ（31.4「表示行為だけから登録者を加算しない」）。
+- 仲間と活動の機会の出来事（`activity.peer.*`、`activity.costume`、`activity.anniversary`、`activity.selfIntro`、`activity.motifProject`、`activity.fanArt`、`activity.endurance`、`activity.advice`）は、この表の派生の記録ではなく定義（`eventDef`）で起こす（D19、D20 の表）。同期で2人目の仲間ができるときだけ、1人目の記録を定義の中で `ctx.events.record` で作る（記録が仲間の順に並ぶ）。発言を付けるのは D19、D20 の表で「発言」と書いた記録だけ。
 
 ### D12: 活動の状態 `state.areas.activity` は、方針・制作・疲労・視聴者・公開物ごとの値・直近の配信・月と週の集計に分け、数と大きさに上限を置く
 
@@ -291,7 +292,9 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | `fatigue` | 0〜`fatigueLimit` の実数 |
 | `audience` | `subscribers`（活動が数えた今の登録者）、`accG`・`accU`（繰越し）、`regulars`、`recentSubViews`、`streamHoursAcc`、`subMilestones`（越えた節目） |
 | `works` | 公開物ごと（取り込んだ公開物は `src` に作った領域、`title` に題。有料の音声作品は `sale` に販売の基準・実数の累計・整数の本数。D18）: id、チャンネルid `ch`、種類、題材、公開日、品質、偶然の幅、基準 b、登録者の視聴の基準、累計の実数（再生・コメント）、今週と先週の再生、バズ（始まりの日、倍率、出来事id、未発生なら予定の日）、再発見（次の日、回数、進行中の始まり・出来事id）、公開の出来事id、越えた再生の節目 |
-| `streams` | `recent`（直近30回の StreamSession）、`count`、`totalMinutes`、`oneOff`（単発の日と選択のid）、`debutPending`、`specialNext` |
+| `streams` | `recent`（直近30回の StreamSession。コラボ配信は `with` に仲間のid）、`count`、`totalMinutes`、`oneOff`（単発の日と選択のid）、`debutPending`、`specialNext`、`occasionSpecial`（衣装のお披露目・耐久配信で特別配信にする回数。D20） |
+| `peers`、`peerSeq` | 仲間（D19）: `{ id, personaId, nameId, label, kind, origin, sinceDay, closeness, state, stateSinceDay, lastDay }` の列と、id の番号 |
+| `occasions` | 名義ごとの機会の状態（D19、D20）: `dohkiChecked`、`collabNext`（次の作品か配信をコラボにする `{ peerId, mode }` か `null`）、`lastCostumeDay`、`costumeDone`、`anniversaries`（済んだ月数）、`selfIntroDone`、`fanArtDone`、`enduranceDone`。名義が替わったら作り直す |
 | `month` | `ym`、収入源ごと（`ad`、`support`、`voice`）の売上の実数、レッスンの有無、前の月に使えた時間 |
 | `week` | 進行中の週の寄与の集計（組ごとの和） |
 | `totals` | 人生の合計（制作・配信・練習・レッスン・企画の時間、軸ごとの経験時間） |
@@ -314,11 +317,13 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | 1 月初の計画 | 30 | `activity.budget` | 名義の交代を反映し（D17）、制作中か次の1件の制作費を確保する |
 | 1 月初の計画 | 31 | `activity.lesson` | ボイトレの実施を決め、費用を払う |
 | 1 月初の計画 | 32 | `activity.model3d` | 3Dを持つ費用を払う（D9） |
+| 1 月初の計画 | 33 | `activity.peers` | 共有した出来事が `peers.distantMonths` ない仲間を疎遠にする（D19） |
+| 月ごとの抽選・境界の出来事 | — | 定義 | 仲間の出来事（D19）と機会の出来事（D20）。同期と活動周年は境界、ほかは月ごとの抽選 |
 | 3 期間の進行 | 20 | `activity.period` | 名義の交代を反映（D17） → 時間と配分（レッスン → 企画 → 制作・配信・練習） → 制作と公開（有料の音声作品は試聴も） → 他の領域の公開物の取り込み（D18） → 配信（初配信・単発・記念・通常） → 再生・波・到達・登録・解除・常連 → 作品コメント → 販売本数 → 売上の集計 → 能力と疲労 → `activityHours`（`project` を含む）を書く |
 | 4 結果の反映 | 10 | `activity.results` | 登録者と再生の節目、能力の刻み、疲労と見送りの出来事 |
 | 5 週末 | 10 | `activity.week` | 週の寄与を渡し、公開物の今週の再生を先週へ送る |
 | 6 月末 | 10 | `activity.settle` | 売上と受取の記入、月の集計を閉じる |
-| 7 境界の出来事 | — | — | 使わない（2つの選択は月ごとの抽選。D10） |
+| 7 境界の出来事 | — | — | 同期と活動周年の定義（D19、D20）。2つの選択は月ごとの抽選（D10） |
 | `summary` | 10 | `activity.summary` | 結果の振り返りの「活動」の節（代表作3件、形式ごとの公開数、配信の回数、最高の登録者（名義が2つ以上なら名義ごとにも）、売上・受取・活動費・利益の合計、能力の変化） |
 
 ### D14: 画面には、作品カード・代表コメント・配信・負荷・収支・寄与・方針・能力の説明を読取りで渡す
@@ -332,7 +337,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 
 | 読取り | 引数 | 返すもの |
 |---|---|---|
-| `activity.works` | `{ sort, limit, offset, channelId? }`（sort は `recent`／`top`、limit は50まで。channelId は名義のチャンネルで、既定は今のチャンネル。D17） | 作品カード: id、チャンネルid、種類と題材の名前、番号、公開日（`YYYY-MM-DD`）、販売本数 `sold`（有料の音声作品だけ。ほかは null）、取り込んだ公開物を作った領域 `source`（なければ null）、状態（制作中なら進み具合0〜1）、今週・先週・累計の再生、作品コメント数、登録への寄与、話題化（バズ・再発見の日と種類） |
+| `activity.works` | `{ sort, limit, offset, channelId? }`（sort は `recent`／`top`、limit は50まで。channelId は名義のチャンネルで、既定は今のチャンネル。D17） | 作品カード: id、チャンネルid、種類と題材の名前、番号、公開日（`YYYY-MM-DD`）、販売本数 `sold`（有料の音声作品だけ。ほかは null）、取り込んだ公開物を作った領域 `source`（なければ null）、状態（制作中なら進み具合0〜1）、今週・先週・累計の再生、作品コメント数、登録への寄与、話題化（バズ・再発見の日と種類）、コラボの相手の名前 `withPeer`（なければ null。D19） |
 | `activity.work` | `{ id }` | 1件の詳細（上に加え、制作費、バズ・再発見の経過） |
 | `activity.streams` | なし | 直近の配信: 日、種類、分数、平均同接、最高同接、配信コメント数。配信したことがなければ空と「配信なし」の文 |
 | `activity.comments` | `{ target: 'stream', index }` か `{ target: 'release', id }` | `{ label, total, shown: [文], more }`。label は「配信コメント」か「作品コメント」。shown は `comments.maxShown`（配信5、作品3）まで。総数0なら shown は空 |
@@ -392,6 +397,9 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | `comments.maxShown`、`concurrencyBuckets` | `{ stream: 5, release: 3 }`、[1, 5, 50, 500] | ACTIVITY D7・D14（18.3） | false |
 | `comments.voiceMax`、`voiceShare` | 1、0.5 | CHARACTER D4（声の候補の表示の上限と割合） | true |
 | `limits.attributionEntries` | 8 | ACTIVITY D5 | false |
+| `peers.max`、`peers.names`、`peers.distantMonths` | 6、`NM_F01`〜`NM_F12`（VF-01〜VF-12）、18 | CONTENT D3、D9 | false |
+| `peers.dohki`、`peers.relay`、`peers.collab`、`peers.contest`、`peers.clip`、`peers.graduate` | D19 の表 | CONTENT D3、ACTIVITY D19 | true |
+| `costume`、`anniversary.months`、`occasions`、`endurance` | D20 の表 | CONTENT D4、ACTIVITY D20 | true（周年の月数は false） |
 
 ### D17: 名義が替わったら、前の名義の作品を残したまま、新しいチャンネルで0人から始める
 
@@ -417,6 +425,44 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 - 取り込みの時機: 他の領域は、期間の進行の番号20より前（夢の領域は15〜19）に、その期間の日で公開する。後の段階で公開した分は次の期間に取り込み、取り込む前の日の再生は数えない。前の名義のチャンネルの公開物は取り込まない（D17）。
 - 聞く作品（`asmr`、`voice_trial`）の代表の発言は「見てくれて」ではなく「聞いてくれて」と言う。有料の音声作品の公開の文は「…を販売し、試聴も公開した」。
 - 販売本数は作品カード（`sold`）と結果の振り返りの「有料の音声作品の販売（本）」に出し、週の再生と寄与に入れない。
+
+### D19: 仲間は名義ごとに少人数を活動の状態に持ち、出来事の記録に仲間の引数を付けて、関係の連鎖を記録の列で示す
+
+| 項目 | 内容 |
+|---|---|
+| 決めたこと | 内容の拡張の設計（CONTENT D3、D5、D9）を活動で実装する。仲間（`peers`）は名義に属し、1つの名義で `peers.max`（6人）まで。名前は名前の台帳のテスト用のID（`peers.names`、種類 `peer_name`）を、まだ使っていないものから順に使う。仲間の出来事はそれぞれ自分の定義（下の表）で起こし、記録の引数に `peerId`・`peer`（名前）・`peerKind`（`creator`／`clipper`）を付ける（1つの記録に仲間は1人。生活の後日談が読む。LIFE D16）。関係の連鎖（出会い、共有した出来事、疎遠、再会、卒業の見送り）は、状態に出来事のidを重ねて持たず、核の出来事の記録（`args.peerId`）から数える。コラボは、生配信をする人は次の定期の配信（`streams.recent` の `with`）、しない人は次に公開する作品（公開物の `works` の `with`。デビューと取り込みの作品は除く）を仲間とのものにし、作品カードに相手の名前（`withPeer`）を出す。仲間の出来事は登録者・再生・同接を変えない。結果の振り返りに節「仲間との関係」（番号11）を足し、仲間1人を1行（出会い方、コラボ・リレー・大会・企画・切り抜きの回数、今の状態）で書く。仲間がいない人生でもこの節を出し、「この人生では、繰り返し一緒に活動する仲間はいなかった。」と書く（核は登録した節を必ず出す）。名義が替わったら、前の名義の仲間は器に残し（結果の節で名義ごとに分けて書く）、新しい名義は同期の判定からやり直す。 |
+| 理由 | CONTENT D3、D5、D6 と、活動の領域が他の領域の状態を読まない決まり（ARCHITECTURE D1）。連鎖を記録から数えれば、状態に同じ事実を2度持たずに済む（定義の `apply` の中では記録のidがまだない）。 |
+| 検討した他の案 | 仲間ごとに出来事のidの列を状態に持つ案（CONTENT D3 の欄の案）: `apply` の後でidを取りに行く処理が要り、記録と状態の二重になる。仲間がいない人生では節を出さない案（CONTENT D5）: 核が登録した節を必ず出すので、空の節になる。 |
+| 決めた人・日付 | Claude（vtl2-era）、2026-11-24。CONTENT D3、D5、D6、D9、LIFE D16、ARCHITECTURE D1 に基づく。 |
+
+| 定義 | EV | 起こり方 | 条件 | 効果 |
+|---|---|---|---|---|
+| `activity.peer.dohki` | EV15（同期） | 境界（名義ごとに1回） | 名義のデビューの後の最初の境界 | デビューのときの所属が小なら1人、中・大なら2人（`peers.dohki`、親しさ40）。所属がなければ作らない |
+| `activity.peer.relay` | EV71 | 月0.03 | 活動中 | 半分の確率で新しい仲間（親しさ25）、ほかは仲間と一緒（親しさ＋5） |
+| `activity.peer.collab` | EV05 | 月0.06×形式の倍率 | 活動中で、活動中か疎遠の活動者の仲間がいる | 親しさの重みで相手を選ぶ（疎遠は×0.3）。親しさ＋8、疎遠なら活動に戻す。その仲間との最初のコラボは「はじめて」、2回目からで疎遠だったら「久しぶり」で、どちらも発言を付ける |
+| `activity.peer.contest` | EV11 | 月0.02 | 活動中で、ゲームの技術40以上 | 生配信をしない人は動画で参加（配信を始めさせない）。3割の確率で新しい仲間（親しさ20）、ほかは仲間と一緒（親しさ＋3）。勝敗・順位を書かない |
+| `activity.peer.clip` | EV06 | 月0.05 | 活動中で、再生1万回以上の公開済みの作品か、直近の配信で同接50以上の回がある | 切り抜きの投稿者（名義に1人、親しさ10）が、再生の多さの重みで選んだ作品か配信の切り抜きを作る（親しさ＋3）。未公開の収録・私的な会話を元にしない（AT79） |
+| `activity.peer.graduate` | EV90 | 月 1−(1−0.006)^人数 | 出会って24か月以上の活動中の活動者の仲間がいる | 1人が卒業し、最後の配信を見送った記録（発言を付ける）。その仲間は以後コラボの相手にならない |
+| （月初の更新、番号33） | — | — | 共有した出来事が18か月ない活動中の活動者の仲間 | 疎遠にする（記録しない） |
+
+### D20: 活動の機会の出来事は、既存の計算を使い、記録はそれぞれの文で、代表の発言だけを付ける
+
+| 項目 | 内容 |
+|---|---|
+| 決めたこと | CONTENT D4 の出来事を活動で実装する（下の表）。お披露目・耐久配信の特別配信は、定期の配信の次の回を記念配信と同じ計算の特別な回（`occasion`）にするだけで、記録は出来事の側の文にし、`activity.stream.special`（登録者の節目）の記録を作らない。キャラ設定の値は名義のキャラ設定（最初の名義は開始設定の `runSetup.characterProfile`、後継の名義は名義の器の `settings`。人物の声と同じ決まり）を読むだけで書き換えない。設定上の誕生日（EV74）は入れない: 誕生日の日付は人物の調整値の候補の中にあり、活動は人物の調整値を読めない（日付を活動に渡す受け渡しを人物の作業で足してから入れる）。ファンアートは、タグを自由入力で決めた名義だけに届く（タグの候補は「なし」だけ）。 |
+| 理由 | CONTENT D4（既存の計算、新しい人気の経路を作らない、代表の発言だけ）と、統括の確認（記録の文を分ける、発言は ACTIVITY D11 のとおり代表の記録だけ）。 |
+| 検討した他の案 | 誕生日を活動の調整値に写す案: 人物の候補の値を2か所に持つことになり、片方だけ直すと食い違う。 |
+| 決めた人・日付 | Claude（vtl2-era）、2026-11-24。CONTENT D4、ACTIVITY D11 に基づく。 |
+
+| 定義 | EV | 起こり方 | 条件 | 効果と発言 |
+|---|---|---|---|---|
+| `activity.costume` | EV09 | 月0.08 | 活動中で、デビューか前の衣装から10か月以上 | 費用3万円から所属の支援を引いた額を任意の支出（種類 `costume`）で払い、払えなければ起こさない。生配信をする人はお披露目を特別な回にする。発言は名義の最初の衣装だけ |
+| `activity.anniversary` | EV76 | 境界（各1回） | 名義のデビューから12・36・60・120か月（活動中か休止中） | 作品の数とその時の登録者を添えた記録。発言は毎回 |
+| `activity.selfIntro` | EV68 | 月0.4（名義ごとに1回） | デビューから3か月以内 | 発言で、決めている項目（ファンネーム、推しマーク）だけを答える |
+| `activity.motifProject` | EV70 | 月0.01 | 名義のキャラ設定に種族がある | 仲間がいれば仲間とのリレー（親しさ＋3）。発言なし |
+| `activity.fanArt` | EV92 | 月0.04 | ファンアートのタグがあり、登録者300人以上 | 紹介した記録（活動中なので紹介する）。発言は名義の最初の1回だけ |
+| `activity.endurance` | EV81 | 月0.02 | 定期的に配信する人で、疲労が上限の3割以下、前の月に使えた時間が40時間以上 | 次の定期の配信を特別な回にし、疲労＋20。睡眠を削ったことを称えない。発言は名義の最初の1回だけ |
+| `activity.advice` | EV83 | 月0.01 | 活動中で、配信・動画・複合型 | 記録だけ（相談の中身と助言を書かない）。発言なし |
 
 ### D16: 活動の試験は、割り当てられたATを計算と表示の試験で確かめ、動画だけと配信の人生を画面なしで最後まで通す
 
@@ -491,7 +537,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 
 ## 他の領域と核に渡すもの
 
-- 生活へ: `ctx.period.activityHours = { total, production, stream, practice, lesson }`（期間に使った時間）。
+- 生活へ: `ctx.period.activityHours = { total, production, stream, practice, lesson }`（期間に使った時間）。仲間の出来事の記録の引数 `peerId`・`peer`・`peerKind` と、卒業の見送りの textKey `activity.peer.graduate`（後日談の仲間のカード。LIFE D16、D19）。
 - 画面へ: D14 の読取りと、D11 の出来事の文章。
 
 核に求めるもの（核の作業2「状態と境界の進行を作る」で用意されることを前提にする。名前が違えば実装で合わせ、足りないものは統括に伝える）:
@@ -525,6 +571,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | 調整値の水準（典型的な人生の登録者・同接・収支の規模） | P-22 の値と設計の仮置きで始め、一括試行の分布を記録する。推奨: 体験試験で利用者が見てから変える | 利用者（体験試験） | 一括試行の分布、体験試験 |
 | 方針の画面からの配信開始の検討と日常の方針の変更（4.4、queuePolicyChange） | 後の版。核の操作の表（ARCHITECTURE D9）に足す | 後の版の設計 | 画面の設計 |
 | 公開した私生活への視聴者の反応 | 公開表現と印象（21.7）の版で足す | 後の版の設計 | 公開範囲と印象の設計 |
+| 設定上の誕生日の出来事（EV74） | 推奨: 人物の作業で、名義の誕生日の日付（月日）を活動が読める受け渡しを足してから、活動の機会の出来事に入れる（D20） | 統括（人物の作業に足すか） | 誕生日の候補の値を人物の外へ渡す形 |
 | 生活が疲労を使うか（健康の出来事など） | 使うなら、核に受け渡し欄か器を足す（活動は `activityHours` だけを渡す）。生活の設計で決める | 生活の設計のセッションと統括 | 生活の設計 |
 
 ## 実装と確認
@@ -539,11 +586,14 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 - 確認の方法: 各workの作業場所の直下で `node --test` がすべて通る。skipがあれば数と理由を報告に書く。work 1 は一括試行の分布（形式ごとの最後の登録者・同接・再生・受取の分位）と、1つの人生の所要時間を報告に書く。
 - 設計の文書の確認（このwork）: 文書を通して読み、goalの受入条件の各行が満たされる場所を確かめた。1行目（動画だけと配信の人生が画面なしで最後まで進む）は work 1 の2つの通しの試験と、核の統合の作業（AT26、AT91）。2行目（配信していない期間の同接を0と区別）は D6 と work 1 の AT31・配信の人生の試験。3行目（人気と能力を直結させず、収入と利益を分ける）は D4・D8・D9 と work 1 の2つの試験。
 
+- 内容の拡張 work 1（D19、D20）: `node --test` がすべて通る。人生100回（答えを固定した選び方）の比較で、選択の回数はほぼ変わらず（6.16 → 6.15）、Vの出来事は1人生 826 → 859件、仲間は1人生 4.5人、新しい発言は1人生 10.5件、計算の時間は 1人生 408 → 430ms。実際の人生の発言と文を通して読んで確かめた（最初のコラボは「はじめて」、疎遠からの2回目以降は「久しぶり」、切り抜きの元は再生の多さの重みで選ぶ）。
+
 ## 実装への引き継ぎ
 
 - 変更するファイルと関数（このrepo。すべて新規、`src/activity/index.js` と `params/activity.json` は核が作った空の入口を書き換える）:
   - work 1: `src/activity/index.js`（`register`: slice、planner 30・31、processor period 20・afterPeriod 10・weekClose 10・monthClose 10、eventDef 2件、choice 2件、text）、`src/activity/state.js`（`initSlice`、`validateSlice`）、`src/activity/formats.js`（形式と種類の表、`nextKind`、`sharesFor`、Shortsの年の条件）、`src/activity/time.js`（`allocateHours`、`updateFatigue`）、`src/activity/production.js`（`reserveBudget`、`advanceProduction`、`publish`、`debut`）、`src/activity/audience.js`（`releaseFactors`、`viewsInPeriod`（等比級数の閉じた式）、`drawRediscovery`、`reachAndSubscribers`、`allocateLargestRemainder`、`churn`）、`src/activity/streams.js`（`runStreams`、`expectedChat`、`regularsDecay`）、`src/activity/growth.js`（`applyExperience`、`lessonPlan`、`lessonGain`）、`src/activity/money.js`（`accumulateSales`、`settleMonth`）、`src/activity/choices.js`（`videoToLive`、`formatReview` の eligible・build・apply）、`src/activity/events.js`（派生の出来事と節目）、`src/activity/text.js`（出来事と選択の文章）、`params/activity.json`、`test/activity/*.test.js`、`test/activity/batch.js`（一括試行。`node --test` は `test/` の下の全部の js を読むので、環境変数 `VTL_BATCH=1` のときだけ試験を登録し、ふだんの実行では何もしない）。
   - work 2: `src/activity/views.js`（D14 の読取り）、`src/activity/comments.js`（文面の候補、段階の分け方、表示用の乱数での選び方）、`src/activity/summary.js`、`test/activity/views.test.js`、`test/activity/comments.test.js`。
+  - 内容の拡張 work 1（D19、D20）: `src/activity/peers.js`、`src/activity/occasions.js`（新規）、`src/activity/index.js`（planner 33、定義、結果の節11）、`src/activity/state.js`、`src/activity/persona.js`、`src/activity/streams.js`（`occasion` の回とコラボ配信）、`src/activity/production.js`（コラボ作品）、`src/activity/views.js`（`withPeer`）、`src/activity/text.js`、`src/activity/lines.js`、`params/activity.json`、`names/ledger.json`（`peer_name`）、`test/activity/peers.test.js`、`test/activity/occasions.test.js`、`test/activity/lines.test.js`。
   - 年代と名義の交代: `src/activity/era.js`（`eraReach`、`productionSpec`、`ownCost`）、`src/activity/persona.js`（`syncPersona`）、`src/activity/money.js`（`planModel`）、`test/activity/era.test.js`。
   - 指数・対数・べき乗は核の `src/core/detmath.js`、乱数は `ctx.rng`（`uniform`、`chance`、`weighted`、`stream`）、日付は `src/core/calendar.js` を使う。`Math.exp` などは使わない（核の規則の試験が検査する）。
 - 確認のコマンド: WCの作業場所の直下で `node --test`。全件が通り、失敗0件で通ったと判断する。work 1 はあわせて `VTL_BATCH=1 node --test test/activity/batch.js` を実行し、出力した分布を報告に写す。
