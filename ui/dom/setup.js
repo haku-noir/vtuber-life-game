@@ -54,7 +54,8 @@ function itemRow(ctrl, item) {
       h('span', { class: 'setup-label' }, item.label),
       select,
       item.canNext ? button('別の候補', () => ctrl.dispatch('setupNext', { key: item.key }), { class: 'quiet', dataset: { focusKey: `next-${item.key}` } }) : null,
-      item.blank ? button('空欄にする', () => ctrl.dispatch('setupBlank', { key: item.key }), { class: 'quiet', dataset: { focusKey: `blank-${item.key}` } }) : null),
+      item.blank ? button(item.blankLabel ?? '空欄にする', () => ctrl.dispatch('setupBlank', { key: item.key }), { class: 'quiet', dataset: { focusKey: `blank-${item.key}` } }) : null),
+    item.hint ? h('p', { class: 'note' }, item.hint) : null,
     freeForm(ctrl, item),
     item.notes.length ? h('ul', { class: 'setup-notes' }, item.notes.map((n) => h('li', null, n))) : null);
 }

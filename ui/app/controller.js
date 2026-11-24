@@ -20,6 +20,7 @@ import { buildGraphModel, isMarkerEvent, lastIndexOf, spanFor, toMarker } from '
 import { SIDES, buildCompare, canCompare, readLife } from './compare-model.js';
 import { buildLifePosition, openableUrl } from './lifepos-view.js';
 import { SEED_REASON, buildSetupScreen, nextCandidate, pushHistory, setupActions, withoutBlankFormer } from './setup-model.js';
+import { DREAM_TABS, dreamMarkers, dreamOps, mergeBand, normalizePick, refusedText as dreamRefusedText, setArgs } from './dream-model.js';
 
 const SCREENS_WITH_GAME = new Set(['card', 'digest', 'observe', 'epilogue', 'result', 'compare']);
 
@@ -53,6 +54,10 @@ export function createController({ api, params, ui, store, settings, persistSett
   let startPending = false;
   // 人生の位置（UI12・UI13）の重ねの画面。開いても閉じても停止の理由を変えない（CHARACTER D11、仕様5.8）。
   let lifeposOverlay = null;
+  // 夢の画面（UI10。観察に重ねる）。開くだけでは止めない（DREAM D5）。演出の帯と、どこまで見せたか（保存しない。D15）。
+  let dreamOverlay = null;
+  let dreamBand = null;
+  let presentationAfter = null;
   let visible = true;
   let lastFrame = null;
   let dirty = false;
@@ -119,6 +124,9 @@ export function createController({ api, params, ui, store, settings, persistSett
     currentSetup = null;
     startPending = false;
     lifeposOverlay = null;
+    dreamOverlay = null;
+    dreamBand = null;
+    presentationAfter = null;
   }
 
   // 今のゲームの開始設定。新しく始めた人生は手元の写し、読み込んだ人生は保存の写しから読む。
@@ -204,6 +212,110 @@ export function createController({ api, params, ui, store, settings, persistSett
     obs.workDetail = null;
     loadWorks();
     loadStreams();
+    loadDream();
+    // 読み込んだ・始めた時点より前の演出は自動で出さない（夢の画面の履歴から見直せる。D15）。
+    const shown = tryView('dream.presentations', {});
+    presentationAfter = shown && shown.items.length ? shown.items[shown.items.length - 1].id : null;
+    dreamBand = null;
+  }
+
+  // ---------------- 夢（DREAM D5、D7、D15） ----------------
+
+  // 横の欄の夢のカード、企画の関連カード、週グラフの夢の印。
+  function loadDream() {
+    obs.dream = has('dream.card') ? { card: tryView('dream.card'), projects: tryView('dream.projects', { limit: ui.dream.projectsShown }) } : null;
+    obs.dreamMarks = dreamMarkers(tryView('dream.marks', {}));
+  }
+
+  // 新しく来た演出を帯にまとめる。
+  function pollPresentations() {
+    const r = tryView('dream.presentations', presentationAfter ? { afterId: presentationAfter } : {});
+    if (!r || r.items.length === 0) return;
+    presentationAfter = r.items[r.items.length - 1].id;
+    dreamBand = mergeBand(dreamBand, r.items);
+    announce(`夢に届きました: ${r.items.map((x) => x.title).join('、')}`);
+  }
+
+  function dreamScreenView() {
+    return { card: tryView('dream.card'), catalog: tryView('dream.catalog'), overview: tryView('dream.overview') };
+  }
+
+  // 夢の操作を送る。断られたら理由の文を返し、通れば読取りを読み直して保存する（act は保存の目安を返す）。
+  function dreamAct(op, args) {
+    try {
+      game.act(op, args);
+    } catch (error) {
+      if (errorState()) {
+        goError(error && error.message ? error.message : String(error));
+        return { ok: false, fatal: true };
+      }
+      return { ok: false, text: dreamRefusedText(error) };
+    }
+    dirty = true;
+    refreshAfter([{ weekClosed: false, monthClosed: false, newEvents: 1, status: game.status }]);
+    requestSave();
+    return { ok: true };
+  }
+
+  function openDream({ pause = false } = {}) {
+    if (!game || screen.name !== 'observe' || !has('dream.card')) return;
+    if (pause && session && !session.activeReasons().includes('manual')) {
+      session.setManual(true);
+      announce('停止しました');
+    }
+    const view = dreamScreenView();
+    const tab = pause || (view.card && view.card.state === 'unset') ? 'pick' : 'now';
+    dreamOverlay = { tab, view, pick: normalizePick(view.catalog, { id: null }), message: null, version: 0 };
+    announce('夢の画面を開きました');
+  }
+
+  // 夢の画面の操作。扱ったら true、扱わなければ undefined。
+  function dreamAction(type, payload) {
+    if (type === 'openDream' || type === 'thinkNextDream') {
+      if (!dialog && !lifeposOverlay) openDream({ pause: type === 'thinkNextDream' });
+      emit();
+      return true;
+    }
+    if (!dreamOverlay) return undefined;
+    const d = dreamOverlay;
+    switch (type) {
+      case 'closeDream':
+        dreamOverlay = null;
+        announce('夢の画面を閉じました');
+        break;
+      case 'dreamTab':
+        if (!DREAM_TABS.some(([k]) => k === payload)) return true;
+        dreamOverlay = { ...d, tab: payload, message: null };
+        break;
+      case 'dreamPick':
+        dreamOverlay = { ...d, pick: normalizePick(d.view.catalog, { ...d.pick, ...(payload ?? {}) }), message: null };
+        break;
+      case 'dreamSet': {
+        const args = setArgs(d.view.catalog, d.pick);
+        if (!args) {
+          dreamOverlay = { ...d, message: '夢を選んでください。' };
+          break;
+        }
+        const r = dreamAct('dream.set', args);
+        if (r.fatal) return true;
+        dreamOverlay = r.ok
+          ? { ...d, view: dreamScreenView(), tab: 'now', message: '夢を決めました。', version: d.version + 1 }
+          : { ...d, message: r.text };
+        if (r.ok) announce('夢を決めました');
+        break;
+      }
+      case 'dreamOp': {
+        if (!dreamOps(d.view.card).some((o) => o.op === payload)) return true;
+        const r = dreamAct(payload, {});
+        if (r.fatal) return true;
+        dreamOverlay = r.ok ? { ...d, view: dreamScreenView(), message: '変えました。', version: d.version + 1 } : { ...d, message: r.text };
+        break;
+      }
+      default:
+        return undefined;
+    }
+    emit();
+    return true;
   }
 
   // ---------------- 作品と配信（UI D6） ----------------
@@ -291,6 +403,10 @@ export function createController({ api, params, ui, store, settings, persistSett
       const before = obs.streams ? obs.streams.count : 0;
       const streams = tryView('activity.streams');
       if (weekClosed || !streams || streams.count !== before) loadStreams();
+    }
+    if (weekClosed || monthClosed || newEvents > 0) {
+      loadDream();
+      pollPresentations();
     }
     obs.version += 1;
   }
@@ -611,7 +727,7 @@ export function createController({ api, params, ui, store, settings, persistSett
       meta,
       channels: channelsOf(view('personas')),
       channel: resultChannel(null),
-      markers: view('events', {}).filter(isMarkerEvent).map(toMarker).reverse(),
+      markers: view('events', {}).filter(isMarkerEvent).map(toMarker).reverse().concat(dreamMarkers(tryView('dream.marks', {}))),
       skills: view('skills'),
       skillNotes: tryView('activity.skillNotes'),
       compare: compareAvailable(meta),
@@ -726,7 +842,10 @@ export function createController({ api, params, ui, store, settings, persistSett
     const pending = view('pending');
     if (screen.choice && screen.choice.pending.decisionId === pending.decisionId) return;
     const supportCard = pending.supportCard ? tryView('life.supportCard') : null;
-    screen = { ...screen, choice: { pending, supportCard, selected: null, armed: false, armedMs: 0, collapsed: false } };
+    // 転換期の選択では「夢を見直す（任意）」を畳んで置く。既定は「変えない」（DREAM D5）。
+    const rv = tryView('dream.review');
+    const review = rv && rv.offered ? { view: rv, open: false, selected: 'keep', catalog: null, pick: { id: null, role: null, song: null }, message: null } : null;
+    screen = { ...screen, choice: { pending, supportCard, review, selected: null, armed: false, armedMs: 0, collapsed: false } };
     announce(`選択が来ました: ${pending.title}`);
   }
 
@@ -849,6 +968,22 @@ export function createController({ api, params, ui, store, settings, persistSett
   function confirmChoice() {
     const c = screen.choice;
     if (!c || !c.armed || !c.selected) return;
+    // 夢の見直しを選んでいれば、答える前に夢の操作を送る。断られたら答えずに理由を出す。
+    const rv = c.review;
+    if (rv && rv.selected !== 'keep') {
+      const opt = rv.view.options.find((o) => o.id === rv.selected);
+      const args = opt && opt.op === 'dream.set' ? setArgs(rv.catalog, rv.pick) : {};
+      if (!opt || !args) {
+        screen = { ...screen, choice: { ...c, review: { ...rv, open: true, message: '見直す夢を選んでください。' } } };
+        return;
+      }
+      const r = dreamAct(opt.op, args);
+      if (r.fatal) return;
+      if (!r.ok) {
+        screen = { ...screen, choice: { ...c, review: { ...rv, open: true, message: r.text } } };
+        return;
+      }
+    }
     try {
       game.choose(c.pending.decisionId, c.selected);
     } catch (error) {
@@ -971,6 +1106,14 @@ export function createController({ api, params, ui, store, settings, persistSett
       screen = { ...screen, choice: { ...screen.choice, armedMs, armed } };
       if (armed) changed = true;
     }
+    // 演出の帯は約3秒で消える。重大選択の対話が出ている間は待ち、閉じた後に出す（D15）。
+    if (dreamBand && !(screen.choice && !screen.choice.collapsed)) {
+      dreamBand = { ...dreamBand, elapsed: dreamBand.elapsed + elapsed };
+      if (dreamBand.elapsed >= ui.dream.presentationMs) {
+        dreamBand = null;
+        changed = true;
+      }
+    }
     const results = session.tick(elapsed);
     if (results.length > 0) {
       dirty = true;
@@ -1011,6 +1154,9 @@ export function createController({ api, params, ui, store, settings, persistSett
   function actions() {
     if (dialog && dialog.kind === 'anotherEra') return ['selectYear', 'cancelDialog'].concat(dialog.selected ? ['confirmDialog'] : []);
     if (dialog && dialog.kind === 'setupConfirm') return ['chooseConfirm', 'cancelDialog'];
+    if (!dialog && dreamOverlay) {
+      return ['closeDream', 'dreamTab', 'dreamPick', 'dreamSet'].concat(dreamOps(dreamOverlay.view.card).length ? ['dreamOp'] : []);
+    }
     if (!dialog && lifeposOverlay) {
       if (lifeposOverlay.confirmUrl) return ['confirmOpenUrl', 'cancelOpenUrl'];
       return ['closeLifePosition', lifeposOverlay.page === 'main' ? 'lifeposSources' : 'lifeposBack'].concat(lifeposOverlay.page === 'sources' ? ['askOpenUrl'] : []);
@@ -1042,6 +1188,7 @@ export function createController({ api, params, ui, store, settings, persistSett
           if (screen.choice.armed) list.push('selectOption');
           if (screen.choice.armed && screen.choice.selected) list.push('confirmChoice');
           list.push('collapseChoice');
+          if (screen.choice.review) list.push('reviewToggle', 'reviewSelect', 'reviewPick');
         } else {
           if (screen.choice) list.push('expandChoice');
           list.push('togglePause', 'setSpeed', 'graphRange', 'graphScroll', 'askEnd', 'toggleProfile', 'loadOlderEvents', 'worksSort', 'openWork', 'exportSave', 'openSettings');
@@ -1050,6 +1197,9 @@ export function createController({ api, params, ui, store, settings, persistSett
           if (!graph.following) list.push('graphLatest');
           if (obs && obs.channels.length > 1) list.push('graphChannel');
           if (current.lifePosition) list.push('openLifePosition');
+          if (obs && obs.dream) list.push('openDream');
+          if (obs && obs.dream && obs.dream.card && obs.dream.card.showNext) list.push('thinkNextDream');
+          if (dreamBand) list.push('dismissBand');
         }
         break;
       case 'epilogue':
@@ -1181,6 +1331,7 @@ export function createController({ api, params, ui, store, settings, persistSett
       } else if (type === 'exportSave') return exportData();
       return undefined;
     }
+    if (screen.name === 'observe' && dreamAction(type, payload) !== undefined) return undefined;
     const handled = lifeposAction(type, payload);
     if (handled !== undefined) return handled === true ? undefined : handled;
     switch (screen.name) {
@@ -1293,7 +1444,13 @@ export function createController({ api, params, ui, store, settings, persistSett
         screen = { ...screen, choice: { ...c, selected: payload } };
       } else if (type === 'confirmChoice') confirmChoice();
       else if (type === 'collapseChoice') screen = { ...screen, choice: { ...c, collapsed: true } };
-      else return;
+      else if (c.review && type === 'reviewToggle') screen = { ...screen, choice: { ...c, review: { ...c.review, open: !c.review.open } } };
+      else if (c.review && type === 'reviewSelect' && c.review.view.options.some((o) => o.id === payload)) {
+        const catalog = payload === 'set' ? c.review.catalog ?? tryView('dream.catalog') : c.review.catalog;
+        screen = { ...screen, choice: { ...c, review: { ...c.review, selected: payload, catalog, message: null } } };
+      } else if (c.review && type === 'reviewPick') {
+        screen = { ...screen, choice: { ...c, review: { ...c.review, pick: normalizePick(c.review.catalog, { ...c.review.pick, ...(payload ?? {}) }), message: null } } };
+      } else return;
       emit();
       return;
     }
@@ -1326,6 +1483,9 @@ export function createController({ api, params, ui, store, settings, persistSett
         break;
       case 'dismissBanner':
         screen = { ...screen, banner: null };
+        break;
+      case 'dismissBand':
+        dreamBand = null;
         break;
       case 'graphRange':
         if (!ui.graph.ranges.includes(payload)) return;
@@ -1403,7 +1563,7 @@ export function createController({ api, params, ui, store, settings, persistSett
     const m = buildGraphModel({
       weeks: obs.weeks,
       current: obs.currentWeek,
-      markers: obs.markers,
+      markers: obs.markers.concat(obs.dreamMarks ?? []),
       range: graph.range,
       following: graph.following,
       end: graph.end,
@@ -1453,6 +1613,19 @@ export function createController({ api, params, ui, store, settings, persistSett
     // 人生の位置の重ねの画面 { view, page, confirmUrl } か null。
     get lifePosition() {
       return lifeposOverlay;
+    },
+    // 夢の画面 { tab, view: { card, catalog, overview }, pick, message, version } か null。
+    get dreamScreen() {
+      return dreamOverlay;
+    },
+    // 演出の帯 { items, elapsed } か null。
+    get dreamBand() {
+      return dreamBand;
+    },
+    // 週の夢の印と出来事の印（観察の週グラフの週の説明）。
+    markersAt(weekIndex) {
+      if (!obs) return [];
+      return obs.markers.concat(obs.dreamMarks ?? []).filter((m) => m.weekIndex === weekIndex);
     },
     get settings() {
       return current;

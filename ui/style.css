@@ -441,3 +441,25 @@ html[data-motion="reduce"] *, html[data-motion="reduce"] *::before, html[data-mo
   .lp-bars li { grid-template-columns: 1fr auto; }
   .lp-bar-track { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* 夢（DREAM D15）: 横の欄のカード、演出の帯、夢の画面、企画の関連カード、週グラフの夢の印 */
+.side-dream { margin-top: 1rem; }
+.dream-card .dream-title { font-weight: 600; margin: 0.25rem 0; }
+.dream-state { display: inline-block; border: 1px solid currentColor; border-radius: 999px; padding: 0 0.5rem; font-size: 0.85em; font-weight: 600; }
+.dream-state.state-reached { border-style: double; border-width: 3px; }
+.dream-state.state-on_hold { border-style: dashed; }
+.dream-value { margin: 0.25rem 0; }
+.dream-band-host { grid-column: 1 / -1; }
+.dream-band { background: var(--surface); border: 2px solid var(--accent); border-radius: var(--radius); padding: 0.5rem 0.75rem; animation: dream-band-in 300ms ease-out; }
+.dream-band-title { font-weight: 700; margin: 0 0 0.25rem; }
+@keyframes dream-band-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.dialog.dream-screen { max-width: 44rem; max-height: calc(100vh - 2rem); overflow-y: auto; }
+.dream-body { margin-top: 0.75rem; }
+.dream-pick select { display: block; width: 100%; max-width: 100%; margin: 0.25rem 0 0.75rem; min-height: 44px; }
+.dream-pick label { display: block; }
+.dream-message { background: var(--notice-bg); color: var(--notice-text); padding: 0.4rem 0.6rem; border-radius: var(--radius); }
+.dream-review { margin-top: 0.75rem; }
+.projects { margin-top: 1rem; }
+.project-card { background: var(--surface); border-radius: var(--radius); padding: 0.5rem 0.75rem; }
+.project-card h3 { margin: 0 0 0.25rem; font-size: 1rem; }
+.marker path.dream-mark { fill: var(--accent); stroke: var(--text, currentColor); stroke-width: 0.5; }

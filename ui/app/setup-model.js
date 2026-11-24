@@ -3,7 +3,7 @@
 // 履歴は直前の開始設定を画面の状態に持つだけで、保存しない。人物の項目は出さない（AT96、AT127）。
 
 // 設定の画面の主な項目（QS2）と、「詳しい設定」（QS3、初めは閉じる）の項目。並びは画面の順。
-// ほかの項目（夢など）は、その項目を足す作業が置き場所を決める。
+// 夢は「詳しい設定」の最後（任意。決めなくても始められる。DREAM D5、PERSON D13）。
 export const MAIN_KEYS = Object.freeze([
   'v.persona.label', 'v.appearance', 'world.avatar.mode', 'v.mainActivity', 'v.characterProfile.firstPerson',
   'v.characterProfile.species', 'v.characterProfile.occupation', 'v.characterProfile.status', 'v.characterProfile.formerTitle',
@@ -11,8 +11,12 @@ export const MAIN_KEYS = Object.freeze([
 export const DETAIL_KEYS = Object.freeze([
   'v.characterProfile.call', 'v.characterProfile.catchphrase', 'v.characterProfile.fanName', 'v.characterProfile.greeting',
   'v.characterProfile.speech', 'v.characterProfile.profile', 'v.characterProfile.motif', 'v.characterProfile.tags',
-  'v.characterProfile.mark', 'v.characterProfile.world', 'v.characterProfile.family', 'v.policy',
+  'v.characterProfile.mark', 'v.characterProfile.world', 'v.characterProfile.family', 'v.policy', 'v.dream',
 ]);
+// 空欄（未設定）にできる項目と、その操作の文。
+const BLANK_LABELS = Object.freeze({ 'v.characterProfile.formerTitle': '空欄にする', 'v.dream': '未設定に戻す' });
+// 項目に添える短い説明（画面の文）。
+const HINTS = Object.freeze({ 'v.dream': '任意です。決めなくても始められ、あとから夢の画面で決めたり変えたりできます。どの夢でも、活動の計算は変わりません。' });
 export const LOCK_GROUPS = Object.freeze(['look', 'character', 'policy']);
 
 // たねコードを読めなかったときの文（CHARACTER D7）。
@@ -34,7 +38,8 @@ function itemView(item, notes) {
   let valueText;
   if (item.value === 'custom') valueText = typeof item.text === 'string' ? item.text : Object.values(item.text ?? {}).filter(Boolean).join('／');
   else if (current) valueText = current.text ?? current.label ?? current.id;
-  else valueText = item.blank && item.value === null ? '空欄' : '';
+  else if (item.blank && item.value === null) valueText = item.key === 'v.dream' ? '未設定' : '空欄';
+  else valueText = '';
   return {
     key: item.key,
     label: item.label ?? FALLBACK_LABELS[item.key] ?? item.key,
@@ -43,9 +48,12 @@ function itemView(item, notes) {
     valueText,
     candidates: item.candidates.map((c) => ({ id: c.id, text: c.text ?? c.label ?? c.id })),
     free: item.free ?? null,
-    blank: Boolean(item.blank) && item.key === 'v.characterProfile.formerTitle',
+    blank: Boolean(item.blank) && Object.hasOwn(BLANK_LABELS, item.key) && !(item.key === 'v.dream' && item.value === null),
+    blankLabel: BLANK_LABELS[item.key] ?? null,
+    hint: HINTS[item.key] ?? null,
     applicable: item.applicable !== false,
-    canNext: item.candidates.length > 1,
+    // 夢は候補を順に回さない（順位を付けない。26.2）。
+    canNext: item.candidates.length > 1 && item.key !== 'v.dream',
     notes: notes.filter((n) => n.key === item.key).map((n) => n.text),
   };
 }

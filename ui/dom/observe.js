@@ -8,6 +8,7 @@ import { channelSwitch, eventItem, seedBlock, supportBlock } from './parts.js';
 import { createGraph } from './graph.js';
 import { createRadar } from './radar.js';
 import { createStreamsSection, createWorksSection } from './works.js';
+import { bandView, dreamCardBlock, projectsBlock, reviewBlock } from './dream.js';
 import { formatElapsed, formatYen, formatYmJa, formatMonthDay } from '../app/format.js';
 import { FORMAT, FUTURE_LABEL, LIVE_MODE, PERSONA_STATUS, speedLabel } from '../app/labels.js';
 import { monthIndexOf } from '../app/compare-model.js';
@@ -45,9 +46,13 @@ export function createObserve(ctrl, env) {
     ctrl,
     ui,
     getModel: () => ctrl.graphModel(),
-    markersFor: (weekIndex) => (ctrl.obs ? ctrl.obs.markers.filter((m) => m.weekIndex === weekIndex) : []),
+    markersFor: (weekIndex) => ctrl.markersAt(weekIndex),
   });
   const sideSkills = h('div');
+  // 夢のカード（能力レーダーの下。DREAM D15）と演出の帯、企画の関連カード。
+  const sideDream = h('section', { class: 'side-dream', 'aria-labelledby': 'side-dream' });
+  const dreamBandHost = h('div', { class: 'dream-band-host' });
+  const projectsHost = h('div');
   let radar = null;
   const sideLife = h('div');
   const sideLoad = h('div');
@@ -72,7 +77,7 @@ export function createObserve(ctrl, env) {
 
   // 狭い画面のタブ（UI D3）。広い画面ではタブを隠し、全部の欄を出す。
   const panels = {
-    skills: h('section', { class: 'tab-panel', id: 'panel-skills', 'aria-labelledby': 'side-skills' }, h('h2', { id: 'side-skills' }, '能力'), sideSkills),
+    skills: h('section', { class: 'tab-panel', id: 'panel-skills', 'aria-labelledby': 'side-skills' }, h('h2', { id: 'side-skills' }, '能力'), sideSkills, sideDream),
     life: h('section', { class: 'tab-panel', id: 'panel-life', 'aria-labelledby': 'side-life' }, h('h2', { id: 'side-life' }, '今の暮らし'), sideLife, sideLoad, sideMoney),
     events: h('div', { class: 'obs-lives tab-panel', id: 'panel-events' }, TRACKS.map(([track]) => lists[track].section)),
     works: h('div', { class: 'obs-works tab-panel', id: 'panel-works' }),
@@ -82,6 +87,7 @@ export function createObserve(ctrl, env) {
   const videoFirst = ctrl.obs && ctrl.obs.header.persona.liveMode === 'off';
   if (videoFirst) panels.works.append(worksSection.el, streamsSection.el);
   else panels.works.append(streamsSection.el, worksSection.el);
+  panels.works.append(projectsHost);
   let activeTab = videoFirst ? 'works' : 'events';
   const tabButtons = {};
   const tablist = h('div', { class: 'obs-tabs', role: 'tablist', 'aria-label': '観察の欄' });
@@ -140,6 +146,7 @@ export function createObserve(ctrl, env) {
         button('設定', () => ctrl.dispatch('openSettings'), { dataset: { focusKey: 'settings' } }),
         button('観察を終える', () => ctrl.dispatch('askEnd'), { class: 'quiet', dataset: { focusKey: 'end' } }))),
     banner,
+    dreamBandHost,
     profile,
     choiceHost,
     h('section', { class: 'obs-graph', 'aria-labelledby': 'obs-graph-title' }, h('h2', { id: 'obs-graph-title' }, '週の記録'), channelHost, graph.el),
@@ -154,6 +161,8 @@ export function createObserve(ctrl, env) {
   let lastGraphKey = '';
   let lastChannelKey = '';
   let lastChoiceKey = '';
+  let lastDreamKey = '';
+  let lastBandKey = '';
 
   function renderSpeeds(info) {
     const key = `${info.speeds.join(',')}|${info.speed}`;
@@ -219,6 +228,28 @@ export function createObserve(ctrl, env) {
     fill(sideMoney, rowsList([{ label: '資金', value: formatYen(obs.money.cash) }]));
   }
 
+  // 夢のカードと企画の関連カード（読取りが変わったときだけ描き直す）。
+  function renderDream(obs) {
+    const dream = obs.dream;
+    const key = dream ? JSON.stringify(dream) : '';
+    if (key === lastDreamKey) return;
+    lastDreamKey = key;
+    sideDream.hidden = !dream;
+    fill(sideDream, dream ? [h('h2', { id: 'side-dream' }, '夢'), dreamCardBlock(ctrl, dream.card)] : null);
+    fill(projectsHost, dream ? projectsBlock(dream.projects) : null);
+  }
+
+  // 演出の帯。重大選択の対話が出ている間は出さない（閉じた後に出す）。
+  function renderBand() {
+    const band = ctrl.dreamBand;
+    const c = ctrl.screen.choice;
+    const show = band && !(c && !c.collapsed);
+    const key = show ? band.items.map((x) => x.id).join(',') : '';
+    if (key === lastBandKey) return;
+    lastBandKey = key;
+    fill(dreamBandHost, show ? bandView(ctrl, band) : null);
+  }
+
   function renderLists(obs) {
     const support = ctrl.tryView('life.supportCard');
     for (const [track] of TRACKS) {
@@ -273,7 +304,8 @@ export function createObserve(ctrl, env) {
 
   function renderChoice() {
     const c = ctrl.screen.choice;
-    const key = c ? `${c.pending.decisionId}|${c.collapsed}|${c.armed}|${c.selected}` : '';
+    const rv = c && c.review ? `${c.review.open}|${c.review.selected}|${JSON.stringify(c.review.pick)}|${c.review.message}` : '';
+    const key = c ? `${c.pending.decisionId}|${c.collapsed}|${c.armed}|${c.selected}|${rv}` : '';
     if (key === lastChoiceKey) return;
     const isNew = c && !lastChoiceKey.startsWith(`${c.pending.decisionId}|`);
     const reopened = c && !c.collapsed && lastChoiceKey.startsWith(`${c.pending.decisionId}|true`);
@@ -306,6 +338,7 @@ export function createObserve(ctrl, env) {
         p.facts.length ? h('div', null, h('h3', null, '分かっていること'), h('ul', { class: 'lines' }, p.facts.map((f) => h('li', null, f)))) : null,
         c.supportCard ? supportBlock(c.supportCard) : null,
         h('fieldset', { class: 'options' }, h('legend', null, '選択肢'), options),
+        reviewBlock(ctrl, c.review),
         h('div', { class: 'card-actions' },
           button('これで決める', () => ctrl.dispatch('confirmChoice'), { class: 'primary', disabled: !(c.armed && c.selected), dataset: { focusKey: 'choice-confirm' } }),
           button('グラフや出来事を見る', () => ctrl.dispatch('collapseChoice'), { dataset: { focusKey: 'choice-collapse' } })))));
@@ -320,6 +353,7 @@ export function createObserve(ctrl, env) {
     banner.textContent = s.banner ? `デビュー: ${s.banner}` : '';
     renderProfile();
     renderChoice();
+    renderBand();
     const density = ctrl.settings.density;
     if (obs && (obs.version !== lastObsVersion || density !== lastDensity)) {
       lastObsVersion = obs.version;
@@ -327,6 +361,7 @@ export function createObserve(ctrl, env) {
       renderHeader(obs);
       renderChannels(obs);
       renderSide(obs);
+      renderDream(obs);
       renderLists(obs);
       worksSection.update();
       streamsSection.update();

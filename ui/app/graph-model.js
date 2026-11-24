@@ -146,10 +146,12 @@ export function buildGraphModel({ weeks, current = null, markers = [], range = 5
     if (m.weekIndex < startIdx || m.weekIndex > endIdx) continue;
     const lane = lanes[m.track];
     if (!lane) continue;
-    const g = lane.get(m.weekIndex) ?? { i: m.weekIndex - startIdx, weekIndex: m.weekIndex, track: m.track, count: 0, ids: [], major: false };
+    const g = lane.get(m.weekIndex) ?? { i: m.weekIndex - startIdx, weekIndex: m.weekIndex, track: m.track, count: 0, ids: [], major: false, dream: false };
     g.count += 1;
     g.ids.push(m.id);
     g.major = g.major || m.category === 'major';
+    // 夢の印（決めた・伝えた・届いた。DREAM D15）は形を変えて描く。
+    g.dream = g.dream || m.category === 'dream';
     lane.set(m.weekIndex, g);
   }
   const byI = (a, b) => a.i - b.i;
