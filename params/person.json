@@ -2142,9 +2142,315 @@
             "heightCm": 170
           },
           "weight": 1
+        },
+        {
+          "id": "CS07_02",
+          "value": {
+            "birthday": "01-07",
+            "age": "17歳",
+            "heightCm": 152
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_03",
+          "value": {
+            "birthday": "01-19",
+            "age": "20歳",
+            "heightCm": 165
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_04",
+          "value": {
+            "birthday": "01-28",
+            "age": "年齢不詳",
+            "heightCm": 158
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_05",
+          "value": {
+            "birthday": "02-03",
+            "age": "24歳",
+            "heightCm": 171
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_06",
+          "value": {
+            "birthday": "02-14",
+            "age": "永遠の17歳",
+            "heightCm": 149
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_07",
+          "value": {
+            "birthday": "02-29",
+            "age": "300歳",
+            "heightCm": 162
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_08",
+          "value": {
+            "birthday": "03-03",
+            "age": "18歳",
+            "heightCm": 155
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_09",
+          "value": {
+            "birthday": "03-16",
+            "age": "27歳",
+            "heightCm": 177
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_10",
+          "value": {
+            "birthday": "03-27",
+            "age": "測定不能",
+            "heightCm": 183
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_11",
+          "value": {
+            "birthday": "04-01",
+            "age": "21歳",
+            "heightCm": 147
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_12",
+          "value": {
+            "birthday": "04-24",
+            "age": "500歳",
+            "heightCm": 168
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_13",
+          "value": {
+            "birthday": "05-05",
+            "age": "19歳",
+            "heightCm": 153
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_14",
+          "value": {
+            "birthday": "05-17",
+            "age": "25歳",
+            "heightCm": 174
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_15",
+          "value": {
+            "birthday": "05-30",
+            "age": "ひみつ",
+            "heightCm": 166
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_16",
+          "value": {
+            "birthday": "06-06",
+            "age": "3000歳",
+            "heightCm": 180
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_17",
+          "value": {
+            "birthday": "06-15",
+            "age": "22歳",
+            "heightCm": 157
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_18",
+          "value": {
+            "birthday": "06-21",
+            "age": "生まれて1年",
+            "heightCm": 140
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_19",
+          "value": {
+            "birthday": "07-07",
+            "age": "100歳",
+            "heightCm": 150
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_20",
+          "value": {
+            "birthday": "07-19",
+            "age": "23歳",
+            "heightCm": 163
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_21",
+          "value": {
+            "birthday": "07-31",
+            "age": "28歳",
+            "heightCm": 186
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_22",
+          "value": {
+            "birthday": "08-08",
+            "age": "不明",
+            "heightCm": 159
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_23",
+          "value": {
+            "birthday": "08-16",
+            "age": "26歳",
+            "heightCm": 172
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_24",
+          "value": {
+            "birthday": "08-25",
+            "age": "30歳",
+            "heightCm": 178
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_25",
+          "value": {
+            "birthday": "09-01",
+            "age": "999歳",
+            "heightCm": 145
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_26",
+          "value": {
+            "birthday": "09-09",
+            "age": "18歳",
+            "heightCm": 161
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_27",
+          "value": {
+            "birthday": "10-10",
+            "age": "1万歳",
+            "heightCm": 190
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_28",
+          "value": {
+            "birthday": "10-18",
+            "age": "20歳",
+            "heightCm": 156
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_29",
+          "value": {
+            "birthday": "10-31",
+            "age": "ひみつ",
+            "heightCm": 164
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_30",
+          "value": {
+            "birthday": "11-02",
+            "age": "32歳",
+            "heightCm": 175
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_31",
+          "value": {
+            "birthday": "11-11",
+            "age": "起動から3年",
+            "heightCm": 151
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_32",
+          "value": {
+            "birthday": "11-22",
+            "age": "24歳",
+            "heightCm": 167
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_33",
+          "value": {
+            "birthday": "12-05",
+            "age": "数えきれない",
+            "heightCm": 182
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_34",
+          "value": {
+            "birthday": "12-18",
+            "age": "19歳",
+            "heightCm": 154
+          },
+          "weight": 1
+        },
+        {
+          "id": "CS07_35",
+          "value": {
+            "birthday": "12-25",
+            "age": "128歳",
+            "heightCm": 169
+          },
+          "weight": 1
         }
       ],
-      "from": "P-18b CS07 設定上の誕生日・年齢・身長",
+      "from": "P-18b CS07 設定上の誕生日・年齢・身長（1年に散らばる36の組。月ごとに3つ。年齢はVの設定の書き方、身長は140〜190cm。CHARACTER D12）",
       "class": "仮置き",
       "provisional": true
     },
