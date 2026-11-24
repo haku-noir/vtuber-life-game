@@ -60,6 +60,41 @@
       "idKey": "id",
       "textKey": "value",
       "kind": "viewer_call"
+    },
+    {
+      "file": "params/dream.json",
+      "entry": "names.venues",
+      "idKey": "id",
+      "textKey": "value",
+      "kind": "venue"
+    },
+    {
+      "file": "params/dream.json",
+      "entry": "names.anime",
+      "idKey": "id",
+      "textKey": "value",
+      "kind": "anime_work"
+    },
+    {
+      "file": "params/dream.json",
+      "entry": "names.games",
+      "idKey": "id",
+      "textKey": "value",
+      "kind": "game_work"
+    },
+    {
+      "file": "params/dream.json",
+      "entry": "names.voiceWorks",
+      "idKey": "id",
+      "textKey": "value",
+      "kind": "voice_work"
+    },
+    {
+      "file": "params/dream.json",
+      "entry": "names.organizers",
+      "idKey": "id",
+      "textKey": "value",
+      "kind": "organizer"
     }
   ],
   "records": [
@@ -1645,6 +1680,516 @@
       ],
       "usedIn": [
         "params/person.json#v.viewerCall"
+      ]
+    },
+    {
+      "id": "NA_VN01",
+      "kind": "venue",
+      "text": "VN-01",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（会場のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.venues"
+      ]
+    },
+    {
+      "id": "NA_VN02",
+      "kind": "venue",
+      "text": "VN-02",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（会場のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.venues"
+      ]
+    },
+    {
+      "id": "NA_VN03",
+      "kind": "venue",
+      "text": "VN-03",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（会場のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.venues"
+      ]
+    },
+    {
+      "id": "NA_VN04",
+      "kind": "venue",
+      "text": "VN-04",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（会場のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.venues"
+      ]
+    },
+    {
+      "id": "NA_VN05",
+      "kind": "venue",
+      "text": "VN-05",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（会場のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.venues"
+      ]
+    },
+    {
+      "id": "NA_VN06",
+      "kind": "venue",
+      "text": "VN-06",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（会場のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.venues"
+      ]
+    },
+    {
+      "id": "NA_VN07",
+      "kind": "venue",
+      "text": "VN-07",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（会場のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.venues"
+      ]
+    },
+    {
+      "id": "NA_VN08",
+      "kind": "venue",
+      "text": "VN-08",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（会場のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.venues"
+      ]
+    },
+    {
+      "id": "NA_VN09",
+      "kind": "venue",
+      "text": "VN-09",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（会場のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.venues"
+      ]
+    },
+    {
+      "id": "NA_VN10",
+      "kind": "venue",
+      "text": "VN-10",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（会場のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.venues"
+      ]
+    },
+    {
+      "id": "NA_AN01",
+      "kind": "anime_work",
+      "text": "AN-01",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（アニメ作品のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.anime"
+      ]
+    },
+    {
+      "id": "NA_AN02",
+      "kind": "anime_work",
+      "text": "AN-02",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（アニメ作品のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.anime"
+      ]
+    },
+    {
+      "id": "NA_AN03",
+      "kind": "anime_work",
+      "text": "AN-03",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（アニメ作品のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.anime"
+      ]
+    },
+    {
+      "id": "NA_AN04",
+      "kind": "anime_work",
+      "text": "AN-04",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（アニメ作品のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.anime"
+      ]
+    },
+    {
+      "id": "NA_AN05",
+      "kind": "anime_work",
+      "text": "AN-05",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（アニメ作品のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.anime"
+      ]
+    },
+    {
+      "id": "NA_AN06",
+      "kind": "anime_work",
+      "text": "AN-06",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（アニメ作品のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.anime"
+      ]
+    },
+    {
+      "id": "NA_GM01",
+      "kind": "game_work",
+      "text": "GM-01",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（ゲームのテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.games"
+      ]
+    },
+    {
+      "id": "NA_GM02",
+      "kind": "game_work",
+      "text": "GM-02",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（ゲームのテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.games"
+      ]
+    },
+    {
+      "id": "NA_GM03",
+      "kind": "game_work",
+      "text": "GM-03",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（ゲームのテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.games"
+      ]
+    },
+    {
+      "id": "NA_GM04",
+      "kind": "game_work",
+      "text": "GM-04",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（ゲームのテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.games"
+      ]
+    },
+    {
+      "id": "NA_GM05",
+      "kind": "game_work",
+      "text": "GM-05",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（ゲームのテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.games"
+      ]
+    },
+    {
+      "id": "NA_GM06",
+      "kind": "game_work",
+      "text": "GM-06",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（ゲームのテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.games"
+      ]
+    },
+    {
+      "id": "NA_VW01",
+      "kind": "voice_work",
+      "text": "VW-01",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（声の仕事の作品のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.voiceWorks"
+      ]
+    },
+    {
+      "id": "NA_VW02",
+      "kind": "voice_work",
+      "text": "VW-02",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（声の仕事の作品のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.voiceWorks"
+      ]
+    },
+    {
+      "id": "NA_VW03",
+      "kind": "voice_work",
+      "text": "VW-03",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（声の仕事の作品のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.voiceWorks"
+      ]
+    },
+    {
+      "id": "NA_VW04",
+      "kind": "voice_work",
+      "text": "VW-04",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（声の仕事の作品のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.voiceWorks"
+      ]
+    },
+    {
+      "id": "NA_VW05",
+      "kind": "voice_work",
+      "text": "VW-05",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（声の仕事の作品のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.voiceWorks"
+      ]
+    },
+    {
+      "id": "NA_VW06",
+      "kind": "voice_work",
+      "text": "VW-06",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（声の仕事の作品のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.voiceWorks"
+      ]
+    },
+    {
+      "id": "NA_OR01",
+      "kind": "organizer",
+      "text": "OR-01",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（主催者のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.organizers"
+      ]
+    },
+    {
+      "id": "NA_OR02",
+      "kind": "organizer",
+      "text": "OR-02",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（主催者のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.organizers"
+      ]
+    },
+    {
+      "id": "NA_OR03",
+      "kind": "organizer",
+      "text": "OR-03",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（主催者のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.organizers"
+      ]
+    },
+    {
+      "id": "NA_OR04",
+      "kind": "organizer",
+      "text": "OR-04",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（主催者のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.organizers"
+      ]
+    },
+    {
+      "id": "NA_OR05",
+      "kind": "organizer",
+      "text": "OR-05",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（主催者のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.organizers"
+      ]
+    },
+    {
+      "id": "NA_OR06",
+      "kind": "organizer",
+      "text": "OR-06",
+      "reading": null,
+      "testId": true,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（主催者のテスト用のIDで、公開して配る名前ではない）"
+      ],
+      "usedIn": [
+        "params/dream.json#names.organizers"
       ]
     }
   ]

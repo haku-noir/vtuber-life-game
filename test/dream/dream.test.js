@@ -29,7 +29,9 @@ test('AT41: 夢を決めずに結果まで進み、警告・不足の扱い・�
   const game = lifeOf(setup, { subs: (t) => Math.min(5000, t * 3) });
   const { choices } = runToEnd(game);
   assert.equal(game.status, 'RESULT');
-  assert.equal(choices, 0);
+  // 夢を決める選択は出ない（企画の提案の重大選択だけは、夢の有無にかかわらず起こり得る。D9）。
+  const offers = game.state.decisions.filter((x) => /^dream\.(live|song|anime|voice|game)\.offer$/.test(x.choiceId ?? '')).length;
+  assert.equal(choices - offers, 0);
   const d = dreamOf(game);
   assert.deepEqual([d.currentId, d.dreams.length, d.presentations.length], [null, 0, 0]);
   const section = game.view('summary').sections.find((s) => s.id === 'dream.dreams');

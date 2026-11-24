@@ -5,7 +5,8 @@ import { sliceOf } from './common.js';
 import { ROLE_INTENTS, SETUP_TARGET_RULES, defOf, isEligibleOriginal } from './defs.js';
 import { currentDream, currentPersonaOf, existingAchievement } from './dreams.js';
 import {
-  REASON_LABELS, ROLE_INTENT_LABELS, STATUS_LABELS, achievementText, dateLabel, formatCount, isoOf, ymLabel,
+  PROJECT_KIND_LABELS, REASON_LABELS, ROLE_INTENT_LABELS, STATUS_LABELS, achievementText, dateLabel, formatCount, isoOf,
+  projectStatusText, projectTitle, ymLabel,
 } from './text.js';
 
 const KIND_LABELS = Object.freeze({
@@ -47,9 +48,19 @@ function valueOf(state, d, def, m) {
   return null;
 }
 
-function phaseTextOf(def) {
-  if (def.kind === 'performance' || def.kind === 'credit' || def.kind === 'game') return '機会を待っている';
-  return null;
+// 公演・メディアの夢の段階の文（D15）: 関係する企画の新しいものから、相談中・準備中・予定の年月。なければ「機会を待っている」。
+const PHASE_KINDS = Object.freeze({ 'performance': ['live'], credit: ['anime'], game: ['game'] });
+function phaseTextOf(d, def) {
+  const kinds = PHASE_KINDS[def.kind];
+  if (!kinds) return null;
+  const projects = (d.projects ?? []).filter((p) => kinds.includes(p.kind) && !p.guest);
+  for (let i = projects.length - 1; i >= 0; i -= 1) {
+    const p = projects[i];
+    if (p.status === 'proposed') return '相談中の話がある';
+    if (['scheduled', 'postponed'].includes(p.status) && p.dueDay !== null) return `${ymLabel(p.dueDay)}に予定している`;
+    if (['approved', 'in_progress'].includes(p.status)) return '準備中';
+  }
+  return '機会を待っている';
 }
 
 export function cardView({ state, params }) {
@@ -65,7 +76,7 @@ export function cardView({ state, params }) {
       role: def.kind === 'performance' ? ROLE_INTENT_LABELS[cur.role] : null,
       statusText: statusTextOf(state, cur),
       value: valueOf(state, d, def, cur),
-      phaseText: phaseTextOf(def),
+      phaseText: phaseTextOf(d, def),
       declared: cur.visibility === 'public',
       setText: `${ymLabel(cur.setDay)}に決めた`,
       showNext: false,
@@ -263,6 +274,39 @@ export function marksView({ state, params, args }) {
 }
 
 // 開始の前の候補（setupView。ゲームを作る前に調整値だけから作る）。
+// dream.projects: 企画の関連カード（新しい順）。来場者・外部配信の視聴者・販売本数は別の単位で出す（6.7）。
+export function projectsView({ state, args = {} }) {
+  const d = sliceOf(state);
+  const limit = args.limit ?? 12;
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 50) throw new RangeError('dream.projects: limit must be an integer 1..50');
+  const endReason = state.run.end ? state.run.end.reason : null;
+  const items = d.projects.slice().reverse().slice(0, limit).map((p) => {
+    const perf = d.performances.find((x) => x.projectId === p.id) ?? null;
+    const game = d.games.find((x) => x.projectId === p.id) ?? null;
+    const credit = d.credits.find((x) => x.projectId === p.id) ?? null;
+    const open = ['approved', 'in_progress', 'scheduled', 'postponed'].includes(p.status);
+    return {
+      id: p.id,
+      kind: p.kind,
+      kindLabel: p.guest ? 'ゲスト出演' : PROJECT_KIND_LABELS[p.kind],
+      status: p.status,
+      statusText: projectStatusText(p, endReason),
+      title: projectTitle(p),
+      offeredDate: isoOf(p.offeredDay),
+      dueDate: p.dueDay === null ? null : isoOf(p.dueDay),
+      costYen: p.budgetYen,
+      spentYen: p.spentYen,
+      receivedYen: p.receivedYen,
+      attendance: perf ? perf.attendance : null,
+      externalViewers: perf ? perf.externalViewers : null,
+      units: game ? game.sales.reduce((x, s) => x + s.units, 0) : null,
+      credit: credit ? credit.kind : null,
+      progressText: open && p.hoursNeeded > 0 ? (p.hoursDone >= p.hoursNeeded ? '準備はできている' : p.hoursDone >= p.hoursNeeded / 2 ? '準備は半ばを過ぎた' : '準備を進めている') : null,
+    };
+  });
+  return { total: d.projects.length, items };
+}
+
 export function candidatesSetupView({ params }) {
   return {
     items: params.dreams.map((def) => ({
