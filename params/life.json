@@ -16,9 +16,10 @@
         "longMonths": 96,
         "longFactor": 1.5,
         "considerMonths": 3,
-        "youngChildAge": 3
+        "youngChildAge": 3,
+        "rebornPrepMonths": 3
       },
-      "from": "LIFE D10（活動の区切りを考える。設計の月0.005・24か月から、一周の選択の目安（P-17a 3〜5回）に合わせて下げた）",
+      "from": "LIFE D10（活動の区切りを考える。設計の月0.005・24か月から、一周の選択の目安（P-17a 3〜5回）に合わせて下げた）。rebornPrepMonths は ERA D9（転生の新しい名義の準備の月数）",
       "class": "仮置き",
       "provisional": true
     },

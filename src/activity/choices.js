@@ -109,7 +109,7 @@ function buildFormatReview(ctx) {
   const persona = ctx.persona.get(a.personaId);
   const mode = persona.liveMode === 'regular' ? 'regular' : 'off';
   const table = c.targets[mode][persona.format] ?? [];
-  const shortsOk = shortsAvailable(ctx.params, ctx.date);
+  const shortsOk = shortsAvailable(ctx, ctx.date);
   const candidates = table.filter((id) => id !== `to_${persona.format}` && (shortsOk || id !== 'to_shorts'));
   const ranked = candidates.map((id, i) => [ctx.rng.uniform('reviewPick', ctx.date, id), i]).sort((x, y) => (x[0] - y[0]) || (x[1] - y[1]));
   const picked = ranked.slice(0, 2).map((r) => r[1]).sort((x, y) => x - y).map((i) => candidates[i]);
@@ -162,7 +162,8 @@ function applyFormatReview(ctx, inst, optionId) {
 export function registerChoices(reg) {
   reg.eventDef({
     id: VIDEO_TO_LIVE, version: 1, category: 'major', track: 'v', trigger: 'monthly', visibility: 'private', textKey: VIDEO_TO_LIVE, choice: VIDEO_TO_LIVE,
-    weight: (ctx) => ctx.params.choices.videoToLive.monthlyChance,
+    // 配信の機会の年代の倍率（ERA D2）。
+    weight: (ctx) => Math.min(1, ctx.params.choices.videoToLive.monthlyChance * ctx.world.at().spread.liveStart),
     eligible: (ctx) => videoToLiveOpen(ctx) && renotifyOk(ctx, VIDEO_TO_LIVE, ctx.params.choices.videoToLive.renotifyMonths),
   });
   reg.choice({ id: VIDEO_TO_LIVE, version: 2, track: 'v', textKey: VIDEO_TO_LIVE, visibility: 'private', eligible: videoToLiveOpen, build: buildVideoToLive, apply: applyVideoToLive });

@@ -1,5 +1,729 @@
 {
   "schema": "vtl-params-1",
   "area": "era",
-  "entries": {}
+  "entries": {
+    "periods": {
+      "value": [
+        {
+          "id": "dawn",
+          "from": "2016-01-01",
+          "label": "黎明期"
+        },
+        {
+          "id": "expansion",
+          "from": "2018-01-01",
+          "label": "形式拡張期"
+        },
+        {
+          "id": "multipath",
+          "from": "2020-01-01",
+          "label": "多経路化"
+        },
+        {
+          "id": "diverse",
+          "from": "2023-01-01",
+          "label": "多様化"
+        }
+      ],
+      "from": "仕様11.1 時代プロファイル案、ERA D2",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "futureFrom": {
+      "value": "2026-10-18",
+      "from": "仕様11.2（2026年10月18日より先は架空の将来）、ERA D2",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "features": {
+      "value": [
+        {
+          "id": "shorts",
+          "unlockDate": "2021-01-01",
+          "region": "国内（ゲーム上の仮定）",
+          "basis": "S02（2020年9月にインドで初期展開）。国内の解禁日は未確認",
+          "confirmed": false
+        }
+      ],
+      "from": "仕様11.2、S02、P-18b（Shortsは2021年以降）、ERA D3",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "spread.periods": {
+      "value": {
+        "dawn": {
+          "reach": {
+            "video": 1.0,
+            "shorts": 1.0,
+            "music": 1.0,
+            "stream_video": 0.8,
+            "short_video": 0.6
+          },
+          "model3dVideo": 1.25,
+          "rediscovery": 0.8,
+          "spill": 0.8,
+          "walkIn": 0.6,
+          "liveStart": 0.5,
+          "agencyChance": 0.5,
+          "independenceChance": 0.5
+        },
+        "expansion": {
+          "reach": {
+            "video": 1.0,
+            "shorts": 1.0,
+            "music": 1.0,
+            "stream_video": 1.0,
+            "short_video": 0.6
+          },
+          "model3dVideo": 1.1,
+          "rediscovery": 0.9,
+          "spill": 1.0,
+          "walkIn": 1.0,
+          "liveStart": 1.5,
+          "agencyChance": 1.2,
+          "independenceChance": 0.8
+        },
+        "multipath": {
+          "reach": {
+            "video": 1.0,
+            "shorts": 1.0,
+            "music": 1.1,
+            "stream_video": 1.1,
+            "short_video": 0.6
+          },
+          "model3dVideo": 1.0,
+          "rediscovery": 1.0,
+          "spill": 1.3,
+          "walkIn": 1.2,
+          "liveStart": 1.2,
+          "agencyChance": 1.2,
+          "independenceChance": 1.0
+        },
+        "diverse": {
+          "reach": {
+            "video": 0.9,
+            "shorts": 1.2,
+            "music": 1.1,
+            "stream_video": 1.0,
+            "short_video": 0.6
+          },
+          "model3dVideo": 1.0,
+          "rediscovery": 1.3,
+          "spill": 1.2,
+          "walkIn": 1.0,
+          "liveStart": 1.0,
+          "agencyChance": 1.0,
+          "independenceChance": 1.5
+        }
+      },
+      "from": "ERA D2（経路ごとの倍率。全経路を上げる人気の倍率は置かない）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "spread.years": {
+      "value": {
+        "2021": {
+          "reach.shorts": 0.7
+        }
+      },
+      "from": "ERA D2（Shortsの普及の立ち上がり）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "setup.mainActivity": {
+      "value": {
+        "dawn": {
+          "video": 2,
+          "stream": 0.5,
+          "music": 1,
+          "shorts": 1
+        },
+        "expansion": {
+          "video": 1,
+          "stream": 1.5,
+          "music": 1,
+          "shorts": 1
+        },
+        "multipath": {
+          "video": 1,
+          "stream": 1.2,
+          "music": 1.2,
+          "shorts": 1
+        },
+        "diverse": {
+          "video": 1,
+          "stream": 1,
+          "music": 1,
+          "shorts": 1.2
+        }
+      },
+      "from": "ERA D2（人物の主活動の重みへ写す元の表。年代の領域の計算では使わない）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "avatar.weights": {
+      "value": {
+        "dawn": {
+          "illustration": 0.2,
+          "2d": 0.2,
+          "3d": 0.6
+        },
+        "expansion": {
+          "illustration": 0.2,
+          "2d": 0.5,
+          "3d": 0.3
+        },
+        "multipath": {
+          "illustration": 0.2,
+          "2d": 0.6,
+          "3d": 0.2
+        },
+        "diverse": {
+          "illustration": 0.25,
+          "2d": 0.55,
+          "3d": 0.2
+        }
+      },
+      "from": "ERA D2、D4（初期は3D動画中心: 利用者の要求、仕様11.1。比率は調査済みの数値ではない）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "avatar.environment3d": {
+      "value": {
+        "dawn": {
+          "self_made": 0.5,
+          "team": 0.5
+        },
+        "expansion": {
+          "self_made": 0.7,
+          "team": 0.3
+        },
+        "multipath": {
+          "self_made": 0.8,
+          "team": 0.2
+        },
+        "diverse": {
+          "self_made": 0.8,
+          "team": 0.2
+        }
+      },
+      "from": "ERA D4、仕様3.5（初期に3Dの人の制作環境）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "avatar.labels": {
+      "value": {
+        "illustration": "立ち絵",
+        "2d": "2D",
+        "3d": "3D",
+        "self_made": "自作の環境",
+        "team": "制作チーム",
+        "agency": "所属先の支援"
+      },
+      "from": "ERA D4（表示の語）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "agencies.archetypes": {
+      "value": [
+        {
+          "id": "riser_stream",
+          "strength": "stream",
+          "founded": [
+            "2016-03",
+            "2017-06"
+          ],
+          "start": "small",
+          "steps": [
+            {
+              "size": "mid",
+              "afterMonths": [
+                12,
+                18
+              ]
+            },
+            {
+              "size": "large",
+              "between": [
+                "2018-06",
+                "2019-12"
+              ]
+            }
+          ],
+          "dissolve": null,
+          "rights": "retained"
+        },
+        {
+          "id": "riser_mixed",
+          "strength": "mixed",
+          "founded": [
+            "2017-01",
+            "2017-12"
+          ],
+          "start": "small",
+          "steps": [
+            {
+              "size": "mid",
+              "afterMonths": [
+                12,
+                24
+              ]
+            },
+            {
+              "size": "large",
+              "between": [
+                "2019-06",
+                "2020-12"
+              ]
+            }
+          ],
+          "dissolve": null,
+          "rights": "retained"
+        },
+        {
+          "id": "studio_video",
+          "strength": "video",
+          "founded": [
+            "2016-01",
+            "2016-09"
+          ],
+          "start": "small",
+          "steps": [
+            {
+              "size": "mid",
+              "between": [
+                "2017-01",
+                "2017-12"
+              ]
+            },
+            {
+              "size": "small",
+              "between": [
+                "2019-06",
+                "2020-06"
+              ]
+            }
+          ],
+          "dissolve": {
+            "between": [
+              "2021-01",
+              "2023-12"
+            ]
+          },
+          "rights": "return"
+        },
+        {
+          "id": "label_music",
+          "strength": "music",
+          "founded": [
+            "2018-01",
+            "2019-12"
+          ],
+          "start": "small",
+          "steps": [
+            {
+              "size": "mid",
+              "afterMonths": [
+                24,
+                36
+              ]
+            }
+          ],
+          "dissolve": null,
+          "rights": "return"
+        },
+        {
+          "id": "boom_stream",
+          "strength": "stream",
+          "founded": [
+            "2018-03",
+            "2019-06"
+          ],
+          "start": "small",
+          "steps": [
+            {
+              "size": "mid",
+              "afterMonths": [
+                12,
+                18
+              ]
+            }
+          ],
+          "dissolve": {
+            "afterMonths": [
+              36,
+              72
+            ],
+            "anchor": "last"
+          },
+          "rights": "retained"
+        },
+        {
+          "id": "boom_mixed",
+          "strength": "mixed",
+          "founded": [
+            "2019-06",
+            "2020-12"
+          ],
+          "start": "small",
+          "steps": [
+            {
+              "size": "mid",
+              "afterMonths": [
+                12,
+                24
+              ]
+            }
+          ],
+          "dissolve": {
+            "afterMonths": [
+              48,
+              96
+            ],
+            "anchor": "last"
+          },
+          "rights": "return"
+        },
+        {
+          "id": "steady_mixed",
+          "strength": "mixed",
+          "founded": [
+            "2019-01",
+            "2021-12"
+          ],
+          "start": "small",
+          "steps": [],
+          "dissolve": {
+            "afterMonths": [
+              60,
+              120
+            ],
+            "anchor": "founded",
+            "chance": 0.5
+          },
+          "rights": "return"
+        },
+        {
+          "id": "steady_video",
+          "strength": "video",
+          "founded": [
+            "2021-06",
+            "2023-12"
+          ],
+          "start": "small",
+          "steps": [],
+          "dissolve": null,
+          "rights": "return"
+        },
+        {
+          "id": "late_large",
+          "strength": "stream",
+          "founded": [
+            "2020-06",
+            "2021-12"
+          ],
+          "start": "mid",
+          "steps": [
+            {
+              "size": "large",
+              "afterMonths": [
+                18,
+                30
+              ]
+            }
+          ],
+          "dissolve": null,
+          "rights": "retained"
+        }
+      ],
+      "from": "ERA D5（型と月の範囲。仕様11.4の「初期は小さく後に大手」「動画・音楽に強い組織」「解散」）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "agencies.labels": {
+      "value": [
+        {
+          "id": "NA_AG01",
+          "value": "AG-01"
+        },
+        {
+          "id": "NA_AG02",
+          "value": "AG-02"
+        },
+        {
+          "id": "NA_AG03",
+          "value": "AG-03"
+        },
+        {
+          "id": "NA_AG04",
+          "value": "AG-04"
+        },
+        {
+          "id": "NA_AG05",
+          "value": "AG-05"
+        },
+        {
+          "id": "NA_AG06",
+          "value": "AG-06"
+        },
+        {
+          "id": "NA_AG07",
+          "value": "AG-07"
+        },
+        {
+          "id": "NA_AG08",
+          "value": "AG-08"
+        },
+        {
+          "id": "NA_AG09",
+          "value": "AG-09"
+        }
+      ],
+      "from": "ERA D5、D14（テスト用のID。名前の台帳に下書きとして登録。利用者の決定（PERSON D7）と同じ扱い）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "agencies.auditionWindowMonths": {
+      "value": 2,
+      "from": "ERA D5（募集は毎年1回2か月）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "agencies.strengthLabels": {
+      "value": {
+        "stream": "配信に強い",
+        "video": "動画に強い",
+        "music": "音楽に強い",
+        "mixed": "幅広い"
+      },
+      "from": "ERA D5（表示の語）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "agencies.sizeLabels": {
+      "value": {
+        "small": "小さな事務所",
+        "mid": "中くらいの事務所",
+        "large": "大きな事務所"
+      },
+      "from": "ERA D5（表示の語）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "contract.sizes": {
+      "value": {
+        "small": {
+          "type": "support",
+          "costShare": 0.3,
+          "promotion": 1.1,
+          "receiptShare": 0.7,
+          "provide3dAfterMonths": null
+        },
+        "mid": {
+          "type": "talent",
+          "costShare": 0.6,
+          "promotion": 1.25,
+          "receiptShare": 0.6,
+          "provide3dAfterMonths": 12
+        },
+        "large": {
+          "type": "talent",
+          "costShare": 0.8,
+          "promotion": 1.5,
+          "receiptShare": 0.5,
+          "provide3dAfterMonths": 6
+        }
+      },
+      "from": "ERA D6（契約と支援。仕様9.2、11.4）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "contract.offKindPromotion": {
+      "value": 0.5,
+      "from": "ERA D6（得意形式に合わない種類には宣伝の半分）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "contract.strengthKinds": {
+      "value": {
+        "stream": [
+          "stream_video"
+        ],
+        "video": [
+          "video",
+          "shorts",
+          "short_video"
+        ],
+        "music": [
+          "music"
+        ],
+        "mixed": [
+          "video",
+          "shorts",
+          "short_video",
+          "music",
+          "stream_video"
+        ]
+      },
+      "from": "ERA D6（得意形式と公開物の種類）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "initial.weights": {
+      "value": {
+        "independent": 8,
+        "small": 2,
+        "large": 1
+      },
+      "from": "P-18a 初期所属（個人8、小規模2、大手1）、ERA D7",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "initial.minYear": {
+      "value": {
+        "small": 2017,
+        "large": 2018
+      },
+      "from": "P-18a 初期所属の年の条件、ERA D7",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "initial.minPracticeYears": {
+      "value": {
+        "small": 1,
+        "large": 3
+      },
+      "from": "P-18a 初期所属の練習年数の条件、ERA D7",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "initial.fitWeight": {
+      "value": 2,
+      "from": "ERA D7（得意形式が主活動に合う事務所を重み2）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "initial.formatStrength": {
+      "value": {
+        "video": "video",
+        "shorts": "video",
+        "music": "music",
+        "stream": "stream",
+        "mixed": "mixed"
+      },
+      "from": "ERA D7（主活動と得意形式の対応）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "choices.offer": {
+      "value": {
+        "monthly": 0.001,
+        "minMonthsSinceDebut": 6,
+        "minReleases": 5,
+        "cooldownMonths": 24,
+        "maxPerRun": 2,
+        "fitFactor": 1.5
+      },
+      "from": "ERA D7、P-08 EV16（一周の所属の重大選択を平均0.5回程度に）",
+      "class": "仮置き",
+      "provisional": true,
+      "note": "100人の測定で所属の重大選択が一周約1回だったため、0.002から下げた"
+    },
+    "choices.audition": {
+      "value": {
+        "monthly": 0.002,
+        "minMonthsSinceDebut": 3,
+        "cooldownMonths": 24,
+        "maxPerRun": 2,
+        "fitFactor": 1.5,
+        "selectionWeeks": [
+          4,
+          8
+        ],
+        "prepMonths": [
+          3,
+          6
+        ],
+        "pass": {
+          "base": 0.1,
+          "skill": 0.5,
+          "fit": 0.1,
+          "tenure": 0.1,
+          "tenureMonths": 24,
+          "min": 0.05,
+          "max": 0.7
+        }
+      },
+      "from": "ERA D7、仕様14.1、P-08 EV17",
+      "class": "仮置き",
+      "provisional": true,
+      "note": "100人の測定で所属の重大選択が一周約1回だったため、0.004から下げた"
+    },
+    "choices.independence": {
+      "value": {
+        "monthly": 0.002,
+        "minMonthsInAgency": 24,
+        "cooldownMonths": 24,
+        "maxPerRun": 2,
+        "shrinkFactor": 3,
+        "shrinkWindowMonths": 12,
+        "prepMonths": 3
+      },
+      "from": "ERA D7、P-08 EV19",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "choices.dissolution": {
+      "value": {
+        "quickPrepMonths": 3,
+        "slowPrepMonths": 9
+      },
+      "from": "ERA D7、仕様14.2、P-08 EV20",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "choices.seek": {
+      "value": {
+        "months": 12,
+        "factor": 4
+      },
+      "from": "ERA D7（次の所属先を探す間の機会の倍率）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "model3d.updateMonthly": {
+      "value": 0.02,
+      "from": "ERA D4、D7、P-07 EV10",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "model3d.updateCostYen": {
+      "value": 30000,
+      "from": "ERA D4（3Dの更新の費用）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "model3d.updateCooldownMonths": {
+      "value": 12,
+      "from": "ERA D7",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "model3d.updateKinds": {
+      "value": [
+        "update",
+        "fullbody",
+        "studio"
+      ],
+      "from": "ERA D4、P-07 EV10（更新、全身の動き、収録の環境）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "limits.history": {
+      "value": 200,
+      "from": "ERA D15（所属の年表の行の上限）",
+      "class": "ゲーム設定",
+      "provisional": false
+    }
+  }
 }

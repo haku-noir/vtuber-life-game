@@ -1,5 +1,86 @@
 {
   "schema": "vtl-params-1",
   "area": "dream",
-  "entries": {}
+  "entries": {
+    "dreams": {
+      "value": [
+        { "id": "D01", "version": 1, "label": "オフラインライブを開く", "kind": "performance", "venueClass": "any" },
+        { "id": "D02", "version": 1, "label": "アリーナライブを開く", "kind": "performance", "venueClass": "arena" },
+        { "id": "D03", "version": 1, "label": "象徴の会場でライブを開く", "kind": "performance", "venueClass": "symbolic" },
+        { "id": "D04", "version": 1, "label": "ドームライブを開く", "kind": "performance", "venueClass": "dome" },
+        { "id": "D05", "version": 1, "label": "アニメOPを歌う", "kind": "credit", "creditKind": "anime_op" },
+        { "id": "D06", "version": 1, "label": "登録者10万人", "kind": "subscribers", "threshold": 100000 },
+        { "id": "D07", "version": 1, "label": "登録者50万人", "kind": "subscribers", "threshold": 500000 },
+        { "id": "D08", "version": 1, "label": "登録者100万人", "kind": "subscribers", "threshold": 1000000 },
+        { "id": "D09", "version": 1, "label": "オリジナル曲100万再生", "kind": "song", "threshold": 1000000 },
+        { "id": "D10", "version": 1, "label": "オリジナル曲500万再生", "kind": "song", "threshold": 5000000 },
+        { "id": "D11", "version": 1, "label": "オリジナル曲1000万再生", "kind": "song", "threshold": 10000000 },
+        { "id": "D13", "version": 1, "label": "自分のVTuberがゲーム化", "kind": "game" }
+      ],
+      "from": "P-05 D01〜D11・D13、27.1〜27.3、DREAM D2",
+      "class": "ゲーム設定",
+      "provisional": false,
+      "note": "D12は欠番で置かない。D14〜D24（P-06）は拡張の候補で置かない。計算に使う列だけを写す。D03の表示名は名称の確認（第24章）までの仮の名前"
+    },
+    "roles": {
+      "value": {
+        "solo": ["solo_headliner"],
+        "unit": ["unit_lead"],
+        "appear": ["solo_headliner", "unit_lead", "guest"]
+      },
+      "from": "27.2、DREAM D2",
+      "class": "ゲーム設定",
+      "provisional": false,
+      "note": "公演の夢を決めるときの役割の意図と、それを満たす公演の役割。既定は solo"
+    },
+    "achievements.subscribers": {
+      "value": [100000, 500000, 1000000],
+      "from": "P-05 D06〜D08、DREAM D6",
+      "class": "ゲーム設定",
+      "provisional": false,
+      "note": "チャンネルごとの登録者数（整数）の閾値。合算しない"
+    },
+    "achievements.originalViews": {
+      "value": [1000000, 5000000, 10000000],
+      "from": "P-05 D09〜D11、DREAM D6",
+      "class": "ゲーム設定",
+      "provisional": false,
+      "note": "適格な単一の公式フル尺のオリジナル曲の累計再生の閾値。別の曲を合算しない"
+    },
+    "card.reachedShowWeeks": {
+      "value": 26,
+      "from": "DREAM D7",
+      "class": "仮置き",
+      "provisional": true,
+      "note": "夢に届いた後、夢のカードに「届いた夢」と「次の夢を考える」を出す週の数"
+    },
+    "presentation.recallMax": {
+      "value": 3,
+      "from": "26.5「関係する過去の出来事2〜3件」、DREAM D7",
+      "class": "ゲーム設定",
+      "provisional": false,
+      "note": "演出に添える回想の出来事の最大の数"
+    },
+    "review.choiceIds": {
+      "value": ["life.job.fulltime", "life.home.move", "life.rest.return", "life.family.return", "life.end.consider", "era.agency.offer", "era.audition", "era.independence", "era.agency.dissolve"],
+      "from": "14.4、DREAM D5、ERA D5",
+      "class": "ゲーム設定",
+      "provisional": false,
+      "note": "選択の対話に「夢を見直す（任意）」を置く重大選択"
+    },
+    "review.followChoiceIds": {
+      "value": ["life.end.consider", "era.audition", "era.independence", "era.agency.dissolve"],
+      "from": "15.6、DREAM D4・D5、ERA D8",
+      "class": "ゲーム設定",
+      "provisional": false,
+      "note": "名義が替わり得る重大選択。チャンネルの夢に「新しいチャンネルで目指す」を出す"
+    },
+    "limits": {
+      "value": { "dreams": 200, "achievements": 200, "presentations": 200, "performances": 300, "credits": 100, "games": 20 },
+      "from": "DREAM D14",
+      "class": "ゲーム設定",
+      "provisional": false,
+      "note": "夢の領域の状態の数の上限（保存の大きさを抑える）。夢の上限に達したら夢の操作は LIMIT で拒否する"
+    }
+  }
 }

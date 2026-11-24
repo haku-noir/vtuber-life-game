@@ -78,6 +78,8 @@ function afterword(ctx) {
   const extra = [];
   const rel = topRelease(state);
   if (rel) extra.push(card('e3', 'legacy', 'life.epilogue.legacy', { kind: rel.kind, year: Number(ym(rel.publishDate).slice(0, 4)) }, [rel.id]));
+  const changes = life.history.filter((h) => h.kind === 'persona');
+  if (changes.length > 0) extra.push(card('e6', 'legacy', 'life.epilogue.personas', { count: changes.length + 1 }, changes.map((h) => h.id)));
   const motivation = state.setup.person.life.motivation;
   const axis = topAxis(state);
   extra.push(card('e4', 'values', 'life.epilogue.values', { motivation, axis }, [], [`${motivation}:${axis}`]));
@@ -100,7 +102,7 @@ function snapshot(ctx) {
   const status = mainPersona(state).status;
   const maxChars = ctx.params.epilogue.snapshotChars[1];
   const now = card('s1', 'now', 'life.epilogue.now', { status, hiatusKind: life.hiatus ? life.hiatus.kind : null, profile: life.job.profile, region: life.home.region, apart: life.home.apart },
-    [lastHistory(life, 'job'), lastHistory(life, 'home'), lastHistory(life, 'hiatus')].filter(Boolean).map((h) => h.id));
+    [lastHistory(life, 'job'), lastHistory(life, 'home'), lastHistory(life, status === 'preparing' ? 'persona' : 'hiatus')].filter(Boolean).map((h) => h.id));
   const cards = [now];
   const people = peopleCard(state, life, 'now', 's2', 'life.epilogue.peopleNow');
   if (length(now) + length(people) <= maxChars) cards.push(people);

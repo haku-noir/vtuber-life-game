@@ -189,16 +189,6 @@ export function generatePerson(params, personSeed, { pin = {} } = {}) {
     acknowledgement: pickRow(rng, params.naturalSpeech.acknowledgement, 'speechAck').value,
   };
 
-  // 初期所属（D6）: 最長の練習・経験の年数と開始年の条件。
-  const maxPracticeYears = Math.max(
-    0,
-    ...experience.map((r) => Math.floor(experienceMonths(r, ageMonthsAtStart, Number.MAX_SAFE_INTEGER) / 12)),
-    ...[...records.employment, ...records.education].filter((r) => r.axes.length > 0)
-      .map((r) => Math.floor(experienceMonths(r, ageMonthsAtStart, Number.MAX_SAFE_INTEGER) / 12)),
-  );
-  const affiliations = params.affiliation.candidates.filter((a) => startYear >= a.minYear && maxPracticeYears >= a.minPracticeYears);
-  const affiliation = pickRow(rng, affiliations, 'affiliation').value;
-
   const person = {
     id: PERSON_ID,
     startYear,
@@ -216,7 +206,6 @@ export function generatePerson(params, personSeed, { pin = {} } = {}) {
     coreDisposition,
     coreDispositionHash: hashJson(coreDisposition),
     naturalSpeech,
-    affiliation,
   };
   return { person, householdProvenance: hh.provenance };
 }

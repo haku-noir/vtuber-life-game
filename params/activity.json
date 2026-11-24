@@ -424,6 +424,26 @@
       "class": "仮置き",
       "provisional": true
     },
+    "kinds.short_video": {
+      "value": {
+        "productionHours": 8,
+        "productionCostYen": 200,
+        "reachMultiplier": 1,
+        "abilityWeights": {
+          "singing": 0,
+          "drawing": 0.1,
+          "dance": 0.1,
+          "gaming": 0.1,
+          "talk": 0.2,
+          "collaboration": 0,
+          "planning": 0.2,
+          "editing": 0.3
+        }
+      },
+      "from": "ERA D3（Shorts のない日の短い動画: 通常の公開先に出す短い作品。時間と費用は shorts、発見は通常の動画）",
+      "class": "仮置き",
+      "provisional": true
+    },
     "kinds.shorts": {
       "value": {
         "productionHours": 8,
@@ -438,10 +458,9 @@
           "collaboration": 0,
           "planning": 0.2,
           "editing": 0.3
-        },
-        "availableFrom": "2021-01-01"
+        }
       },
-      "from": "P-22 formats.shorts、Shortsの年はP-18b 主活動",
+      "from": "P-22 formats.shorts。解禁の日は年代の機能の台帳（ERA D3）",
       "class": "仮置き",
       "provisional": true
     },
@@ -537,14 +556,34 @@
       "class": "ゲーム設定",
       "provisional": false
     },
+    "model3d.maintenanceYen": {
+      "value": 5000,
+      "from": "ERA D4、仕様9.5（3Dを持つ費用。月初の任意の支出）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "model3d.production": {
+      "value": {
+        "kinds": [
+          "video",
+          "stream_video"
+        ],
+        "hoursFactor": 1.2,
+        "useCostYen": 3000
+      },
+      "from": "ERA D4、仕様9.5（3Dで作る動画と企画動画の制作時間と、使う費用）",
+      "class": "仮置き",
+      "provisional": true
+    },
     "money.adYenPerView": {
       "value": {
         "video": 0.15,
         "shorts": 0.015,
         "music": 0.15,
-        "stream_video": 0.15
+        "stream_video": 0.15,
+        "short_video": 0.05
       },
-      "from": "P-22 money.adYenPerView（shorts は ACTIVITY D9）",
+      "from": "P-22 money.adYenPerView（shorts は ACTIVITY D9）。short_video は ERA D3（短い動画は動画より小さいという向きだけの仮置き）",
       "class": "仮置き",
       "provisional": true
     },
@@ -646,6 +685,33 @@
         ]
       ],
       "from": "ACTIVITY D1（自動の楽曲はカバーだけ）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "themes.short_video": {
+      "value": [
+        [
+          "daily",
+          "日常の一コマ"
+        ],
+        [
+          "game",
+          "ゲームの一場面"
+        ],
+        [
+          "song",
+          "歌の一節"
+        ],
+        [
+          "dance",
+          "ダンス"
+        ],
+        [
+          "skit",
+          "小ネタ"
+        ]
+      ],
+      "from": "ACTIVITY D1、ERA D3（shorts と同じ題材）",
       "class": "ゲーム設定",
       "provisional": false
     },

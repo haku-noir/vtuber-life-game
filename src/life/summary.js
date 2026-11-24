@@ -34,6 +34,10 @@ export function endingSection(ctx) {
   } else {
     blocks.push({ type: 'text', textKey: 'life.summary.ending.snapshot', args: { status: mainPersona(state).status, observer: end.reason === 'observer_end', months } });
   }
+  // 名義の交代（ERA D8、D9）。年表の行の順に1行ずつ。
+  for (const h of life.history.filter((x) => x.kind === 'persona')) {
+    blocks.push({ type: 'text', textKey: 'life.summary.ending.persona', args: { ym: ym(h.day), origin: h.data.origin, label: h.data.label } });
+  }
   const spans = hiatusSpans(life, end.date);
   const items = [];
   for (const kind of ['rest', 'family', 'consider']) {

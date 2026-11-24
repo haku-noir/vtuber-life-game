@@ -9,9 +9,14 @@ export const isActive = (ctx) => mainPersona(ctx.state).status === 'active';
 export const isOnHiatus = (ctx) => mainPersona(ctx.state).status === 'hiatus';
 export const isEnded = (ctx) => mainPersona(ctx.state).status === 'ended';
 
-// デビューの日から months か月以上たったか（日付で数える）。
+// 最初のデビュー（開始の日）から months か月以上たったか（日付で数える）。中の人の活動の経験の長さ。
 export function debutAtLeast(ctx, months, day = ctx.date) {
   return day >= addMonths(ctx.state.run.startDate, months);
+}
+
+// 今の名義のデビューの日から months か月以上たったか（ERA D8。最初の名義は開始の日）。
+export function personaDebutAtLeast(ctx, months, day = ctx.date) {
+  return day >= addMonths(mainPersona(ctx.state).debutDay, months);
 }
 
 export function atLeastMonthsAfter(day, since, months) {

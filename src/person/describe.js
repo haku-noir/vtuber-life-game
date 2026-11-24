@@ -3,7 +3,7 @@
 
 import { METHOD_LABELS } from './items.js';
 import {
-  AFFILIATION_LABELS, ITEM_LABELS, REGION_LABELS, appearanceLine, axisLabel, backgroundPhrase, childAges, debutLine,
+  ITEM_LABELS, REGION_LABELS, appearanceLine, axisLabel, backgroundPhrase, childAges, debutLine,
   dispositionLine, distanceLabel, formatLine, fullDate, householdLine, jobName, profileLine, shortLabel, styleLabel,
   topicLabel, yearMonth, MOTIVATION_LINES,
 } from './text.js';
@@ -215,7 +215,6 @@ export function profile(params, setup) {
   const d = describe({ params, setup });
   return {
     ...d,
-    affiliation: { value: person.affiliation, label: AFFILIATION_LABELS[person.affiliation] },
     disposition: dispositionSummary(params, person),
     career: careerRows(params, person),
     household: householdLine(person.household),

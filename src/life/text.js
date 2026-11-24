@@ -122,6 +122,13 @@ const AXIS_ACTS = Object.freeze({
   talk: '人と話すことを楽しんでいる', collaboration: '人と一緒に何かを作っている', planning: '企画を考えるのを楽しんでいる', editing: '映像を編集している',
 });
 const JOB_START = Object.freeze({ salary: '会社勤め', shift: 'シフト制の仕事', parttime: 'アルバイト', creative: '創作の仕事' });
+// 名義の交代のきっかけ（ERA D8 の origin）。年表の行と結果の節で使う。
+const PERSONA_CAUSE = Object.freeze({
+  reincarnation: '別の名義で始め直すことにし、', audition: 'オーディションに合格し、', independence: '所属先を離れ、', dissolution: '所属先の解散の後、',
+});
+const PERSONA_CHANGED = Object.freeze({
+  reincarnation: '別の名義で始め直した', audition: 'オーディションを経て新しい名義に移った', independence: '所属先を離れて新しい名義になった', dissolution: '所属先の解散の後、新しい名義になった',
+});
 const HIATUS_SHORT = Object.freeze({ rest: '休養のための休止', family: '家族を迎えるための休止', consider: 'これからを考えるための休止' });
 
 function historyText(a) {
@@ -146,6 +153,7 @@ function historyText(a) {
   }
   if (a.row === 'hiatus') return a.start ? `${HIATUS_SHORT[a.kind] ?? '休止'}に入った。` : '活動を再開した。';
   if (a.row === 'end') return `活動を終えた（${REASON_LABELS[a.reason] ?? '気持ちの区切りとして'}）。`;
+  if (a.row === 'persona') return `${PERSONA_CAUSE[a.origin] ?? ''}新しい名義${a.label ? `「${a.label}」` : ''}で活動する準備に入った。`;
   return undefined;
 }
 
@@ -186,6 +194,7 @@ const TEXTS = Object.freeze({
   'life.hiatus.start': () => '「しばらく活動を休みます」と告知した。',
   'life.hiatus.end': () => '活動を再開した。',
   'life.end.final': () => '活動を終えることを告知した。',
+  'life.end.reborn': () => '活動を終えることを告知した。',
 
   // 重大選択（LIFE D7、D8、D10）
   'life.c.jobFirst': () => '学業を終えた後の仕事を決める',
@@ -297,8 +306,9 @@ const TEXTS = Object.freeze({
   'life.c.endConsider.continue': () => '活動を続ける',
   'life.c.endConsider.back': () => '活動に戻る',
   'life.c.endConsider.think': (a) => `休止して考える（${a.months}か月）`,
+  'life.c.endConsider.reborn': (a) => `別の名義で始め直す（準備${a.months}か月）`,
   'life.c.endConsider.end': () => '活動を終える',
-  'life.c.endConsider.done': (a) => ({ continue: '活動を続けることにした。', think: 'しばらく休止して考えることにした。', end: `活動を終えることにした（${REASON_LABELS[a.reason] ?? '気持ちの区切りとして'}）。` })[a.optionId],
+  'life.c.endConsider.done': (a) => ({ continue: '活動を続けることにした。', think: 'しばらく休止して考えることにした。', reborn: '今の名義の活動を終え、別の名義で始め直すことにした。', end: `活動を終えることにした（${REASON_LABELS[a.reason] ?? '気持ちの区切りとして'}）。` })[a.optionId],
   'life.c.familyReturn.consider_end': () => '卒業を考える',
 
   // 後日談と観察終了時の描写（LIFE D11。実際の記録だけを使う）
@@ -329,9 +339,9 @@ const TEXTS = Object.freeze({
   },
   'life.epilogue.closing': () => 'VTuberとして過ごした日々は、今も大切な記憶として残っている。',
   'life.epilogue.now': (a) => {
-    const head = a.status === 'hiatus'
-      ? `観察の終わりの時点で、VTuberとしての活動は休止中だ（${HIATUS_SHORT[a.hiatusKind] ?? '休止'}）。`
-      : '観察の終わりの時点で、VTuberとしての活動はまだ続いている。';
+    let head = '観察の終わりの時点で、VTuberとしての活動はまだ続いている。';
+    if (a.status === 'hiatus') head = `観察の終わりの時点で、VTuberとしての活動は休止中だ（${HIATUS_SHORT[a.hiatusKind] ?? '休止'}）。`;
+    if (a.status === 'preparing') head = '観察の終わりの時点で、新しい名義でのデビューを準備している。';
     return `${head}中の人は${PLACE(a)}で暮らしながら、${DOING[a.profile] ?? '毎日を過ごしている'}。`;
   },
 
@@ -341,7 +351,9 @@ const TEXTS = Object.freeze({
   // 結果の振り返りの節（LIFE D12）
   'life.summary.ending': () => '活動の区切り',
   'life.summary.ending.final': (a) => `${ymJa(a.ym)}に活動を終えた。${REASON_LABELS[a.reason] ?? '気持ちの区切りとして'}の決断だった。観察した期間は${a.months}か月。`,
-  'life.summary.ending.snapshot': (a) => `${a.observer ? '観察を終えた' : '観察の期間の終わりの'}時点で、活動は${a.status === 'hiatus' ? '休止中' : 'まだ続いていた'}。観察した期間は${a.months}か月。`,
+  'life.summary.ending.snapshot': (a) => `${a.observer ? '観察を終えた' : '観察の期間の終わりの'}時点で、活動は${({ hiatus: '休止中', preparing: '新しい名義の準備中' })[a.status] ?? 'まだ続いていた'}。観察した期間は${a.months}か月。`,
+  'life.summary.ending.persona': (a) => `${ymJa(a.ym)}、${PERSONA_CHANGED[a.origin] ?? '新しい名義になった'}${a.label ? `（「${a.label}」）` : ''}。`,
+  'life.epilogue.personas': (a) => `${a.count}つの名義で過ごした日々は、名前が変わっても、一つの続いた道だった。`,
   'life.summary.ending.noHiatus': () => '活動を休止した期間はなかった。',
   'life.summary.label.hiatusCount': (a) => `${HIATUS_SHORT[a.kind] ?? '休止'}の回数`,
   'life.summary.label.hiatusMonths': (a) => `${HIATUS_SHORT[a.kind] ?? '休止'}の月数`,
@@ -392,6 +404,11 @@ const TEXTS = Object.freeze({
   'life.fact.hiatusAnnounced': () => '休止は理由を言わずに告知する',
   'life.fact.backNormal': () => 'これまでのペースで活動する',
   'life.fact.endActivity': () => '活動を終え、後日談に進む',
+  'life.fact.rebornEnd': () => '今の名義の活動を終える（告知は「活動を終えます」だけ）',
+  'life.fact.rebornPrep': (a) => `新しい名義でデビューする準備をする（${a.months}か月）`,
+  'life.fact.rebornKeep': () => '技術・年齢・暮らし・資金はそのまま',
+  'life.fact.rebornChannel': () => '新しいチャンネルで始め、登録者は引き継がない',
+  'life.fact.rebornPrivate': () => '前の名義とのつながりは公表しない',
   'life.fact.leave.own': (a) => `妊娠・出産のための休止と育児休業: ${a.from}〜${a.to}か月の見込み`,
   'life.fact.leave.partner': (a) => `パートナーの出産に合わせた育児休業: ${a.from}〜${a.to}か月の見込み（0か月なら休まない）`,
   'life.fact.childcareAdd': (a) => `育児の費用: 子1人あたり月${yen(a.yen)}（世帯で分担）`,

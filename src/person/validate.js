@@ -150,7 +150,6 @@ function checkPerson(out, params, person) {
   if (!isObj(ns) || !params.naturalSpeech.firstPerson.some((r) => r.value === ns.firstPerson) || !params.naturalSpeech.acknowledgement.some((r) => r.value === ns.acknowledgement)) {
     out.push('naturalSpeech is invalid');
   }
-  if (!params.affiliation.candidates.some((a) => a.value === person.affiliation)) out.push('affiliation is invalid');
 }
 
 const PROFILE_LISTS = {
@@ -162,10 +161,10 @@ function checkRunSetup(out, params, rs) {
   if (!isObj(rs)) { out.push('setup.runSetup is missing'); return; }
   const v = params.v;
   const name = v.nameLedger.find((n) => n.id === rs.nameCandidateId);
-  if (!isObj(rs.persona) || !name || name.value !== rs.persona.label || rs.persona.label.length > v.limits.name) out.push('persona label is invalid');
+  if (!isObj(rs.persona) || !name || name.value !== rs.persona.label || rs.persona.nameId !== name.id || rs.persona.label.length > v.limits.name) out.push('persona label is invalid');
   const act = v.mainActivity.find((a) => a.id === rs.mainActivityId);
   if (!act || !isObj(rs.persona) || act.value.format !== rs.persona.format || act.value.liveMode !== rs.persona.liveMode) out.push('main activity is invalid');
-  if (!isObj(rs.appearance) || !v.appearance.some((a) => a.id === rs.appearance.id && a.value.model === rs.appearance.model)) out.push('appearance is invalid');
+  if (!isObj(rs.appearance) || !v.appearance.some((a) => a.id === rs.appearance.id && a.value.hair === rs.appearance.hair && a.value.outfit === rs.appearance.outfit && a.value.color === rs.appearance.color)) out.push('appearance is invalid');
   if (!isObj(rs.policy) || !v.policy.some((p) => p.id === rs.policy.id) || !v.policyDistances.includes(rs.policy.distance) || typeof rs.policy.voiceTraining !== 'boolean') {
     out.push('policy is invalid');
   }
@@ -186,6 +185,11 @@ function checkRunSetup(out, params, rs) {
 }
 
 function checkProvenance(out, prov) {
+  // 別年代の開始設定は relocated に元と今の開始年を持つ（ERA D10）。
+  const relocated = prov && prov.relocated;
+  if (!(relocated === undefined || (isObj(relocated) && Number.isSafeInteger(relocated.fromYear) && Number.isSafeInteger(relocated.toYear) && relocated.fromYear !== relocated.toYear))) {
+    out.push('provenance relocated is invalid');
+  }
   if (!isObj(prov) || prov.entry !== 'QS1' || prov.personFixedAtStart !== true || !Array.isArray(prov.playerOverrides) || prov.playerOverrides.length !== 0) {
     out.push('provenance header is invalid');
     return;

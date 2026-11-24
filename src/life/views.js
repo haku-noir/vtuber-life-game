@@ -56,6 +56,7 @@ export function statusView({ state, params }) {
     people: life.people
       .filter((x) => x.state !== 'ended')
       .map((x) => ({ id: x.id, kind: x.kind, label: personLabel(x), sinceYm: ym(x.sinceDay), relation: relationLabel(x) })),
+    preparing: persona.status === 'preparing' ? { label: persona.label, debutYm: ym(Math.min(persona.debutDay, state.run.endDate - 1)) } : null,
     hiatus: life.hiatus && persona.status === 'hiatus' ? {
       kind: life.hiatus.kind,
       label: hiatusLabel(life.hiatus.kind),
@@ -84,6 +85,7 @@ function displayRows(v) {
   if (v.slotsLabel) rows.push({ label: '活動しやすい時間帯', value: v.slotsLabel });
   const people = v.people.filter((x) => x.kind !== 'acquaintance').map((x) => `${x.label}（${x.relation}）`);
   rows.push({ label: '身近な人', value: people.length > 0 ? people.join('、') : 'いない' });
+  if (v.preparing) rows.push({ label: '活動', value: `新しい名義「${v.preparing.label}」のデビューを準備している（${ymText(v.preparing.debutYm)}の予定）` });
   if (v.hiatus) rows.push({ label: '休止', value: `${v.hiatus.label}（${ymText(v.hiatus.sinceYm)}から${v.hiatus.returnYm ? `、${ymText(v.hiatus.returnYm)}に戻る予定` : ''}）` });
   return rows;
 }

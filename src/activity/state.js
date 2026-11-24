@@ -12,7 +12,7 @@ export function initSlice(ctx) {
   if (!policy || typeof policy !== 'object') throw new TypeError('activity: setup.runSetup.policy is missing');
   if (!Object.hasOwn(P.time.distanceShare, policy.distance)) throw new RangeError(`activity: policy.distance must be one of ${Object.keys(P.time.distanceShare).join('/')}`);
   if (typeof policy.voiceTraining !== 'boolean') throw new TypeError('activity: policy.voiceTraining must be true or false');
-  const persona = ctx.state.personas[0];
+  const persona = ctx.persona.current();
   checkFormat(P, persona.format);
   if (persona.liveMode === 'one_off') throw new RangeError('activity: the initial liveMode is off or regular');
   if (persona.format === 'stream' && persona.liveMode !== 'regular') throw new RangeError('activity: the stream format needs liveMode regular');
@@ -30,7 +30,7 @@ export function initSlice(ctx) {
     month: { ym: null, sales: { ad: 0, support: 0 }, lesson: null, hoursUsed: 0, prevHoursUsed: null },
     week: { subs: [], views: [] },
     totals: { production: 0, stream: 0, practice: 0, lesson: 0, axisHours: zeroAxes() },
-    notes: { fatigueDay: null, lessonSkipping: false, skillLevels: SKILL_AXES.map((axis) => Math.floor(skills[axis] / P.skills.milestoneStep)) },
+    notes: { fatigueDay: null, lessonSkipping: false, model3dSkipping: false, skillLevels: SKILL_AXES.map((axis) => Math.floor(skills[axis] / P.skills.milestoneStep)) },
     history: [],
   };
   debut(ctx, a, persona.format);
@@ -56,9 +56,14 @@ export function validateSlice(state, params) {
   const au = a.audience;
   for (const k of ['subscribers', 'regulars', 'recentSubViews', 'streamHoursAcc', 'nextSubMilestone']) if (!nonNeg(au[k])) out.push(`audience.${k} must be non-negative`);
   for (const k of ['accG', 'accU']) if (!(nonNeg(au[k]) && au[k] < 1)) out.push(`audience.${k} must be in [0, 1)`);
-  const channel = state.channels.find((c) => c.id === a.channelId);
-  if (!channel) out.push('channel is missing');
-  else if (channel.subscribers !== au.subscribers) out.push(`subscribers ${au.subscribers} differ from the channel ${channel.subscribers}`);
+  // 後継の名義の準備中はチャンネルがない（ERA D8）。
+  if (a.channelId !== null) {
+    const channel = state.channels.find((c) => c.id === a.channelId);
+    if (!channel) out.push('channel is missing');
+    else if (channel.subscribers !== au.subscribers) out.push(`subscribers ${au.subscribers} differ from the channel ${channel.subscribers}`);
+  }
+  if (!state.personas.some((p) => p.id === a.personaId)) out.push('persona is missing');
+  const channelIds = new Set(state.channels.map((c) => c.id));
   const releases = new Map(state.releases.map((r) => [r.id, r]));
   const seen = new Set();
   for (const w of a.works) {
@@ -66,6 +71,7 @@ export function validateSlice(state, params) {
     if (!r) out.push(`work ${w.id} is not a release`);
     else if (r.status !== 'published' || r.kind !== w.kind || r.publishDate !== w.pub) out.push(`work ${w.id} does not match its release`);
     if (seen.has(w.id)) out.push(`work ${w.id} is duplicated`);
+    if (!channelIds.has(w.ch) || (r && r.channelId !== w.ch)) out.push(`work ${w.id} channel`);
     seen.add(w.id);
     for (const k of ['q', 'vr', 'b', 'sb', 'vx', 'wk', 'lw', 'subs']) if (!nonNeg(w[k])) out.push(`work ${w.id}.${k} must be non-negative`);
     if (w.rd.next !== null && !Number.isSafeInteger(w.rd.next)) out.push(`work ${w.id} rediscovery day is not a day`);

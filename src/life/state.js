@@ -17,9 +17,12 @@ export function lifeOf(ctx) {
   return ctx.state.areas.life;
 }
 
-// 名義（v0.1.0 は1つ）。
+// 今の名義（核の ctx.persona.current() と同じ決まり: 終了でない最後の名義。全部が終了なら最後の名義）。ERA D8。
 export function mainPersona(state) {
-  return state.personas[0];
+  for (let i = state.personas.length - 1; i >= 0; i -= 1) {
+    if (state.personas[i].status !== 'ended') return state.personas[i];
+  }
+  return state.personas[state.personas.length - 1];
 }
 
 function idNumber(id) {
@@ -114,6 +117,7 @@ export function initLife(ctx) {
     over45Streak: 0,
     monthAcc: null,
     modifiers: [],
+    personaId: mainPersona(ctx.state).id,
     hiatus: null,
     family: { childWishCount: 0, nextChildWishDay: null, plan: null },
     offers: [],
@@ -207,11 +211,15 @@ export function validateLife(state, params) {
     if (!(Number.isFinite(m.factor) && m.factor > 0) || !isHours(m.hours)) out.push(`modifier ${m.id} values are invalid`);
   }
 
-  const persona = mainPersona(state);
-  if (life.hiatus !== null) {
-    if (!HIATUS_KINDS.includes(life.hiatus.kind)) out.push('hiatus.kind is invalid');
-    if (persona.status !== 'hiatus') out.push('life has a hiatus but the persona is not on hiatus');
-  } else if (persona.status === 'hiatus') out.push('the persona is on hiatus but life has no hiatus');
+  // 休止は生活が最後に合わせた名義のもの。名義が替わった直後（次の期間の始めに合わせる前）は休止の印を比べない（LIFE D13）。
+  const persona = state.personas.find((p) => p.id === life.personaId);
+  if (!persona) out.push(`personaId names no persona: ${life.personaId}`);
+  else if (persona.id === mainPersona(state).id) {
+    if (life.hiatus !== null) {
+      if (!HIATUS_KINDS.includes(life.hiatus.kind)) out.push('hiatus.kind is invalid');
+      if (persona.status !== 'hiatus') out.push('life has a hiatus but the persona is not on hiatus');
+    } else if (persona.status === 'hiatus') out.push('the persona is on hiatus but life has no hiatus');
+  } else if (life.hiatus !== null && !HIATUS_KINDS.includes(life.hiatus.kind)) out.push('hiatus.kind is invalid');
 
   for (const id of [...life.pendingHints, ...life.pendingResponses]) {
     if (!life.people.some((x) => x.id === id)) out.push(`pending hint ${id} names no person`);
@@ -224,7 +232,7 @@ export function validateLife(state, params) {
   return out;
 }
 
-// 年表の行を足す（LIFE D2。仕事・住まい・世帯・人・休止・終わりの変化だけ）。
+// 年表の行を足す（LIFE D2。仕事・住まい・世帯・人・休止・終わり・名義の交代の変化だけ）。
 export function addHistory(life, day, kind, data = {}) {
   const id = `lh${String(life.nextIds.history).padStart(4, '0')}`;
   life.nextIds.history += 1;
@@ -232,4 +240,4 @@ export function addHistory(life, day, kind, data = {}) {
   return id;
 }
 
-export const HISTORY_KINDS = Object.freeze(['job', 'home', 'household', 'person', 'hiatus', 'end']);
+export const HISTORY_KINDS = Object.freeze(['job', 'home', 'household', 'person', 'hiatus', 'end', 'persona']);
