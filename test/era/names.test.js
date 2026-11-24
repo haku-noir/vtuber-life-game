@@ -33,10 +33,15 @@ test('era: 名前の正規化は全角半角・空白と記号・ひらがなと
 test('AT37: 全提供名に台帳の記録があり、普段の検査は通り、公開して配る版の検査はテスト用のIDを除いて通さない', () => {
   const dev = runCheck({ mode: 'dev', today: '2026-11-24' });
   assert.deepEqual(dev.errors, []);
-  assert.equal(dev.used.length, 21, 'twelve V names and nine agency names');
-  assert.ok(dev.warnings.every((w) => w.includes('DRAFT (test ID)')));
+  // 提供名は種類ごとに数える（年代の後に、ほかの設計も自分の提供する語を台帳に足す）。
+  const byId = new Map(ledger.records.map((r) => [r.id, r]));
+  const count = (kind) => dev.used.filter((id) => byId.get(id).kind === kind).length;
+  assert.equal(count('v_name'), 12, 'twelve V names');
+  assert.equal(count('agency'), 9, 'nine agency names');
+  assert.ok(dev.used.every((id) => byId.get(id).status === 'DRAFT'));
+  assert.ok(dev.warnings.every((w) => w.includes('DRAFT')));
   const release = runCheck({ mode: 'release', today: '2026-11-24' });
-  assert.equal(release.errors.length, 21);
+  assert.equal(release.errors.length, dev.used.length);
   assert.ok(release.errors.every((e) => e.includes('not approved for release')));
   // 台帳にない名前、表記の違い、要再確認・同名衝突の名前は、どの検査でも誤り。
   const missing = fixture([{ id: 'A', text: 'みずはら', status: 'APPROVED_FOR_RELEASE', checks: [{ at: '2026-11-01' }] }], [{ id: 'A', value: 'みずはら' }, { id: 'B', value: 'ほかの名前' }]);

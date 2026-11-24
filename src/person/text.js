@@ -199,6 +199,15 @@ const TEXTS = Object.freeze({
   'person.distance': (a) => DISTANCE_LABELS[a.value] ?? null,
   'person.household': (a) => (a && a.household ? householdLine(a.household) : null),
   'person.disposition': (a) => dispositionLine(a.axis, a.value),
+  // 結果の節「Vとしての設定」（CHARACTER D1）。
+  'person.summary.title': () => 'Vとしての設定',
+  'person.summary.persona': (a) => (a.title ? `${a.name}（${a.title}）` : String(a.name)),
+  'person.summary.firstPerson': () => '一人称',
+  'person.summary.call': () => '呼びかけ',
+  'person.summary.catchphrase': () => '口癖',
+  'person.summary.fanName': () => 'ファンネーム',
+  'person.summary.mark': () => '推しマーク',
+  'person.summary.greeting': () => '始まりの挨拶',
 });
 
 export function render(textKey, args) {

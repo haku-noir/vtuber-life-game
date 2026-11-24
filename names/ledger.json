@@ -25,6 +25,41 @@
       "idKey": "id",
       "textKey": "value",
       "kind": "agency"
+    },
+    {
+      "file": "params/person.json",
+      "entry": "v.mark",
+      "idKey": "id",
+      "textKey": "value",
+      "kind": "mark"
+    },
+    {
+      "file": "params/person.json",
+      "entry": "v.species",
+      "idKey": "id",
+      "textKey": "word",
+      "kind": "title_word"
+    },
+    {
+      "file": "params/person.json",
+      "entry": "v.occupations",
+      "idKey": "id",
+      "textKey": "word",
+      "kind": "title_word"
+    },
+    {
+      "file": "params/person.json",
+      "entry": "v.statuses",
+      "idKey": "id",
+      "textKey": "word",
+      "kind": "title_word"
+    },
+    {
+      "file": "params/person.json",
+      "entry": "v.viewerCall",
+      "idKey": "id",
+      "textKey": "value",
+      "kind": "viewer_call"
     }
   ],
   "records": [
@@ -366,6 +401,1251 @@
         "全SNSの網羅確認"
       ],
       "usedIn": []
+    },
+    {
+      "id": "CS10_00",
+      "kind": "mark",
+      "text": "なし",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（標準の記号の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.mark"
+      ]
+    },
+    {
+      "id": "CS10_01",
+      "kind": "mark",
+      "text": "★",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（標準の記号の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.mark"
+      ]
+    },
+    {
+      "id": "CS10_02",
+      "kind": "mark",
+      "text": "☆",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（標準の記号の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.mark"
+      ]
+    },
+    {
+      "id": "CS10_03",
+      "kind": "mark",
+      "text": "♪",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（標準の記号の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.mark"
+      ]
+    },
+    {
+      "id": "CS10_04",
+      "kind": "mark",
+      "text": "◆",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（標準の記号の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.mark"
+      ]
+    },
+    {
+      "id": "CS10_05",
+      "kind": "mark",
+      "text": "✿",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（標準の記号の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.mark"
+      ]
+    },
+    {
+      "id": "CS10_06",
+      "kind": "mark",
+      "text": "✦",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（標準の記号の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.mark"
+      ]
+    },
+    {
+      "id": "CS10_07",
+      "kind": "mark",
+      "text": "☾",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（標準の記号の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.mark"
+      ]
+    },
+    {
+      "id": "SP01",
+      "kind": "title_word",
+      "text": "人間",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.species"
+      ]
+    },
+    {
+      "id": "SP02",
+      "kind": "title_word",
+      "text": "獣人",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.species"
+      ]
+    },
+    {
+      "id": "SP03",
+      "kind": "title_word",
+      "text": "エルフ",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.species"
+      ]
+    },
+    {
+      "id": "SP04",
+      "kind": "title_word",
+      "text": "悪魔",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.species"
+      ]
+    },
+    {
+      "id": "SP05",
+      "kind": "title_word",
+      "text": "天使",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.species"
+      ]
+    },
+    {
+      "id": "SP06",
+      "kind": "title_word",
+      "text": "吸血鬼",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.species"
+      ]
+    },
+    {
+      "id": "SP07",
+      "kind": "title_word",
+      "text": "竜",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.species"
+      ]
+    },
+    {
+      "id": "SP08",
+      "kind": "title_word",
+      "text": "魔法使い",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.species"
+      ]
+    },
+    {
+      "id": "SP09",
+      "kind": "title_word",
+      "text": "アンドロイド",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.species"
+      ]
+    },
+    {
+      "id": "SP10",
+      "kind": "title_word",
+      "text": "あやかし",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.species"
+      ]
+    },
+    {
+      "id": "SP11",
+      "kind": "title_word",
+      "text": "幽霊",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.species"
+      ]
+    },
+    {
+      "id": "SP12",
+      "kind": "title_word",
+      "text": "動物",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.species"
+      ]
+    },
+    {
+      "id": "SP13",
+      "kind": "title_word",
+      "text": "精霊",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.species"
+      ]
+    },
+    {
+      "id": "SP14",
+      "kind": "title_word",
+      "text": "神様",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.species"
+      ]
+    },
+    {
+      "id": "SP15",
+      "kind": "title_word",
+      "text": "宇宙人",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.species"
+      ]
+    },
+    {
+      "id": "SP16",
+      "kind": "title_word",
+      "text": "無機物",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.species"
+      ]
+    },
+    {
+      "id": "JB01",
+      "kind": "title_word",
+      "text": "騎士",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB02",
+      "kind": "title_word",
+      "text": "冒険者",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB03",
+      "kind": "title_word",
+      "text": "海賊",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB04",
+      "kind": "title_word",
+      "text": "傭兵",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB05",
+      "kind": "title_word",
+      "text": "吟遊詩人",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB06",
+      "kind": "title_word",
+      "text": "忍者",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB07",
+      "kind": "title_word",
+      "text": "アイドル",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB08",
+      "kind": "title_word",
+      "text": "カフェ店員",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB09",
+      "kind": "title_word",
+      "text": "給仕",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB10",
+      "kind": "title_word",
+      "text": "教師",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB11",
+      "kind": "title_word",
+      "text": "医師",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB12",
+      "kind": "title_word",
+      "text": "探偵",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB13",
+      "kind": "title_word",
+      "text": "研究者",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB14",
+      "kind": "title_word",
+      "text": "会社員",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB15",
+      "kind": "title_word",
+      "text": "料理人",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB16",
+      "kind": "title_word",
+      "text": "司書",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB17",
+      "kind": "title_word",
+      "text": "学生",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB18",
+      "kind": "title_word",
+      "text": "委員長",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB19",
+      "kind": "title_word",
+      "text": "部員",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB20",
+      "kind": "title_word",
+      "text": "神官",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB21",
+      "kind": "title_word",
+      "text": "魔術師",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB22",
+      "kind": "title_word",
+      "text": "錬金術師",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB23",
+      "kind": "title_word",
+      "text": "死神",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB24",
+      "kind": "title_word",
+      "text": "番人",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB25",
+      "kind": "title_word",
+      "text": "案内人",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB26",
+      "kind": "title_word",
+      "text": "自然の使い",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB27",
+      "kind": "title_word",
+      "text": "パイロット",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB28",
+      "kind": "title_word",
+      "text": "ナビゲーター",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB29",
+      "kind": "title_word",
+      "text": "時空調査員",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "JB30",
+      "kind": "title_word",
+      "text": "自由人",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.occupations"
+      ]
+    },
+    {
+      "id": "ST01",
+      "kind": "title_word",
+      "text": "王族",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.statuses"
+      ]
+    },
+    {
+      "id": "ST02",
+      "kind": "title_word",
+      "text": "貴族",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.statuses"
+      ]
+    },
+    {
+      "id": "ST03",
+      "kind": "title_word",
+      "text": "庶民",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.statuses"
+      ]
+    },
+    {
+      "id": "ST04",
+      "kind": "title_word",
+      "text": "見習い",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.statuses"
+      ]
+    },
+    {
+      "id": "ST05",
+      "kind": "title_word",
+      "text": "新人",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.statuses"
+      ]
+    },
+    {
+      "id": "ST06",
+      "kind": "title_word",
+      "text": "団長",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.statuses"
+      ]
+    },
+    {
+      "id": "ST07",
+      "kind": "title_word",
+      "text": "総帥",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.statuses"
+      ]
+    },
+    {
+      "id": "ST08",
+      "kind": "title_word",
+      "text": "魔王",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.statuses"
+      ]
+    },
+    {
+      "id": "ST09",
+      "kind": "title_word",
+      "text": "元",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.statuses"
+      ]
+    },
+    {
+      "id": "ST10",
+      "kind": "title_word",
+      "text": "守り神",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.statuses"
+      ]
+    },
+    {
+      "id": "ST11",
+      "kind": "title_word",
+      "text": "従者",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.statuses"
+      ]
+    },
+    {
+      "id": "ST12",
+      "kind": "title_word",
+      "text": "軍人",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.statuses"
+      ]
+    },
+    {
+      "id": "ST13",
+      "kind": "title_word",
+      "text": "生徒",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.statuses"
+      ]
+    },
+    {
+      "id": "ST14",
+      "kind": "title_word",
+      "text": "来訪者",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.statuses"
+      ]
+    },
+    {
+      "id": "ST15",
+      "kind": "title_word",
+      "text": "一般人",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.statuses"
+      ]
+    },
+    {
+      "id": "ST16",
+      "kind": "title_word",
+      "text": "隠居",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（Vの肩書きに使う、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.statuses"
+      ]
+    },
+    {
+      "id": "VC01",
+      "kind": "viewer_call",
+      "text": "陛下",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者からの呼び方の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.viewerCall"
+      ]
+    },
+    {
+      "id": "VC02",
+      "kind": "viewer_call",
+      "text": "閣下",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者からの呼び方の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.viewerCall"
+      ]
+    },
+    {
+      "id": "VC03",
+      "kind": "viewer_call",
+      "text": "魔王さま",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者からの呼び方の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.viewerCall"
+      ]
+    },
+    {
+      "id": "VC04",
+      "kind": "viewer_call",
+      "text": "神さま",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者からの呼び方の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.viewerCall"
+      ]
+    },
+    {
+      "id": "VC05",
+      "kind": "viewer_call",
+      "text": "将軍",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者からの呼び方の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.viewerCall"
+      ]
+    },
+    {
+      "id": "VC06",
+      "kind": "viewer_call",
+      "text": "騎士さま",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者からの呼び方の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.viewerCall"
+      ]
+    },
+    {
+      "id": "VC07",
+      "kind": "viewer_call",
+      "text": "勇者さま",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者からの呼び方の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.viewerCall"
+      ]
+    },
+    {
+      "id": "VC08",
+      "kind": "viewer_call",
+      "text": "船長",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者からの呼び方の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.viewerCall"
+      ]
+    },
+    {
+      "id": "VC09",
+      "kind": "viewer_call",
+      "text": "先生",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者からの呼び方の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.viewerCall"
+      ]
+    },
+    {
+      "id": "VC10",
+      "kind": "viewer_call",
+      "text": "探偵さん",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者からの呼び方の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.viewerCall"
+      ]
+    },
+    {
+      "id": "VC11",
+      "kind": "viewer_call",
+      "text": "シェフ",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者からの呼び方の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.viewerCall"
+      ]
+    },
+    {
+      "id": "VC12",
+      "kind": "viewer_call",
+      "text": "神官さま",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者からの呼び方の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.viewerCall"
+      ]
+    },
+    {
+      "id": "VC13",
+      "kind": "viewer_call",
+      "text": "艦長",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者からの呼び方の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/person.json#v.viewerCall"
+      ]
     }
   ]
 }

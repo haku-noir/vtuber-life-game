@@ -1,7 +1,8 @@
 // 確認カード・人物ダイジェスト・特徴と、開始後の読取り person.profile（PERSON D10）。
 // 文は開始設定（setup.person、setup.runSetup、setup.provenance）と人物の調整値だけから作る。
 
-import { METHOD_LABELS } from './items.js';
+import { CUSTOM, METHOD_LABELS } from './items.js';
+import { voiceFrom } from './voice.js';
 import {
   ITEM_LABELS, REGION_LABELS, appearanceLine, axisLabel, backgroundPhrase, childAges, debutLine,
   dispositionLine, distanceLabel, formatLine, fullDate, householdLine, jobName, profileLine, shortLabel, styleLabel,
@@ -53,15 +54,38 @@ function streamExperience(person) {
   return person.background.id === 'BG05' ? 'ゲーム実況の経験がある' : '配信の経験はない';
 }
 
+// 候補の表示名か自由入力の語（CHARACTER D5）。
+function labelOf(cp, name, list) {
+  if (cp[name] === CUSTOM) return cp.custom[name];
+  const row = rowOf(list, cp[name]);
+  return row ? shortLabel(row.label) : null;
+}
+
+function valueOf(cp, name, list) {
+  if (cp[name] === CUSTOM) return cp.custom[name];
+  const row = rowOf(list, cp[name]);
+  return row ? row.value : null;
+}
+
 function titleText(params, cp) {
-  const job = rowOf(params.v.occupations, cp.occupation);
-  const status = rowOf(params.v.statuses, cp.status);
-  let statusText = shortLabel(status.label);
-  if (cp.formerTitle) {
-    const former = rowOf(params.v.occupations, cp.formerTitle) ?? rowOf(params.v.statuses, cp.formerTitle);
-    statusText = `元${shortLabel(former.label)}`;
+  const v = params.v;
+  let statusText = labelOf(cp, 'status', v.statuses);
+  const status = rowOf(v.statuses, cp.status);
+  if (status && status.requiresFormerTitle) {
+    if (cp.formerTitle === CUSTOM) statusText = `元${cp.custom.formerTitle}`;
+    else if (cp.formerTitle) statusText = `元${shortLabel((rowOf(v.occupations, cp.formerTitle) ?? rowOf(v.statuses, cp.formerTitle)).label)}`;
+    else statusText = `${statusText}（前の肩書きは空欄）`;
   }
-  return `${shortLabel(job.label)}／${statusText}`;
+  return `${labelOf(cp, 'occupation', v.occupations)}／${statusText}`;
+}
+
+function nameText(runSetup) {
+  return runSetup.persona.nameId === null ? runSetup.persona.label : `${runSetup.persona.label}（テスト用のID）`;
+}
+
+function callText(params, cp) {
+  if (cp.call === params.v.callFanName.id) return params.v.callFanName.value;
+  return valueOf(cp, 'call', params.v.call);
 }
 
 function methodText(item) {
@@ -84,9 +108,9 @@ function buildCard(params, setup) {
       { label: '経験', text: person.background.id === 'BG05' ? experienceText(params, person) : `${experienceText(params, person)}。${streamExperience(person)}` },
     ],
     v: [
-      { label: '名前', text: `${runSetup.persona.label}（テスト用のID）` },
-      { label: '一人称', text: rowOf(params.v.firstPerson, cp.firstPerson).value },
-      { label: '種族', text: shortLabel(rowOf(params.v.species, cp.species).label) },
+      { label: '名前', text: nameText(runSetup) },
+      { label: '一人称', text: valueOf(cp, 'firstPerson', params.v.firstPerson) },
+      { label: '種族', text: labelOf(cp, 'species', params.v.species) },
       { label: '職業・地位', text: titleText(params, cp) },
       { label: 'キャラ', text: styleLabel(runSetup.personaStyle) },
       { label: '主活動', text: formatLine(runSetup.persona) },
@@ -185,27 +209,31 @@ function dispositionSummary(params, person) {
 function characterRows(params, runSetup) {
   const cp = runSetup.characterProfile;
   const v = params.v;
-  const value = (list, id) => rowOf(list, id).value;
-  const greeting = value(v.greeting, cp.greeting);
-  const prof = value(v.profile, cp.profile);
-  const motif = value(v.motif, cp.motif);
-  const tags = value(v.tags, cp.tags);
-  const [mm, dd] = prof.birthday.split('-').map(Number);
+  const greeting = valueOf(cp, 'greeting', v.greeting);
+  const prof = valueOf(cp, 'profile', v.profile);
+  const motif = valueOf(cp, 'motif', v.motif);
+  const tags = valueOf(cp, 'tags', v.tags);
+  // 自由入力の設定の年齢は年齢だけを持つ。
+  let profText = `設定の年齢 ${prof.age}`;
+  if (prof.birthday) {
+    const [mm, dd] = prof.birthday.split('-').map(Number);
+    profText = `${mm}月${dd}日・${prof.age}・${prof.heightCm}cm`;
+  }
   return [
-    { label: '一人称', text: value(v.firstPerson, cp.firstPerson) },
-    { label: '呼びかけ', text: value(v.call, cp.call) },
-    { label: 'ファンネーム', text: value(v.fanName, cp.fanName) },
-    { label: '種族・存在', text: shortLabel(rowOf(v.species, cp.species).label) },
+    { label: '一人称', text: valueOf(cp, 'firstPerson', v.firstPerson) },
+    { label: '呼びかけ', text: callText(params, cp) },
+    { label: 'ファンネーム', text: valueOf(cp, 'fanName', v.fanName) },
+    { label: '種族・存在', text: labelOf(cp, 'species', v.species) },
     { label: 'Vの職業・地位', text: titleText(params, cp) },
-    { label: '口癖', text: v.catchphraseDefault.value },
+    { label: '口癖', text: valueOf(cp, 'catchphrase', v.catchphrase) },
     { label: '挨拶', text: `「${greeting.opening}」「${greeting.closing}」` },
-    { label: '設定の誕生日・年齢・身長', text: `${mm}月${dd}日・${prof.age}・${prof.heightCm}cm` },
+    { label: '設定の誕生日・年齢・身長', text: profText },
     { label: 'モチーフ・色', text: `${motif.motif}・${motif.color}` },
     { label: 'タグ', text: tags.activity || tags.fanArt ? [tags.activity, tags.fanArt].filter(Boolean).join('、') : 'なし' },
-    { label: '推しマーク', text: value(v.mark, cp.mark) },
-    { label: '口調', text: value(v.speech, cp.speech) },
-    { label: '世界観', text: value(v.world, cp.world) },
-    { label: '設定の家族・出自', text: value(v.family, cp.family) },
+    { label: '推しマーク', text: valueOf(cp, 'mark', v.mark) },
+    { label: '口調', text: valueOf(cp, 'speech', v.speech) },
+    { label: '世界観', text: valueOf(cp, 'world', v.world) },
+    { label: '設定の家族・出自', text: valueOf(cp, 'family', v.family) },
   ];
 }
 
@@ -230,4 +258,28 @@ export function profile(params, setup) {
     },
     provenance: Object.entries(provenance.items).map(([key, p]) => ({ key, label: ITEM_LABELS[key] ?? key, how: methodText(p), layer: p.layer })),
   };
+}
+
+// 結果の振り返りの節「Vとしての設定」（番号30。CHARACTER D1）。名義ごとに、名前・肩書き・一人称・呼びかけ・口癖・挨拶。
+export function vSection(ctx) {
+  const params = ctx.params;
+  const setup = ctx.state.setup;
+  const blocks = [];
+  for (const p of ctx.persona.list()) {
+    const cp = p.settings && p.settings.characterProfile ? p.settings.characterProfile : setup.runSetup.characterProfile;
+    const voice = voiceFrom(params, p.label, cp);
+    blocks.push({ type: 'text', textKey: 'person.summary.persona', args: { name: voice.name, title: voice.title } });
+    blocks.push({
+      type: 'pairs',
+      items: [
+        { labelKey: 'person.summary.firstPerson', value: voice.firstPerson },
+        { labelKey: 'person.summary.call', value: voice.call },
+        { labelKey: 'person.summary.catchphrase', value: valueOf(cp, 'catchphrase', params.v.catchphrase) },
+        { labelKey: 'person.summary.fanName', value: voice.fanName },
+        { labelKey: 'person.summary.mark', value: voice.mark },
+        { labelKey: 'person.summary.greeting', value: voice.greeting.opening },
+      ],
+    });
+  }
+  return { titleKey: 'person.summary.title', args: {}, blocks };
 }

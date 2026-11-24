@@ -4,7 +4,8 @@
 import { ageOn, fromDay } from '../core/calendar.js';
 import { hashJson } from '../core/hash.js';
 import { HOUSEHOLD_STATUSES, PARTNER_ID } from './household.js';
-import { ITEMS, METHODS } from './items.js';
+import { ENTRIES, HOWS, sanitizeItem } from './choices.js';
+import { CUSTOM, ITEMS, METHODS, WORLD_PREFIX, setupItem } from './items.js';
 import { monthsBetween, PERSON_ID } from './person.js';
 
 const isInt = (v) => Number.isSafeInteger(v);
@@ -152,16 +153,34 @@ function checkPerson(out, params, person) {
   }
 }
 
+// 候補の一覧の欄（自由入力は custom で、語は characterProfile.custom にある。CHARACTER D5）。
 const PROFILE_LISTS = {
-  firstPerson: 'firstPerson', call: 'call', fanName: 'fanName', greeting: 'greeting', profile: 'profile', motif: 'motif',
+  firstPerson: 'firstPerson', fanName: 'fanName', greeting: 'greeting', profile: 'profile', motif: 'motif', catchphrase: 'catchphrase',
   tags: 'tags', mark: 'mark', speech: 'speech', world: 'world', family: 'family', species: 'species', occupation: 'occupations', status: 'statuses',
 };
 
-function checkRunSetup(out, params, rs) {
+// 自由入力の値が整えた形のままか（AT108）。
+function freeOk(params, key, value) {
+  const item = setupItem(key);
+  if (!item || !item.limit) return false;
+  const r = sanitizeItem(params, item, value);
+  return r.ok && JSON.stringify(r.value) === JSON.stringify(value);
+}
+
+const blankFormer = (prov) => Boolean(prov && isObj(prov.vChoices) && Array.isArray(prov.vChoices.fixed)
+  && prov.vChoices.fixed.some((f) => isObj(f) && f.key === 'v.characterProfile.formerTitle' && f.how === 'blank'));
+
+function checkRunSetup(out, params, rs, prov) {
   if (!isObj(rs)) { out.push('setup.runSetup is missing'); return; }
   const v = params.v;
-  const name = v.nameLedger.find((n) => n.id === rs.nameCandidateId);
-  if (!isObj(rs.persona) || !name || name.value !== rs.persona.label || rs.persona.nameId !== name.id || rs.persona.label.length > v.limits.name) out.push('persona label is invalid');
+  const persona = rs.persona;
+  if (!isObj(persona)) out.push('persona label is invalid');
+  else if (persona.nameId === null) {
+    if (rs.nameCandidateId !== null || !freeOk(params, 'v.persona.label', persona.label)) out.push('persona label is invalid');
+  } else {
+    const name = v.nameLedger.find((n) => n.id === rs.nameCandidateId);
+    if (!name || name.value !== persona.label || persona.nameId !== name.id || persona.label.length > v.limits.name) out.push('persona label is invalid');
+  }
   const act = v.mainActivity.find((a) => a.id === rs.mainActivityId);
   if (!act || !isObj(rs.persona) || act.value.format !== rs.persona.format || act.value.liveMode !== rs.persona.liveMode) out.push('main activity is invalid');
   if (!isObj(rs.appearance) || !v.appearance.some((a) => a.id === rs.appearance.id && a.value.hair === rs.appearance.hair && a.value.outfit === rs.appearance.outfit && a.value.color === rs.appearance.color)) out.push('appearance is invalid');
@@ -172,16 +191,36 @@ function checkRunSetup(out, params, rs) {
   if (!isObj(rs.topics) || typeof rs.topics.main !== 'string') out.push('topics is invalid');
   const cp = rs.characterProfile;
   if (!isObj(cp)) { out.push('characterProfile is missing'); return; }
-  for (const [field, list] of Object.entries(PROFILE_LISTS)) {
-    if (!v[list].some((row) => row.id === cp[field])) out.push(`characterProfile.${field} is not a candidate`);
-  }
-  if (cp.catchphrase !== v.catchphraseDefault.id) out.push('characterProfile.catchphrase is invalid');
+  if (cp.custom !== undefined && (!isObj(cp.custom) || Object.keys(cp.custom).length === 0)) out.push('characterProfile.custom is invalid');
+  const custom = isObj(cp.custom) ? cp.custom : {};
+  for (const k of Object.keys(custom)) if (cp[k] !== CUSTOM) out.push(`characterProfile.custom.${k} has no custom field`);
+  const checkField = (field, rows) => {
+    if (cp[field] === CUSTOM) {
+      if (!freeOk(params, `v.characterProfile.${field}`, custom[field])) out.push(`characterProfile.${field} free input is invalid`);
+    } else if (!rows.some((row) => row.id === cp[field])) out.push(`characterProfile.${field} is not a candidate`);
+  };
+  for (const [field, list] of Object.entries(PROFILE_LISTS)) checkField(field, v[list]);
+  checkField('call', [...v.call, v.callFanName]);
   const status = v.statuses.find((s) => s.id === cp.status);
-  const titleIds = [...v.occupations.map((o) => o.id), ...v.statuses.map((s) => s.id)];
-  if (status && status.requiresFormerTitle ? !(titleIds.includes(cp.formerTitle) && cp.formerTitle !== cp.status) : cp.formerTitle !== null) {
-    out.push('characterProfile.formerTitle is invalid');
-  }
+  const titleIds = [...v.occupations.map((o) => o.id), ...v.statuses.filter((s) => !s.requiresFormerTitle).map((s) => s.id)];
+  if (status && status.requiresFormerTitle) {
+    let ok;
+    if (cp.formerTitle === CUSTOM) ok = freeOk(params, 'v.characterProfile.formerTitle', custom.formerTitle);
+    else if (cp.formerTitle === null) ok = blankFormer(prov);
+    else ok = titleIds.includes(cp.formerTitle);
+    if (!ok) out.push('characterProfile.formerTitle is invalid');
+  } else if (cp.formerTitle !== null) out.push('characterProfile.formerTitle is invalid');
   if (rs.dream !== null || rs.omakase !== false) out.push('dream and omakase must keep their defaults');
+}
+
+function checkChoices(out, prov) {
+  const vc = prov.vChoices;
+  if (!isObj(vc) || vc.entry !== prov.entry || !Number.isSafeInteger(vc.roll) || vc.roll < 0 || !Array.isArray(vc.fixed)
+    || !vc.fixed.every((f) => isObj(f) && typeof f.key === 'string' && HOWS.includes(f.how))) {
+    out.push('provenance vChoices is invalid');
+    return false;
+  }
+  return true;
 }
 
 function checkProvenance(out, prov) {
@@ -190,15 +229,21 @@ function checkProvenance(out, prov) {
   if (!(relocated === undefined || (isObj(relocated) && Number.isSafeInteger(relocated.fromYear) && Number.isSafeInteger(relocated.toYear) && relocated.fromYear !== relocated.toYear))) {
     out.push('provenance relocated is invalid');
   }
-  if (!isObj(prov) || prov.entry !== 'QS1' || prov.personFixedAtStart !== true || !Array.isArray(prov.playerOverrides) || prov.playerOverrides.length !== 0) {
+  if (!isObj(prov) || !ENTRIES.includes(prov.entry) || prov.personFixedAtStart !== true || !Array.isArray(prov.playerOverrides)) {
     out.push('provenance header is invalid');
     return;
   }
+  if (!checkChoices(out, prov)) return;
   if (!keysEqual(prov.items, ITEMS.map((i) => i.key))) { out.push('provenance items do not match the item list'); return; }
+  const players = new Set(prov.vChoices.fixed.filter((f) => f.how !== 'kept' && !f.key.startsWith(WORLD_PREFIX)).map((f) => f.key));
   for (const it of ITEMS) {
     const p = prov.items[it.key];
-    if (p.layer !== it.layer || !METHODS.includes(p.method) || typeof p.class !== 'string' || p.override !== false) out.push(`provenance of ${it.key} is invalid`);
+    const player = players.has(it.key);
+    if (p.layer !== it.layer || !METHODS.includes(p.method) || typeof p.class !== 'string' || p.override !== player || (player && it.layer !== 'v')) {
+      out.push(`provenance of ${it.key} is invalid`);
+    }
   }
+  if (prov.playerOverrides.length !== players.size || prov.playerOverrides.some((k) => !players.has(k))) out.push('provenance playerOverrides do not match vChoices');
 }
 
 // 開始設定（setup.person、setup.runSetup、setup.provenance）の問題の一覧。
@@ -206,7 +251,7 @@ export function validateSetupData(setup, params) {
   const out = [];
   if (!isObj(setup)) return ['setup is missing'];
   checkPerson(out, params, setup.person);
-  checkRunSetup(out, params, setup.runSetup);
+  checkRunSetup(out, params, setup.runSetup, setup.provenance);
   checkProvenance(out, setup.provenance);
   return out;
 }

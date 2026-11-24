@@ -65,10 +65,10 @@ export const ITEMS = Object.freeze([
   item('v.policy', V, ['policy'], 'uniform', '仮置き', ['v.policy', 'v.policyDistances'], '4.1、P-18b'),
   item('v.topics', V, ['topics'], 'default', 'ゲーム設定', ['v.topicsDefault'], '4.1'),
   cs('firstPerson', 'random_consistent', ['v.firstPerson', 'v.compat.firstPerson', 'v.compat.levels']),
-  cs('call', 'uniform', ['v.call']),
+  cs('call', 'uniform', ['v.call', 'v.callFanName']),
   cs('fanName', 'default', ['v.fanName']),
   cs('species', 'uniform', ['v.species']),
-  cs('catchphrase', 'default', ['v.catchphraseDefault'], 'ゲーム設定'),
+  cs('catchphrase', 'default', ['v.catchphraseDefault', 'v.catchphrase'], 'ゲーム設定'),
   cs('greeting', 'uniform', ['v.greeting']),
   cs('profile', 'uniform', ['v.profile']),
   cs('motif', 'uniform', ['v.motif']),
@@ -85,3 +85,44 @@ export const ITEMS = Object.freeze([
 ]);
 
 export const ITEM_KEYS = Object.freeze(ITEMS.map((i) => i.key));
+
+// 開始前に変えられるVの項目（CHARACTER D5、D7）。並びはたねコードの項目の番号で、変えると生成器の印が変わる。
+// list は候補の調整値（world. の項目は年代の候補を v.seedWorldItems の順で持つ）、field は characterProfile の欄、
+// limit は自由入力の上限（v.limits の名前。null なら自由入力はない）、parts は欄を分けて書く自由入力。
+// ロックの組は params の v.groups が決める（試験が、組の項目とこの一覧が同じことを確かめる）。
+function si(key, list, field, limit, parts = null) {
+  return Object.freeze({ key, list, field, limit, parts: parts ? Object.freeze(parts) : null });
+}
+
+export const SETUP_ITEMS = Object.freeze([
+  si('v.appearance', 'v.appearance', null, null),
+  si('v.characterProfile.motif', 'v.motif', 'motif', null),
+  si('world.avatar.mode', null, null, null),
+  si('v.persona.label', 'v.nameLedger', null, 'name'),
+  si('v.characterProfile.firstPerson', 'v.firstPerson', 'firstPerson', 'firstPerson'),
+  si('v.characterProfile.call', 'v.call', 'call', 'call'),
+  si('v.characterProfile.fanName', 'v.fanName', 'fanName', 'fanName'),
+  si('v.characterProfile.species', 'v.species', 'species', 'species'),
+  si('v.characterProfile.catchphrase', 'v.catchphrase', 'catchphrase', 'catchphrase'),
+  si('v.characterProfile.greeting', 'v.greeting', 'greeting', 'greeting', ['opening', 'closing']),
+  si('v.characterProfile.profile', 'v.profile', 'profile', 'profile', ['age']),
+  si('v.characterProfile.tags', 'v.tags', 'tags', 'tags', ['activity', 'fanArt']),
+  si('v.characterProfile.mark', 'v.mark', 'mark', 'mark'),
+  si('v.characterProfile.speech', 'v.speech', 'speech', null),
+  si('v.characterProfile.world', 'v.world', 'world', 'world'),
+  si('v.characterProfile.family', 'v.family', 'family', 'family'),
+  si('v.characterProfile.occupation', 'v.occupations', 'occupation', 'occupation'),
+  si('v.characterProfile.status', 'v.statuses', 'status', 'status'),
+  si('v.characterProfile.formerTitle', null, 'formerTitle', 'formerTitle'),
+  si('v.mainActivity', 'v.mainActivity', null, null),
+  si('v.policy', 'v.policy', null, null),
+]);
+
+export const SETUP_KEYS = Object.freeze(SETUP_ITEMS.map((i) => i.key));
+export const WORLD_PREFIX = 'world.';
+// 自由入力の値を置く候補IDの印（characterProfile の欄の値。語は characterProfile.custom にある）。
+export const CUSTOM = 'custom';
+
+export function setupItem(key) {
+  return SETUP_ITEMS.find((i) => i.key === key) ?? null;
+}

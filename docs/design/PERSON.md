@@ -143,25 +143,27 @@ v0.1.0 の範囲（利用者、2026-11-18）は仕様21.2の段階A、21.3の段
 
 - 3Dの方式は、年代の重み（黎明期に多い）で自作・制作チーム・所属先の環境付きで生まれ得る（3.5の「全員を2Dで始めない」。ERA D4）。
 
-### D8: キャラ設定（CharacterProfile）は全項目に初期値を入れ、整合表の倍率で抽選し、文面への接続は後の版にする
+### D8: キャラ設定（CharacterProfile）は全項目に初期値を入れ、整合表の倍率で抽選し、文面には表示用の声だけを通して届ける
 
 | 項目 | 内容 |
 |---|---|
-| 決めたこと | `runSetup.characterProfile` に CS01〜CS15 の全項目の初期値を候補IDで入れる。種族はSP01〜SP16から一様（SP17は自由入力だけ）。Vの職業（JB01〜JB30）は「1.0×種族との整合の倍率」、Vの地位（ST01〜ST16）は「1.0×種族との倍率×職業との倍率」で引く。倍率は整合表（P-14）の「自然」1.5、「ギャップとして許容」1.0（表にない組合せも1.0）、「おまかせでは選ばない」0。地位が「元○○」（ST09）なら、前の肩書き `formerTitle` をJB・ST（ST09を除く）から一様に引く。一人称は CS01 の候補のうち入力の要らない14個から、「1.0×職業・地位・種族の行で自然なら1.5」で引く。呼びかけは CS02 のうち「ファンネームで呼ぶ」を除く5つから一様。口癖は既定の「なし」。ファンネーム「なし」、タグ `null`、推しマーク「なし」。挨拶・設定の誕生日と年齢・モチーフと色・口調・世界観・設定の家族はP-18bの候補から一様。v0.1.0 では、CharacterProfile を発言や出来事の文面に使わず、確認カードと人物の表示にだけ出す。 |
-| 理由 | 33.1は、QS1でVの全項目に有効な初期値が入ることを求め、AT94は全初期項目の由来を求める。整合表を使う抽選（AT131）とJBとBGの分離（AT130）は、全体構成D12で人物に割り当てられている。文面への接続は21.8の2つ目、ランダム変更・ロック・たねコードは3つ目で、v0.1.0 の範囲外。設定は能力・人気・収支を変えない（34.4、34.12）ので、表示だけでも一周の計算は成り立つ。 |
+| 決めたこと | `runSetup.characterProfile` に CS01〜CS15 の全項目の初期値を候補IDで入れる。種族はSP01〜SP16から一様（SP17は自由入力だけ）。Vの職業（JB01〜JB30）は「1.0×種族との整合の倍率」、Vの地位（ST01〜ST16）は「1.0×種族との倍率×職業との倍率」で引く。倍率は整合表（P-14）の「自然」1.5、「ギャップとして許容」1.0（表にない組合せも1.0）、「おまかせでは選ばない」0。地位が「元○○」（ST09）なら、前の肩書き `formerTitle` をJB・ST（ST09を除く）から一様に引く。一人称は CS01 の候補のうち入力の要らない14個から、「1.0×職業・地位・種族の行で自然なら1.5」で引く。呼びかけは CS02 のうち「ファンネームで呼ぶ」を除く5つから一様。口癖は既定の「なし」。ファンネーム「なし」、タグ `null`、推しマーク「なし」。挨拶・設定の誕生日と年齢・モチーフと色・口調・世界観・設定の家族はP-18bの候補から一様。文面には、人物が名義ごとに作る表示用の声（`src/person/voice.js` の `buildVoice`、差込口 `voice`。CHARACTER D2）だけを通して届け、計算には使わない。開始前の変更（固定した項目、引き直しの回数、自由入力）は CHARACTER D5 のとおりで、`generateV(params, vSeed, person, fixed)` は固定した項目の値を使い、引く項目には、先に決まった項目と固定してある項目（後に引く項目でも）との倍率を掛ける。 |
+| 理由 | 33.1は、QS1でVの全項目に有効な初期値が入ることを求め、AT94は全初期項目の由来を求める。整合表を使う抽選（AT131）とJBとBGの分離（AT130）は、全体構成D12で人物に割り当てられている。設定は能力・人気・収支を変えない（34.4、34.12）ので、表示用の声だけを通せば、文面を変えても一周の計算は同じになる（CHARACTER D2）。固定した相手との倍率を掛ければ、固定した項目があっても「おまかせでは選ばない」組合せを引かない（AT131）。 |
 | 検討した他の案 | 確認カードに出す一人称・種族・職業と地位だけを作る案: 33.1の「Vの全項目に初期値」とAT94を満たせない。文面への接続まで v0.1.0 に入れる案: 21.8の順と v0.1.0 の範囲を越え、活動のコメントと生活の出来事の文面を広く変える。 |
-| 決めた人・日付 | Claude（vtl-person）、2026-11-18。仕様33.1、33.3、34.2〜34.4、34.10〜34.14、P-14〜P-18b、全体構成D12に基づく。 |
+| 決めた人・日付 | Claude（vtl-person）、2026-11-18。声と固定した項目は Claude（vtl2-chara）、2026-11-24（CHARACTER D2、D5）。仕様33.1、33.3、34.2〜34.4、34.10〜34.14、P-14〜P-18b、全体構成D12に基づく。 |
 
 - 倍率の掛け方: 当てはまる行が複数あれば掛け合わせる（自然×自然は2.25）。どれか1つが0なら0。表の文章の行（「ST05 新人×ST09 元○○」）は地位が1つなので、抽選の倍率には使わない。
 - 一人称の整合表のうち、CS01の候補にない語（余、わたくし、当機）は v0.1.0 では候補にしない。わらわは「妾（わらわ）」、我は「我（われ）」に対応させる。
-- 口調の整合表（古風・尊大 等）は CS11 の候補（穏やか・丁寧・くだけた）と語が違うので、v0.1.0 では口調を一様に引く。
+- 口調の整合表（古風・尊大 等）は CS11 の候補（穏やか・丁寧・くだけた）と語が違うので、口調を一様に引く。
+- 口癖・「ファンネームで呼ぶ」・標準の記号の推しマークは選んだときだけ使い、QS1とランダム変更では引かない（口癖は既定、推しマークの記号は重み0。CHARACTER D5、D12）。
+- 自由入力の値は、候補IDの欄を `custom` にし、語を `characterProfile.custom.<欄>` に置く。名前の自由入力は `persona.nameId` と `nameCandidateId` を null にする。
 - JB・STを選んでも、`career` の記録は作らない（34.10、AT130）。
 
 ### D9: 全初期項目の由来を、項目の一覧と1対1の SetupProvenance に記録する
 
 | 項目 | 内容 |
 |---|---|
-| 決めたこと | `setup.provenance` は `{ entry: 'QS1', generator, personFixedAtStart: true, playerOverrides: [], items }`。`items` は下の項目のキーごとに `{ layer: 'person'｜'v', method, class, from, stats, override: false }` を持つ。`method` は `uniform`（一様）、`weighted`（重み付き）、`truncated_normal`（打ち切り正規）、`category_then_candidate`（カテゴリの後に候補）、`derived`（経歴からの導出）、`stat_informed_weighted`（統計を参考にした重み）、`random_consistent`（整合表に沿った抽選）、`default`（既定値）。`class` はパラメータ集の根拠区分（統計／推定／仮置き／ゲーム設定）、`from` は調整値の名前、`stats` は参照した統計のID。婚姻・家族は、その人に使った年齢帯の区分（25〜39歳は推定、他は仮置き）と職業の補正から決め、補正が1.0でなければ仮置きにする。項目の一覧は `src/person/items.js` の1か所に置き、生成した値と由来の両方をその一覧で検査する。 |
+| 決めたこと | `setup.provenance` は `{ entry: 'QS1'｜'QS2'｜'QS3'｜'SEED', generator, personFixedAtStart: true, playerOverrides, items, vChoices }`。`items` は下の項目のキーごとに `{ layer: 'person'｜'v', method, class, from, stats, override, kept? }` を持つ。`method` は `uniform`（一様）、`weighted`（重み付き）、`truncated_normal`（打ち切り正規）、`category_then_candidate`（カテゴリの後に候補）、`derived`（経歴からの導出）、`stat_informed_weighted`（統計を参考にした重み）、`random_consistent`（整合表に沿った抽選）、`default`（既定値）、`player`（プレイヤー入力）。`class` はパラメータ集の根拠区分（統計／推定／仮置き／ゲーム設定）、`from` は調整値の名前、`stats` は参照した統計のID。婚姻・家族は、その人に使った年齢帯の区分（25〜39歳は推定、他は仮置き）と職業の補正から決め、補正が1.0でなければ仮置きにする。項目の一覧は `src/person/items.js` の1か所に置き、生成した値と由来の両方をその一覧で検査する。 |
 | 理由 | 3.8、33.1、37.2、AT94のとおり、自動で決めた値を「未入力」ではなく決め方と根拠区分を持つ確定値にする。一覧を1か所に置けば、項目を足したときに由来の書き忘れを試験で見つけられる。 |
 | 検討した他の案 | 由来を人物とVの値の中に混ぜて持つ案: 核と他の領域が読む値の形が複雑になり、由来だけを表示・検査しにくい。 |
 | 決めた人・日付 | Claude（vtl-person）、2026-11-18。仕様3.8、17.1、33.1、37.2、付録G.1に基づく。 |
@@ -172,7 +174,8 @@ v0.1.0 の範囲（利用者、2026-11-18）は仕様21.2の段階A、21.3の段
 - V: `persona.label`（`persona.nameId` を含む）、`mainActivity`（`persona.format` と `persona.liveMode` を含む）、`appearance`、`personaStyle`、`policy`、`topics`、`characterProfile.<CS01〜CS15の各項目と formerTitle>`、`dream`、`omakase`。
 - `person.id`、`person.ageMonthsAtStart`、`person.coreDispositionHash`、`runSetup.nameCandidateId`、`runSetup.mainActivityId` は他の値から導いた補助の欄で、由来は元の項目（`ageAtStart`・`birthDay`、`coreDisposition`、`persona.label`、`mainActivity`）に含める。
 - 別年代の開始設定（D11 の `setup.relocate`）は、由来の見出しに `relocated: { fromYear, toYear }` を足す。項目の決め方は元のまま。
-- QS1 では `override` は常に `false`、`playerOverrides` は空。QS2・QS3（上書き）は後の版で `method: 'player'` と `override: true` を加える。
+- QS1 では `override` は常に `false`、`playerOverrides` は空。QS2・QS3・たねでプレイヤーが決めたVの項目（`pick`・`free`・`blank`）は `method: 'player'`、`class: 'プレイヤー'`、`override: true` で `playerOverrides` に並び、ロックや依存で残した項目（`kept`）は元の決め方のまま `kept: true` を足す（CHARACTER D5）。人物の項目は上書きされない（AT138）。
+- `vChoices` は開始設定の入力 `choices = { entry, roll, fixed }`（世界の項目 `world.avatar.mode` の固定も含む）で、たねコードと別年代の開始設定が同じ入力から作り直すのに使う。
 
 ### D10: 確認カードと人物ダイジェストの文は人物の領域が作り、画面は受け取った文を表示する
 
@@ -201,14 +204,14 @@ v0.1.0 の範囲（利用者、2026-11-18）は仕様21.2の段階A、21.3の段
 
 | 項目 | 内容 |
 |---|---|
-| 決めたこと | `src/person/index.js` は `{ id: 'person', version, register(reg) }` を書き出し、`reg.setup({ quickStart, describe, relocate })`、`reg.personaInit({ build })`、`reg.slice({ init, validate })`、`reg.view({ name: 'person.profile', build })`、`reg.text({ prefix: 'person.', render })` だけを登録する。`relocate` と `personaInit` は核が呼ぶ関数で、進行中の処理ではない。`planner`、`processor`、出来事、選択は登録しない。`slice.init` は空の `{}` を返す（`state.areas.person` に変わる値はない）。`slice.validate` は、`setup.person`・`setup.runSetup`・`setup.provenance` の形と範囲（ID が調整値の候補にあること、日付・年齢・金額・技術の範囲、`ageOn(birthDay, startDate) === ageAtStart`、記録の期間、家族の整合、文字列の長さ、由来の項目が一覧と一致すること）と、`coreDispositionHash` が気質から計算した値と一致することを確かめる。人物は核の `src/core/rng.js`、`calendar.js`、`detmath.js`、`hash.js` を import し、他の領域のファイルは import しない。 |
+| 決めたこと | `src/person/index.js` は `{ id: 'person', version, register(reg) }` を書き出し、`reg.setup({ quickStart, describe, relocate, options, reroll, pick, check, encodeSeed, decodeSeed })`、`reg.voice({ build })`、`reg.summary({ id: 'person.v', order: 30, build })`、`reg.personaInit({ build })`、`reg.slice({ init, validate })`、`reg.view({ name: 'person.profile', build })`、`reg.text({ prefix: 'person.', render })` だけを登録する。開始前の操作（`src/person/choices.js`）とたねコード（`src/person/seedcode.js`）は CHARACTER D5〜D7、声（`src/person/voice.js`）は D2、結果の節「Vとしての設定」は D1。`relocate` と `personaInit` は核が呼ぶ関数で、進行中の処理ではない。`planner`、`processor`、出来事、選択は登録しない。`slice.init` は空の `{}` を返す（`state.areas.person` に変わる値はない）。`slice.validate` は、`setup.person`・`setup.runSetup`・`setup.provenance` の形と範囲（ID が調整値の候補にあること、日付・年齢・金額・技術の範囲、`ageOn(birthDay, startDate) === ageAtStart`、記録の期間、家族の整合、文字列の長さ、由来の項目が一覧と一致すること）と、`coreDispositionHash` が気質から計算した値と一致することを確かめる。人物は核の `src/core/rng.js`、`calendar.js`、`detmath.js`、`hash.js`、`engine.js`（拒否の `RefusedError`）を import し、他の領域のファイルは import しない。 |
 | 理由 | 人物の固定の情報は開始時に凍結され（全体構成D3）、変わる仕事・居住・家族は生活が持つ。読込みの検査（17.4）で開始設定の形を確かめるのは、その形を決めた人物の役目。気質のハッシュを境界ごとの検査（全体構成D5の段階9）で確かめれば、気質が進行の前後で変わらないこと（AT72）を毎回保証できる。 |
 | 検討した他の案 | 人物が気質の写しや変更の履歴を `areas.person` に持つ案: v0.1.0 では開始後の変更（方針画面、33.6）を扱わないので、持つものがない。後の版で CharacterProfileHistory・StyleHistory を足すときに `areas.person` を使う。 |
 | 決めた人・日付 | Claude（vtl-person）、2026-11-18。全体構成D1〜D3、D5、D9、D10、仕様17.4に基づく。`relocate` と `personaInit` は ERA D8、D10（v0.2.0）。 |
 
 - 別年代の人物 `relocate({ params, setup, startYear })`: 開始年は開始年の候補の中で、元と違う年。開始日と誕生日を同じ年数だけずらし（2月29日は28日。開始時の満年齢と月齢が元と同じになる誕生日にする）、ほかの人物の値とVの設定は写すだけ。経歴の候補には年代で変わるサービスの名前がないので、経歴の文は置き換えない（AT88の一部。試験で確かめる）。
 - 後継の名義のVの設定 `personaInit.build(ctx, { personaId, fromPersona })`: 名前はこの人生でまだ使っていない台帳の名前、見た目は前の名義と違う組、見せたいキャラは自然体、キャラ設定は開始時と同じ規則（Vシードの代わりに世界シードと名義の id から作ったシード）。返す `{ label, nameId, appearance, personaStyle, characterProfile }` を核が名義の器の `settings` に持つ。人物（中の人）の値は変えない。
-- `quickStart({ params, seeds })` は `{ person, runSetup, provenance }` を返す純粋な関数（同じ入力から同じ出力）。核の `quickStart` がこれに `seeds` を足して画面に返す。人物の入力の上書きを受け取る引数は持たない（AT138）。
+- `quickStart({ params, seeds, choices })` は `{ person, runSetup, provenance }` を返す純粋な関数（同じ入力から同じ出力）。核の `quickStart` がこれに `seeds` と世界の部分を足して画面に返す。`choices` はVの項目だけを固定でき、人物の入力の上書きを受け取る引数は持たない（AT138）。`choices` に始められない理由（CHARACTER D6）があれば、開始設定を作らず `RefusedError`（`errors` に理由の一覧）で拒む。
 - 試験のためだけに、内部の関数 `generatePerson(params, personSeed, { pin })` が開始年・年齢・BGを固定できる（AT01、AT137、AT139）。`src/api.js` からは呼べない。
 
 ### D12: 調整値は `params/person.json` に、パラメータ集から計算に使う列だけを由来付きで写す
@@ -271,12 +274,12 @@ v0.1.0 の範囲（利用者、2026-11-18）は仕様21.2の段階A、21.3の段
 
 | 欄 | 中身 | 読む領域 | 使い方の約束 |
 |---|---|---|---|
-| `persona` | `{ label: 'VT-07', nameId, format: 'video'｜'shorts'｜'music'｜'stream', liveMode: 'off'｜'regular' }` | 核、活動、年代 | 核が名義・チャンネルを作る。形式の名前はP-22の `formats` の名前と同じ。年代は形式で得意形式の合う事務所を選ぶ |
+| `persona` | `{ label: 'VT-07'（自由入力なら書いた名前）, nameId（自由入力なら null）, format: 'video'｜'shorts'｜'music'｜'stream', liveMode: 'off'｜'regular' }` | 核、活動、年代 | 核が名義・チャンネルを作る。形式の名前はP-22の `formats` の名前と同じ。年代は形式で得意形式の合う事務所を選ぶ |
 | `appearance` | `{ id, hair, outfit, color }` | 画面 | モデルの方式は年代の世界の部分 `setup.world.avatar` と `ctx.world` |
 | `policy` | `{ id, distance: 'hobby'｜'balanced'｜'career', voiceTraining }` | 活動、生活 | `distance` は4.1の活動との距離感（趣味／本業と両立／将来は専業志向）。QS1は `hobby` と `balanced` だけを作るが、3つとも受け付ける。`voiceTraining` はボイトレの習慣（4.1、4.3、P-22 `lesson`） |
 | `topics` | `{ main: 'broad', secondary: null }` | 活動（使うなら） | |
 | `personaStyle` | `{ primary: 'natural', secondary: null }` | なし（v0.1.0） | |
-| `characterProfile` | CS01〜CS15の候補IDと `formerTitle` | 画面（人物の読取り経由） | 計算に使わない（34.4、34.12） |
+| `characterProfile` | CS01〜CS15の候補IDと `formerTitle`。自由入力の欄は `custom` で、語は `custom.<欄>` | 画面（人物の読取り経由）。文面は声（核の `voiceOf`）を通す | 計算に使わない（34.4、34.12）。他の領域は読まず、声の語だけを使う（CHARACTER D2） |
 | `dream`、`omakase` | `null`、`false` | なし | |
 
 人物が持たないもの（生活が決める）: 友人など繰り返し登場する人物（10.2）、転居の後の家賃と生活費、時間とともに変わる育児の負荷と活動時間帯、関係の良好度と緊張度の変化、転職・上京の後の仕事と居住。

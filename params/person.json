@@ -1081,6 +1081,53 @@
       "class": "仮置き",
       "provisional": true
     },
+    "v.callFanName": {
+      "value": {
+        "id": "CS02_90",
+        "value": "ファンネームで呼ぶ"
+      },
+      "from": "P-15 CS02 呼びかけ「ファンネームで呼ぶ」（QS1とランダム変更では引かない。CHARACTER D5、D12）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "v.catchphrase": {
+      "value": [
+        {
+          "id": "CS05_00",
+          "value": "なし",
+          "kind": null
+        },
+        {
+          "id": "CS05_01",
+          "value": "です・ます",
+          "kind": null,
+          "style": "polite"
+        },
+        {
+          "id": "CS05_02",
+          "value": "〜だよ",
+          "kind": "dayo"
+        },
+        {
+          "id": "CS05_03",
+          "value": "〜のじゃ",
+          "kind": "noja"
+        },
+        {
+          "id": "CS05_04",
+          "value": "〜ですわ",
+          "kind": "desuwa"
+        },
+        {
+          "id": "CS05_05",
+          "value": "〜っす",
+          "kind": "ssu"
+        }
+      ],
+      "from": "P-15 CS05 口癖のプリセットと語尾の型（CHARACTER D2、D12。QS1の初期値は v.catchphraseDefault）",
+      "class": "仮置き",
+      "provisional": true
+    },
     "v.catchphraseDefault": {
       "value": {
         "id": "CS05_00",
@@ -1426,71 +1473,85 @@
         {
           "id": "CS01_01",
           "value": "私",
+          "word": "私",
           "weight": 1
         },
         {
           "id": "CS01_02",
           "value": "わたし",
+          "word": "わたし",
           "weight": 1
         },
         {
           "id": "CS01_03",
           "value": "僕",
+          "word": "僕",
           "weight": 1
         },
         {
           "id": "CS01_04",
           "value": "ボク",
+          "word": "ボク",
           "weight": 1
         },
         {
           "id": "CS01_05",
           "value": "俺",
+          "word": "俺",
           "weight": 1
         },
         {
           "id": "CS01_06",
           "value": "オレ",
+          "word": "オレ",
           "weight": 1
         },
         {
           "id": "CS01_07",
           "value": "うち",
+          "word": "うち",
           "weight": 1
         },
         {
           "id": "CS01_08",
           "value": "あたし",
+          "word": "あたし",
           "weight": 1
         },
         {
           "id": "CS01_09",
           "value": "自分",
+          "word": "自分",
           "weight": 1
         },
         {
           "id": "CS01_10",
           "value": "我（われ）",
+          "word": "我",
           "weight": 1
         },
         {
           "id": "CS01_11",
           "value": "わし",
+          "word": "わし",
           "weight": 1
         },
         {
           "id": "CS01_12",
           "value": "拙者",
+          "word": "拙者",
           "weight": 1
         },
         {
           "id": "CS01_13",
           "value": "妾（わらわ）",
+          "word": "妾",
           "weight": 1
         },
         {
           "id": "CS01_14",
           "value": "吾輩",
+          "word": "吾輩",
           "weight": 1
         }
       ],
@@ -1521,6 +1582,52 @@
       "class": "仮置き",
       "provisional": true
     },
+    "v.groups": {
+      "value": [
+        {
+          "id": "look",
+          "label": "見た目",
+          "items": [
+            "v.appearance",
+            "v.characterProfile.motif",
+            "world.avatar.mode"
+          ]
+        },
+        {
+          "id": "character",
+          "label": "Vの設定",
+          "items": [
+            "v.persona.label",
+            "v.characterProfile.firstPerson",
+            "v.characterProfile.call",
+            "v.characterProfile.fanName",
+            "v.characterProfile.species",
+            "v.characterProfile.catchphrase",
+            "v.characterProfile.greeting",
+            "v.characterProfile.profile",
+            "v.characterProfile.tags",
+            "v.characterProfile.mark",
+            "v.characterProfile.speech",
+            "v.characterProfile.world",
+            "v.characterProfile.family",
+            "v.characterProfile.occupation",
+            "v.characterProfile.status",
+            "v.characterProfile.formerTitle"
+          ]
+        },
+        {
+          "id": "policy",
+          "label": "活動方針",
+          "items": [
+            "v.mainActivity",
+            "v.policy"
+          ]
+        }
+      ],
+      "from": "仕様33.4 3つのロック（見た目、Vの設定、活動方針。CHARACTER D5）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
     "v.limits": {
       "value": {
         "name": 24,
@@ -1534,9 +1641,12 @@
         "tags": 24,
         "family": 60,
         "occupation": 16,
-        "status": 16
+        "status": 16,
+        "mark": 2,
+        "profile": 16,
+        "formerTitle": 16
       },
-      "from": "仕様3.3、P-17b 自由入力の長さ、仕様34.14",
+      "from": "仕様3.3、P-17b 自由入力の長さ、仕様34.2、仕様34.14（推しマーク、設定の年齢、前の肩書きは CHARACTER D5）",
       "class": "ゲーム設定",
       "provisional": false
     },
@@ -1633,9 +1743,44 @@
           "id": "CS10_00",
           "value": "なし",
           "weight": 1
+        },
+        {
+          "id": "CS10_01",
+          "value": "★",
+          "weight": 0
+        },
+        {
+          "id": "CS10_02",
+          "value": "☆",
+          "weight": 0
+        },
+        {
+          "id": "CS10_03",
+          "value": "♪",
+          "weight": 0
+        },
+        {
+          "id": "CS10_04",
+          "value": "◆",
+          "weight": 0
+        },
+        {
+          "id": "CS10_05",
+          "value": "✿",
+          "weight": 0
+        },
+        {
+          "id": "CS10_06",
+          "value": "✦",
+          "weight": 0
+        },
+        {
+          "id": "CS10_07",
+          "value": "☾",
+          "weight": 0
         }
       ],
-      "from": "P-18b CS10 推しマーク（なし）",
+      "from": "P-18b CS10 推しマーク（なし。標準の記号は重み0で、選んだときだけ使う。CHARACTER D5、D12）",
       "class": "仮置き",
       "provisional": true
     },
@@ -1729,123 +1874,153 @@
       "value": [
         {
           "id": "JB01",
-          "label": "騎士"
+          "label": "騎士",
+          "word": "騎士"
         },
         {
           "id": "JB02",
-          "label": "冒険者・勇者"
+          "label": "冒険者・勇者",
+          "word": "冒険者"
         },
         {
           "id": "JB03",
-          "label": "海賊"
+          "label": "海賊",
+          "word": "海賊"
         },
         {
           "id": "JB04",
-          "label": "傭兵・用心棒"
+          "label": "傭兵・用心棒",
+          "word": "傭兵"
         },
         {
           "id": "JB05",
-          "label": "吟遊詩人"
+          "label": "吟遊詩人",
+          "word": "吟遊詩人"
         },
         {
           "id": "JB06",
-          "label": "忍者・侍"
+          "label": "忍者・侍",
+          "word": "忍者"
         },
         {
           "id": "JB07",
-          "label": "アイドル・歌手"
+          "label": "アイドル・歌手",
+          "word": "アイドル"
         },
         {
           "id": "JB08",
-          "label": "カフェ店員・店主"
+          "label": "カフェ店員・店主",
+          "word": "カフェ店員"
         },
         {
           "id": "JB09",
-          "label": "メイド・執事"
+          "label": "メイド・執事",
+          "word": "給仕"
         },
         {
           "id": "JB10",
-          "label": "先生・教師"
+          "label": "先生・教師",
+          "word": "教師"
         },
         {
           "id": "JB11",
-          "label": "医師・看護師（設定）"
+          "label": "医師・看護師（設定）",
+          "word": "医師"
         },
         {
           "id": "JB12",
-          "label": "探偵"
+          "label": "探偵",
+          "word": "探偵"
         },
         {
           "id": "JB13",
-          "label": "研究者・博士"
+          "label": "研究者・博士",
+          "word": "研究者"
         },
         {
           "id": "JB14",
-          "label": "会社員"
+          "label": "会社員",
+          "word": "会社員"
         },
         {
           "id": "JB15",
-          "label": "料理人・シェフ"
+          "label": "料理人・シェフ",
+          "word": "料理人"
         },
         {
           "id": "JB16",
-          "label": "司書・郵便配達"
+          "label": "司書・郵便配達",
+          "word": "司書"
         },
         {
           "id": "JB17",
-          "label": "学生"
+          "label": "学生",
+          "word": "学生"
         },
         {
           "id": "JB18",
-          "label": "生徒会役員・委員長"
+          "label": "生徒会役員・委員長",
+          "word": "委員長"
         },
         {
           "id": "JB19",
-          "label": "部員・マネージャー"
+          "label": "部員・マネージャー",
+          "word": "部員"
         },
         {
           "id": "JB20",
-          "label": "巫女・神官・シスター・聖女"
+          "label": "巫女・神官・シスター・聖女",
+          "word": "神官"
         },
         {
           "id": "JB21",
-          "label": "魔法使い・魔女"
+          "label": "魔法使い・魔女",
+          "word": "魔術師"
         },
         {
           "id": "JB22",
-          "label": "錬金術師・占い師・陰陽師"
+          "label": "錬金術師・占い師・陰陽師",
+          "word": "錬金術師"
         },
         {
           "id": "JB23",
-          "label": "死神"
+          "label": "死神",
+          "word": "死神"
         },
         {
           "id": "JB24",
-          "label": "番人・門番・管理人"
+          "label": "番人・門番・管理人",
+          "word": "番人"
         },
         {
           "id": "JB25",
-          "label": "案内人・使い魔・眷属"
+          "label": "案内人・使い魔・眷属",
+          "word": "案内人"
         },
         {
           "id": "JB26",
-          "label": "精霊の務め（音楽・季節・自然を司る）"
+          "label": "精霊の務め（音楽・季節・自然を司る）",
+          "word": "自然の使い"
         },
         {
           "id": "JB27",
-          "label": "宇宙飛行士・パイロット・艦長"
+          "label": "宇宙飛行士・パイロット・艦長",
+          "word": "パイロット"
         },
         {
           "id": "JB28",
-          "label": "電脳世界のナビゲーター"
+          "label": "電脳世界のナビゲーター",
+          "word": "ナビゲーター"
         },
         {
           "id": "JB29",
-          "label": "時空調査員"
+          "label": "時空調査員",
+          "word": "時空調査員"
         },
         {
           "id": "JB30",
-          "label": "自由人（決まった職を名乗らない）"
+          "label": "自由人（決まった職を名乗らない）",
+          "word": "自由人"
         }
       ],
       "from": "P-12 Vの職業JB01〜JB30",
@@ -1927,71 +2102,99 @@
       "class": "仮置き",
       "provisional": true
     },
+    "v.seedWorldItems": {
+      "value": {
+        "world.avatar.mode": [
+          "illustration",
+          "2d",
+          "3d"
+        ]
+      },
+      "from": "CHARACTER D7 たねコードの世界の項目の候補の順（年代のモデルの方式の候補と同じ順。試験で照合する）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
     "v.species": {
       "value": [
         {
           "id": "SP01",
-          "label": "人間"
+          "label": "人間",
+          "word": "人間"
         },
         {
           "id": "SP02",
-          "label": "獣人・ケモミミ（猫・狐・狼・兎・犬等の下位選択）"
+          "label": "獣人・ケモミミ（猫・狐・狼・兎・犬等の下位選択）",
+          "word": "獣人"
         },
         {
           "id": "SP03",
-          "label": "エルフ"
+          "label": "エルフ",
+          "word": "エルフ"
         },
         {
           "id": "SP04",
-          "label": "悪魔・魔族"
+          "label": "悪魔・魔族",
+          "word": "悪魔"
         },
         {
           "id": "SP05",
-          "label": "天使"
+          "label": "天使",
+          "word": "天使"
         },
         {
           "id": "SP06",
-          "label": "吸血鬼"
+          "label": "吸血鬼",
+          "word": "吸血鬼"
         },
         {
           "id": "SP07",
-          "label": "竜・龍"
+          "label": "竜・龍",
+          "word": "竜"
         },
         {
           "id": "SP08",
-          "label": "魔女・魔法使い"
+          "label": "魔女・魔法使い",
+          "word": "魔法使い"
         },
         {
           "id": "SP09",
-          "label": "ロボット・アンドロイド・AI（設定）"
+          "label": "ロボット・アンドロイド・AI（設定）",
+          "word": "アンドロイド"
         },
         {
           "id": "SP10",
-          "label": "妖怪・あやかし・妖狐"
+          "label": "妖怪・あやかし・妖狐",
+          "word": "あやかし"
         },
         {
           "id": "SP11",
-          "label": "幽霊"
+          "label": "幽霊",
+          "word": "幽霊"
         },
         {
           "id": "SP12",
-          "label": "動物"
+          "label": "動物",
+          "word": "動物"
         },
         {
           "id": "SP13",
-          "label": "精霊・妖精"
+          "label": "精霊・妖精",
+          "word": "精霊"
         },
         {
           "id": "SP14",
-          "label": "神様・神獣"
+          "label": "神様・神獣",
+          "word": "神様"
         },
         {
           "id": "SP15",
-          "label": "宇宙人・異世界人"
+          "label": "宇宙人・異世界人",
+          "word": "宇宙人"
         },
         {
           "id": "SP16",
-          "label": "無機物（物・食べ物・建物等）"
+          "label": "無機物（物・食べ物・建物等）",
+          "word": "無機物"
         }
       ],
       "from": "P-16 種族・存在SP01〜SP16（SP17は自由入力だけ。P-18）",
@@ -2003,16 +2206,19 @@
         {
           "id": "CS11_00",
           "value": "穏やか",
+          "style": "soft",
           "weight": 1
         },
         {
           "id": "CS11_01",
           "value": "丁寧",
+          "style": "polite",
           "weight": 1
         },
         {
           "id": "CS11_02",
           "value": "くだけた",
+          "style": "casual",
           "weight": 1
         }
       ],
@@ -2024,68 +2230,100 @@
       "value": [
         {
           "id": "ST01",
-          "label": "王族（王・女王・王子・王女・姫）"
+          "label": "王族（王・女王・王子・王女・姫）",
+          "word": "王族",
+          "prefix": null
         },
         {
           "id": "ST02",
-          "label": "貴族・令嬢"
+          "label": "貴族・令嬢",
+          "word": "貴族",
+          "prefix": null
         },
         {
           "id": "ST03",
-          "label": "庶民・村人・看板娘"
+          "label": "庶民・村人・看板娘",
+          "word": "庶民",
+          "prefix": null
         },
         {
           "id": "ST04",
-          "label": "見習い"
+          "label": "見習い",
+          "word": "見習い",
+          "prefix": "見習い"
         },
         {
           "id": "ST05",
-          "label": "新人"
+          "label": "新人",
+          "word": "新人",
+          "prefix": "新人"
         },
         {
           "id": "ST06",
-          "label": "長（団長・隊長・族長・店長）"
+          "label": "長（団長・隊長・族長・店長）",
+          "word": "団長",
+          "prefix": null
         },
         {
           "id": "ST07",
-          "label": "総帥・首領・社長（架空の組織の頂点）"
+          "label": "総帥・首領・社長（架空の組織の頂点）",
+          "word": "総帥",
+          "prefix": null
         },
         {
           "id": "ST08",
-          "label": "魔王"
+          "label": "魔王",
+          "word": "魔王",
+          "prefix": null
         },
         {
           "id": "ST09",
           "label": "元○○（元勇者・元魔王・元天使 等）",
+          "word": "元",
+          "prefix": null,
           "requiresFormerTitle": true
         },
         {
           "id": "ST10",
-          "label": "神格・守り神"
+          "label": "神格・守り神",
+          "word": "守り神",
+          "prefix": null
         },
         {
           "id": "ST11",
-          "label": "従者・眷属"
+          "label": "従者・眷属",
+          "word": "従者",
+          "prefix": null
         },
         {
           "id": "ST12",
-          "label": "軍属（将軍・兵士・軍師）"
+          "label": "軍属（将軍・兵士・軍師）",
+          "word": "軍人",
+          "prefix": null
         },
         {
           "id": "ST13",
-          "label": "生徒・生徒会長"
+          "label": "生徒・生徒会長",
+          "word": "生徒",
+          "prefix": null
         },
         {
           "id": "ST14",
-          "label": "来訪者・異邦人（異世界・宇宙・電脳から来た）"
+          "label": "来訪者・異邦人（異世界・宇宙・電脳から来た）",
+          "word": "来訪者",
+          "prefix": null
         },
         {
           "id": "ST15",
-          "label": "一般（特別な地位なし）"
+          "label": "一般（特別な地位なし）",
+          "word": "一般人",
+          "prefix": null
         },
         {
           "id": "ST16",
-          "label": "隠居（第一線を退いた身）"
+          "label": "隠居（第一線を退いた身）",
+          "word": "隠居",
+          "prefix": null
         }
       ],
       "from": "P-13 Vの地位ST01〜ST16（ST09は前の肩書きが要る）",
@@ -2115,6 +2353,107 @@
       "from": "仕様4.1 題材の「幅広く」、PERSON D7",
       "class": "ゲーム設定",
       "provisional": false
+    },
+    "v.viewerCall": {
+      "value": [
+        {
+          "id": "VC01",
+          "value": "陛下",
+          "for": [
+            "ST01"
+          ]
+        },
+        {
+          "id": "VC02",
+          "value": "閣下",
+          "for": [
+            "ST02",
+            "ST07"
+          ]
+        },
+        {
+          "id": "VC03",
+          "value": "魔王さま",
+          "for": [
+            "ST08"
+          ]
+        },
+        {
+          "id": "VC04",
+          "value": "神さま",
+          "for": [
+            "ST10"
+          ]
+        },
+        {
+          "id": "VC05",
+          "value": "将軍",
+          "for": [
+            "ST12"
+          ]
+        },
+        {
+          "id": "VC06",
+          "value": "騎士さま",
+          "for": [
+            "JB01"
+          ]
+        },
+        {
+          "id": "VC07",
+          "value": "勇者さま",
+          "for": [
+            "JB02"
+          ]
+        },
+        {
+          "id": "VC08",
+          "value": "船長",
+          "for": [
+            "JB03"
+          ]
+        },
+        {
+          "id": "VC09",
+          "value": "先生",
+          "for": [
+            "JB10",
+            "JB11",
+            "JB13"
+          ]
+        },
+        {
+          "id": "VC10",
+          "value": "探偵さん",
+          "for": [
+            "JB12"
+          ]
+        },
+        {
+          "id": "VC11",
+          "value": "シェフ",
+          "for": [
+            "JB15"
+          ]
+        },
+        {
+          "id": "VC12",
+          "value": "神官さま",
+          "for": [
+            "JB20"
+          ]
+        },
+        {
+          "id": "VC13",
+          "value": "艦長",
+          "for": [
+            "JB27"
+          ]
+        }
+      ],
+      "from": "CHARACTER D2 視聴者からの呼び方（地位を職業より先に見る。性別・年齢によらない語）",
+      "class": "ゲーム設定",
+      "provisional": true
     },
     "v.world": {
       "value": [
