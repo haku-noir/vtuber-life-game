@@ -8,6 +8,7 @@ import { createObserve } from './observe.js';
 import { createEpilogue, createResult, createError } from './ending.js';
 import { createCompare } from './compare.js';
 import { createSeed, createSetup } from './setup.js';
+import { lifeposView } from './lifepos.js';
 import { formatYmJa } from '../app/format.js';
 import { STORAGE_NOTE } from '../app/labels.js';
 
@@ -89,13 +90,17 @@ export function mountApp({ root, overlay, announcer, controller: ctrl, ui }) {
     if (said.length) announcer.textContent = said[said.length - 1];
   }
 
+  // 人生の位置の重ねの画面の前の状態（フォーカスを戻す先を決める）。
+  let lpWas = { open: false, confirm: null, returnKey: null };
+
   function renderOverlay(focused) {
     const d = ctrl.dialog;
     const n = ctrl.notice;
-    const kindKey = `${d ? d.kind : ''}|${ctrl.settingsOpen}`;
-    const key = `${kindKey}|${d && d.kind === 'anotherEra' ? d.selected : ''}|${n ? n.text : ''}|${ctrl.settingsOpen ? JSON.stringify(ctrl.settings) : ''}`;
+    const lp = ctrl.lifePosition;
+    const kindKey = `${d ? d.kind : ''}|${ctrl.settingsOpen}|${lp ? lp.page : ''}`;
+    const key = `${kindKey}|${d && d.kind === 'anotherEra' ? d.selected : ''}|${n ? n.text : ''}|${ctrl.settingsOpen ? JSON.stringify(ctrl.settings) : ''}|${lp ? `${lp.confirmUrl}` : ''}`;
+    const opening = kindKey !== overlayKindKey && (d || ctrl.settingsOpen || lp);
     if (key === overlayKey) return;
-    const opening = kindKey !== overlayKindKey && (d || ctrl.settingsOpen);
     overlayKey = key;
     overlayKindKey = kindKey;
     const parts = [];
@@ -103,12 +108,31 @@ export function mountApp({ root, overlay, announcer, controller: ctrl, ui }) {
       parts.push(h('div', { class: 'notice', role: 'status' }, h('span', null, n.text), button('閉じる', () => ctrl.dispatch('dismissNotice'), { class: 'quiet', dataset: { focusKey: 'notice-close' } })));
     }
     if (d) parts.push(dialogView(d));
+    else if (lp) parts.push(lifeposView(ctrl));
     else if (ctrl.settingsOpen) parts.push(settingsView());
     overlay.replaceChildren(...parts);
-    if (opening) {
+    if (lp && !d) {
+      // 人生の位置は見出しから読む（免責が先に読まれる）。URL を開く確かめでは「やめる」へ移り、やめたら押したボタンへ戻る。
+      if (lp.confirmUrl && !lpWas.confirm) {
+        lpWas.returnKey = focused;
+        const first = overlay.querySelector('.lp-confirm button');
+        if (first) first.focus();
+      } else if (!lp.confirmUrl && lpWas.confirm) {
+        const back = lpWas.returnKey ? overlay.querySelector(`[data-focus-key="${lpWas.returnKey}"]`) : null;
+        (back ?? overlay.querySelector('#lp-title')).focus();
+      } else if (opening) {
+        const title = overlay.querySelector('#lp-title');
+        if (title) title.focus();
+      } else restoreFocus(focused, overlay);
+    } else if (opening) {
       const first = overlay.querySelector('[role="alertdialog"] button, [role="dialog"] input, [role="dialog"] button');
       if (first) first.focus();
+    } else if (!lp && lpWas.open && !d) {
+      // 閉じたら入口のボタンへ戻る。
+      const entry = root.querySelector('[data-focus-key="lifepos"]');
+      if (entry) entry.focus();
     } else restoreFocus(focused, overlay);
+    lpWas = { open: Boolean(lp), confirm: lp ? lp.confirmUrl : null, returnKey: lpWas.returnKey };
   }
 
   // 「同じ人を別の年で」（ERA D10）。開始年だけを選ぶ。元の年は候補にない。
@@ -192,6 +216,7 @@ export function mountApp({ root, overlay, announcer, controller: ctrl, ui }) {
         radioGroup('文字の大きさ', 'textScale', ui.text.scales.map((v, i) => [v, scaleNames[i] ?? `${v}倍`])),
         radioGroup('反応の表示', 'density', [['normal', '標準'], ['few', '少なめ']]),
         radioGroup('動き', 'motion', [['system', '端末の設定に従う'], ['reduce', '減らす'], ['full', '減らさない']]),
+        radioGroup('人生の位置', 'lifePosition', [[true, '表示する'], [false, '表示しない']]),
         h('p', { class: 'note' }, '音は使っていません。'),
         h('p', { class: 'note' }, STORAGE_NOTE),
         h('div', { class: 'card-actions' }, button('閉じる', () => ctrl.dispatch('closeSettings'), { class: 'primary', dataset: { focusKey: 'set-close' } }))));
@@ -205,10 +230,11 @@ export function mountApp({ root, overlay, announcer, controller: ctrl, ui }) {
     const onControl = target && target.closest && target.closest('button, input, select, textarea, summary, a');
     if (event.key === 'Escape') {
       if (ctrl.dialog) ctrl.dispatch('cancelDialog');
+      else if (ctrl.lifePosition) ctrl.dispatch(ctrl.lifePosition.confirmUrl ? 'cancelOpenUrl' : 'closeLifePosition');
       else if (ctrl.settingsOpen) ctrl.dispatch('closeSettings');
       return;
     }
-    if (ctrl.dialog || ctrl.settingsOpen) return;
+    if (ctrl.dialog || ctrl.settingsOpen || ctrl.lifePosition) return;
     if (s.name === 'card' && !s.held && !['Tab', 'Shift'].includes(event.key)) {
       if (!onControl) event.preventDefault();
       ctrl.dispatch('hold');

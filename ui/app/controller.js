@@ -18,6 +18,7 @@ import { applySetting } from './settings.js';
 import { exportFileName } from './format.js';
 import { buildGraphModel, isMarkerEvent, lastIndexOf, spanFor, toMarker } from './graph-model.js';
 import { SIDES, buildCompare, canCompare, readLife } from './compare-model.js';
+import { buildLifePosition, openableUrl } from './lifepos-view.js';
 import { SEED_REASON, buildSetupScreen, nextCandidate, pushHistory, setupActions, withoutBlankFormer } from './setup-model.js';
 
 const SCREENS_WITH_GAME = new Set(['card', 'digest', 'observe', 'epilogue', 'result', 'compare']);
@@ -29,7 +30,7 @@ function paramValue(params, area, name) {
   return entry ? entry.value : null;
 }
 
-export function createController({ api, params, ui, store, settings, persistSettings = () => {}, random, now = () => new Date(), nameStatus = null }) {
+export function createController({ api, params, ui, store, settings, persistSettings = () => {}, random, now = () => new Date(), nameStatus = null, lifepos = null }) {
   const listeners = new Set();
   const announcements = [];
   let screen = { name: 'boot' };
@@ -50,6 +51,8 @@ export function createController({ api, params, ui, store, settings, persistSett
   let seedMemo = { game: null, value: null };
   // 確認カードの人生は、カードを閉じて始まるまで保存しない（CHARACTER D8、UI D2。「少し変える」で捨てられる）。
   let startPending = false;
+  // 人生の位置（UI12・UI13）の重ねの画面。開いても閉じても停止の理由を変えない（CHARACTER D11、仕様5.8）。
+  let lifeposOverlay = null;
   let visible = true;
   let lastFrame = null;
   let dirty = false;
@@ -115,6 +118,7 @@ export function createController({ api, params, ui, store, settings, persistSett
     described = null;
     currentSetup = null;
     startPending = false;
+    lifeposOverlay = null;
   }
 
   // 今のゲームの開始設定。新しく始めた人生は手元の写し、読み込んだ人生は保存の写しから読む。
@@ -1007,6 +1011,10 @@ export function createController({ api, params, ui, store, settings, persistSett
   function actions() {
     if (dialog && dialog.kind === 'anotherEra') return ['selectYear', 'cancelDialog'].concat(dialog.selected ? ['confirmDialog'] : []);
     if (dialog && dialog.kind === 'setupConfirm') return ['chooseConfirm', 'cancelDialog'];
+    if (!dialog && lifeposOverlay) {
+      if (lifeposOverlay.confirmUrl) return ['confirmOpenUrl', 'cancelOpenUrl'];
+      return ['closeLifePosition', lifeposOverlay.page === 'main' ? 'lifeposSources' : 'lifeposBack'].concat(lifeposOverlay.page === 'sources' ? ['askOpenUrl'] : []);
+    }
     if (dialog) return ['confirmDialog', 'cancelDialog'].concat(dialog.kind === 'confirmNew' ? ['exportSave'] : []);
     const list = [];
     switch (screen.name) {
@@ -1041,6 +1049,7 @@ export function createController({ api, params, ui, store, settings, persistSett
           if (obs && obs.workOpen) list.push('closeWork');
           if (!graph.following) list.push('graphLatest');
           if (obs && obs.channels.length > 1) list.push('graphChannel');
+          if (current.lifePosition) list.push('openLifePosition');
         }
         break;
       case 'epilogue':
@@ -1051,6 +1060,7 @@ export function createController({ api, params, ui, store, settings, persistSett
         if (screen.alternateYears.length) list.push('anotherEra');
         if (screen.compare) list.push('compare');
         if (screen.channels.length > 1) list.push('resultChannel');
+        if (current.lifePosition) list.push('openLifePosition');
         list.push('exportSave', 'toTitle');
         break;
       case 'compare':
@@ -1068,6 +1078,48 @@ export function createController({ api, params, ui, store, settings, persistSett
 
   // ---------------- 操作 ----------------
 
+  // 人生の位置の操作。扱ったら true（URL を開く確認では開く URL）、扱わなければ undefined。
+  function lifeposAction(type, payload) {
+    if (type === 'openLifePosition') {
+      if (!game || !current.lifePosition || !['observe', 'result'].includes(screen.name)) return true;
+      lifeposOverlay = { view: buildLifePosition({ api, game, data: lifepos }), page: 'main', confirmUrl: null };
+      announce('人生の位置を開きました');
+      emit();
+      return true;
+    }
+    if (!lifeposOverlay) return undefined;
+    switch (type) {
+      case 'closeLifePosition':
+        lifeposOverlay = null;
+        break;
+      case 'lifeposSources':
+        lifeposOverlay = { ...lifeposOverlay, page: 'sources' };
+        break;
+      case 'lifeposBack':
+        lifeposOverlay = { ...lifeposOverlay, page: 'main' };
+        break;
+      case 'askOpenUrl': {
+        const allowed = lifeposOverlay.view.sources.sources.map((x) => x.url);
+        const url = openableUrl(payload, allowed);
+        if (url) lifeposOverlay = { ...lifeposOverlay, confirmUrl: url };
+        break;
+      }
+      case 'confirmOpenUrl': {
+        const url = lifeposOverlay.confirmUrl;
+        lifeposOverlay = { ...lifeposOverlay, confirmUrl: null };
+        emit();
+        return url ?? true;
+      }
+      case 'cancelOpenUrl':
+        lifeposOverlay = { ...lifeposOverlay, confirmUrl: null };
+        break;
+      default:
+        return undefined;
+    }
+    emit();
+    return true;
+  }
+
   async function dispatch(type, payload) {
     if (type === 'openSettings') {
       settingsOpen = true;
@@ -1081,6 +1133,7 @@ export function createController({ api, params, ui, store, settings, persistSett
     }
     if (type === 'setSetting') {
       current = applySetting(current, payload.key, payload.value, ui);
+      if (!current.lifePosition) lifeposOverlay = null;
       persistSettings(current);
       emit();
       return;
@@ -1128,6 +1181,8 @@ export function createController({ api, params, ui, store, settings, persistSett
       } else if (type === 'exportSave') return exportData();
       return undefined;
     }
+    const handled = lifeposAction(type, payload);
+    if (handled !== undefined) return handled === true ? undefined : handled;
     switch (screen.name) {
       case 'title':
         if (type === 'born') {
@@ -1394,6 +1449,10 @@ export function createController({ api, params, ui, store, settings, persistSett
     },
     get settingsOpen() {
       return settingsOpen;
+    },
+    // 人生の位置の重ねの画面 { view, page, confirmUrl } か null。
+    get lifePosition() {
+      return lifeposOverlay;
     },
     get settings() {
       return current;
