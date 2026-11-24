@@ -326,6 +326,15 @@ ol.rows { list-style: none; margin: 0; padding: 0; }
 ol.rows li { display: flex; flex-wrap: wrap; gap: 0 0.75rem; padding: 0.2rem 0; }
 ol.rows time { color: var(--muted); font-size: 0.875rem; }
 pre { white-space: pre-wrap; font-size: 0.875rem; }
+/* 結果の共有の文（CONTENT D8）。読むだけの欄。狭い画面でも横にはみ出さない。 */
+.share-text {
+  display: block; width: 100%; box-sizing: border-box;
+  min-height: 12rem; resize: vertical;
+  font: inherit; font-size: 0.9375rem; line-height: 1.6;
+  color: var(--text); background: var(--bg, var(--surface));
+  border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 0.5rem; white-space: pre-wrap; overflow-wrap: anywhere;
+}
 
 /* 広い画面: 週の記録の右に横の欄、二つの生活を左右に（UI D3） */
 @media (min-width: 960px) {

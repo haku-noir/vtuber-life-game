@@ -127,6 +127,18 @@
       "from": "ERA D12（比較の画面の代表作は再生の多い順3件）",
       "class": "ゲーム設定",
       "provisional": false
+    },
+    "share.maxChars": {
+      "value": 1200,
+      "from": "CONTENT D8（共有の文の長さの上限）",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "share.works": {
+      "value": 3,
+      "from": "CONTENT D8（共有の文の再生の多い作品は3件）",
+      "class": "ゲーム設定",
+      "provisional": false
     }
   }
 }

@@ -100,6 +100,7 @@ export function createResult(ctrl, env) {
         button('次の人生へ', () => ctrl.dispatch('nextLife'), { class: 'primary', dataset: { focusKey: 'nextLife' } }),
         s.compare ? button('前の人生と比べる', () => ctrl.dispatch('compare'), { dataset: { focusKey: 'compare' } }) : null,
         s.alternateYears.length ? button('同じ人を別の年で', () => ctrl.dispatch('anotherEra'), { dataset: { focusKey: 'anotherEra' } }) : null,
+        button('結果を共有する', () => ctrl.dispatch('share'), { dataset: { focusKey: 'share' } }),
         button('ファイルに書き出す', () => env.exportSave(), { dataset: { focusKey: 'export' } }),
         button('タイトルへ', () => ctrl.dispatch('toTitle'), { dataset: { focusKey: 'toTitle' } })),
     );

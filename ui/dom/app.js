@@ -45,6 +45,29 @@ export function mountApp({ root, overlay, announcer, controller: ctrl, ui }) {
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
     },
+    // 結果の共有（CONTENT D8）: 文をクリップボードへ写す。写せなければ、対話の文を選んで写すよう知らせる。
+    async copyShare() {
+      const text = await ctrl.dispatch('copyShare');
+      if (typeof text !== 'string') return;
+      try {
+        await navigator.clipboard.writeText(text);
+        ctrl.dispatch('shareStatus', 'copied');
+      } catch {
+        ctrl.dispatch('shareStatus', 'copyFailed');
+      }
+    },
+    async saveShare() {
+      const data = await ctrl.dispatch('saveShare');
+      if (!data) return;
+      const blob = new Blob([data.text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = h('a', { href: url, download: data.name, class: 'visually-hidden' });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      ctrl.dispatch('shareStatus', 'saved');
+    },
   };
 
   function applySettings() {
@@ -100,7 +123,7 @@ export function mountApp({ root, overlay, announcer, controller: ctrl, ui }) {
     const lp = ctrl.lifePosition;
     const dm = ctrl.dreamScreen;
     const kindKey = `${d ? d.kind : ''}|${ctrl.settingsOpen}|${lp ? lp.page : ''}|${dm ? 'dream' : ''}`;
-    const key = `${kindKey}|${d && d.kind === 'anotherEra' ? d.selected : ''}|${n ? n.text : ''}|${ctrl.settingsOpen ? JSON.stringify(ctrl.settings) : ''}|${lp ? `${lp.confirmUrl}` : ''}|${dm ? `${dm.tab}|${dm.message}|${dm.version}|${JSON.stringify(dm.pick)}` : ''}`;
+    const key = `${kindKey}|${d && d.kind === 'anotherEra' ? d.selected : ''}|${d && d.kind === 'share' ? d.message : ''}|${n ? n.text : ''}|${ctrl.settingsOpen ? JSON.stringify(ctrl.settings) : ''}|${lp ? `${lp.confirmUrl}` : ''}|${dm ? `${dm.tab}|${dm.message}|${dm.version}|${JSON.stringify(dm.pick)}` : ''}`;
     const opening = kindKey !== overlayKindKey && (d || ctrl.settingsOpen || lp || dm);
     if (key === overlayKey) return;
     overlayKey = key;
@@ -143,11 +166,17 @@ export function mountApp({ root, overlay, announcer, controller: ctrl, ui }) {
       // 閉じたら入口のボタンへ戻る。
       const entry = root.querySelector('[data-focus-key="lifepos"]');
       if (entry) entry.focus();
+    } else if (!d && shareWas) {
+      // 共有の対話を閉じたら「結果を共有する」へ戻る。
+      const entry = root.querySelector('[data-focus-key="share"]');
+      if (entry) entry.focus();
     } else restoreFocus(focused, overlay);
+    shareWas = Boolean(d && d.kind === 'share');
     lpWas = { open: Boolean(lp), confirm: lp ? lp.confirmUrl : null, returnKey: lpWas.returnKey };
     dmWas = Boolean(dm);
   }
   let dmWas = false;
+  let shareWas = false;
 
   // 「同じ人を別の年で」（ERA D10）。開始年だけを選ぶ。元の年は候補にない。
   function anotherEraView(d) {
@@ -179,7 +208,23 @@ export function mountApp({ root, overlay, announcer, controller: ctrl, ui }) {
           (c.options ?? []).map((o, i) => button(o.label, () => ctrl.dispatch('chooseConfirm', o.id), { class: i === 0 ? 'primary' : undefined, dataset: { focusKey: `dlg-${o.id}` } })))));
   }
 
+  // 結果の共有（CONTENT D8）。文は読むだけの欄に出し、写す・ファイルに保存する。通信はしない。
+  function shareView(d) {
+    const canCopy = typeof navigator !== 'undefined' && Boolean(navigator.clipboard);
+    return h('div', { class: 'backdrop' },
+      h('section', { class: 'dialog share-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'dlg-title', 'aria-describedby': 'dlg-text' },
+        h('h2', { id: 'dlg-title' }, '結果を共有する'),
+        h('p', { id: 'dlg-text' }, 'この人生の結果を短い文にしました。写すか、ファイルに保存して、渡したい相手に渡してください。ゲームは文をどこにも送りません。'),
+        h('textarea', { class: 'share-text', readonly: true, rows: 12, 'aria-label': '共有の文', dataset: { focusKey: 'share-text' } }, d.text),
+        d.message ? h('p', { class: 'note', role: 'status' }, d.message) : null,
+        h('div', { class: 'card-actions' },
+          button('閉じる', () => ctrl.dispatch('cancelDialog'), { dataset: { focusKey: 'dlg-cancel' } }),
+          canCopy ? button('写す', () => env.copyShare(), { class: 'primary', dataset: { focusKey: 'share-copy' } }) : null,
+          button('ファイルに保存する', () => env.saveShare(), { class: canCopy ? undefined : 'primary', dataset: { focusKey: 'share-save' } }))));
+  }
+
   function dialogView(d) {
+    if (d.kind === 'share') return shareView(d);
     if (d.kind === 'anotherEra') return anotherEraView(d);
     if (d.kind === 'setupConfirm') return setupConfirmView(d);
     let title;

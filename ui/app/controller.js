@@ -18,6 +18,13 @@ import { applySetting } from './settings.js';
 import { exportFileName } from './format.js';
 import { buildGraphModel, isMarkerEvent, lastIndexOf, spanFor, toMarker } from './graph-model.js';
 import { SIDES, buildCompare, canCompare, readLife } from './compare-model.js';
+import { buildShareText, shareFileName } from './share-model.js';
+
+const SHARE_STATUS = Object.freeze({
+  copied: '写しました。',
+  copyFailed: '写せませんでした。上の文を選んで写してください。',
+  saved: 'ファイルに保存しました。',
+});
 import { buildLifePosition, openableUrl } from './lifepos-view.js';
 import { SEED_REASON, buildSetupScreen, nextCandidate, pushHistory, setupActions, withoutBlankFormer } from './setup-model.js';
 import { DREAM_TABS, dreamMarkers, dreamOps, mergeBand, normalizePick, refusedText as dreamRefusedText, setArgs } from './dream-model.js';
@@ -708,6 +715,21 @@ export function createController({ api, params, ui, store, settings, persistSett
     return { channelId: w.channelId, label: w.label, weeks: w.rows, closedDate: w.closedDate };
   }
 
+  // 結果の共有の文とファイルの名前（CONTENT D8、UI D18）。自由入力の名前は、最初の名義の名前を利用者が書いたとき。
+  function shareOfGame() {
+    if (!game || game.status !== 'RESULT') return null;
+    try {
+      const life = readLife(game, { topWorks: ui.share.works });
+      const setup = setupOfGame();
+      const rs = setup ? setup.runSetup : null;
+      const freeNames = rs && rs.persona && rs.persona.nameId === null ? [rs.persona.label] : [];
+      const text = buildShareText({ life, summary: screen.summary, epilogue: screen.epilogue, seedCode: seedCodeOfGame(), freeNames, maxChars: ui.share.maxChars, works: ui.share.works });
+      return { text, fileName: shareFileName(view('header').persona.label) };
+    } catch {
+      return null;
+    }
+  }
+
   // 「前の人生と比べる」を出すか: 今の人生が別年代の人生で、比較の元がその元の人生のとき（ERA D13）。
   function compareAvailable(meta) {
     const link = meta ? meta.link : null;
@@ -1154,6 +1176,7 @@ export function createController({ api, params, ui, store, settings, persistSett
   function actions() {
     if (dialog && dialog.kind === 'anotherEra') return ['selectYear', 'cancelDialog'].concat(dialog.selected ? ['confirmDialog'] : []);
     if (dialog && dialog.kind === 'setupConfirm') return ['chooseConfirm', 'cancelDialog'];
+    if (dialog && dialog.kind === 'share') return ['copyShare', 'saveShare', 'shareStatus', 'cancelDialog'];
     if (!dialog && dreamOverlay) {
       return ['closeDream', 'dreamTab', 'dreamPick', 'dreamSet'].concat(dreamOps(dreamOverlay.view.card).length ? ['dreamOp'] : []);
     }
@@ -1211,7 +1234,7 @@ export function createController({ api, params, ui, store, settings, persistSett
         if (screen.compare) list.push('compare');
         if (screen.channels.length > 1) list.push('resultChannel');
         if (current.lifePosition) list.push('openLifePosition');
-        list.push('exportSave', 'toTitle');
+        list.push('share', 'exportSave', 'toTitle');
         break;
       case 'compare':
         list.push('compareShow', 'backToResult', 'toTitle');
@@ -1302,6 +1325,13 @@ export function createController({ api, params, ui, store, settings, persistSett
           dialog = { ...dialog, selected: payload };
           emit();
         }
+      } else if (dialog.kind === 'share' && type === 'copyShare') {
+        return dialog.text;
+      } else if (dialog.kind === 'share' && type === 'saveShare') {
+        return { name: dialog.fileName, text: dialog.text };
+      } else if (dialog.kind === 'share' && type === 'shareStatus' && Object.hasOwn(SHARE_STATUS, payload)) {
+        dialog = { ...dialog, message: SHARE_STATUS[payload] };
+        emit();
       } else if (type === 'chooseConfirm' && dialog.kind === 'setupConfirm') {
         // 前の肩書きの空欄（AT133）: 自動の候補を入れるか、空欄のまま始める。
         const d = dialog;
@@ -1402,6 +1432,12 @@ export function createController({ api, params, ui, store, settings, persistSett
           const meta = view('meta');
           dialog = { kind: 'anotherEra', years: screen.alternateYears.slice(), fromYear: meta.startYear, selected: null, replacesBase: Boolean(compareInfo && compareInfo.runId !== meta.runId) };
           emit();
+        } else if (type === 'share') {
+          const share = shareOfGame();
+          if (share) {
+            dialog = { kind: 'share', ...share, message: null };
+            emit();
+          }
         } else if (type === 'compare' && screen.compare) await openCompare();
         else if (type === 'resultChannel' && screen.channels.some((c) => c.channelId === payload)) {
           screen = { ...screen, channel: resultChannel(payload) };
