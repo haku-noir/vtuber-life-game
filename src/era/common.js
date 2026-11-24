@@ -1,6 +1,7 @@
 // 年代の領域の共通の関数（ERA D2〜D6）。時代の区分、解禁、普及の倍率、事務所の規模、契約と支援。
 
 import { addMonths, fromDay, parseIso, toDay } from '../core/calendar.js';
+import { deepFreeze } from '../core/hash.js';
 import { bindRng } from '../core/rng.js';
 
 export const SIZES = Object.freeze(['small', 'mid', 'large']);
@@ -30,27 +31,46 @@ export function monthsSince(from, day) {
   return n;
 }
 
+// 調整値の日付を日番号にした表と、区分と年ごとの普及の倍率（調整値のオブジェクトごとに1回だけ作る。世界の値は日ごとに読まれる）。
+const derived = new WeakMap();
+
+function derivedOf(params) {
+  let d = derived.get(params);
+  if (!d) {
+    const unlock = new Map();
+    for (const f of params.features) if (!unlock.has(f.id)) unlock.set(f.id, parseIso(f.unlockDate));
+    d = { periods: params.periods.map((p) => ({ period: p, from: parseIso(p.from) })), future: parseIso(params.futureFrom), unlock, spread: new Map() };
+    derived.set(params, d);
+  }
+  return d;
+}
+
 // その日の時代の区分（ERA D2）。最初の区分より前は最初の区分。
 export function periodAt(params, day) {
   let found = params.periods[0];
-  for (const p of params.periods) if (parseIso(p.from) <= day) found = p;
+  for (const p of derivedOf(params).periods) if (p.from <= day) found = p.period;
   return found;
 }
 
 export function isFuture(params, day) {
-  return day >= parseIso(params.futureFrom);
+  return day >= derivedOf(params).future;
 }
 
 export function unlockDay(params, id) {
-  const f = params.features.find((x) => x.id === id);
-  return f ? parseIso(f.unlockDate) : null;
+  const day = derivedOf(params).unlock.get(id);
+  return day === undefined ? null : day;
 }
 
-// その日の普及の倍率（区分の値と、年の上書き）。
+// その日の普及の倍率（区分の値と、年の上書き）。凍結した値を返す（読むだけに使う）。
 export function spreadAt(params, day) {
   const period = periodAt(params, day);
+  const year = fromDay(day).y;
+  const cache = derivedOf(params).spread;
+  const key = `${period.id}|${year}`;
+  const known = cache.get(key);
+  if (known) return known;
   const base = JSON.parse(JSON.stringify(params.spread.periods[period.id]));
-  const over = params.spread.years[String(fromDay(day).y)];
+  const over = params.spread.years[String(year)];
   if (over) {
     for (const [path, value] of Object.entries(over)) {
       const parts = path.split('.');
@@ -59,7 +79,9 @@ export function spreadAt(params, day) {
       node[parts[parts.length - 1]] = value;
     }
   }
-  return base;
+  const frozen = deepFreeze(base);
+  cache.set(key, frozen);
+  return frozen;
 }
 
 // 事務所のその日の規模。設立の前と解散の日以後は null（AT11）。
