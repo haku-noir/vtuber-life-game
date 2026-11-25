@@ -2,15 +2,19 @@
 
 import { h, button } from './h.js';
 import { formatDateJa } from '../app/format.js';
+import { OMAKASE } from '../app/labels.js';
 
-// 出来事の1行。非公開の印、選んだ選択肢、支援の案内を添える（UI D7）。
+// 出来事の1行。非公開の印、選んだ選択肢、おまかせの印と理由、支援の案内を添える（UI D7、OMAKASE D6）。
 export function eventItem(e, supportCard) {
-  return h('li', { class: 'event', dataset: { id: e.id } },
+  const byOmakase = e.decidedBy === 'omakase';
+  return h('li', { class: byOmakase ? 'event by-omakase' : 'event', dataset: { id: e.id } },
     h('time', { datetime: e.date }, formatDateJa(e.date)),
     h('span', { class: 'event-text' }, e.text),
     // 代表の発言は出来事の文の下に引用の形で出す。読み上げでは「発言」と読む。反応の表示を少なめにしても出す（CHARACTER D3）。
     e.line ? h('p', { class: 'event-line' }, h('span', { class: 'visually-hidden' }, '発言: '), `「${e.line}」`) : null,
-    e.optionText ? h('span', { class: 'event-option' }, `（選んだこと: ${e.optionText}）`) : null,
+    e.optionText ? h('span', { class: 'event-option' }, `（${byOmakase ? OMAKASE.chose : '選んだこと'}: ${e.optionText}）`) : null,
+    byOmakase ? h('span', { class: 'badge omakase' }, OMAKASE.badge) : null,
+    byOmakase && Array.isArray(e.because) && e.because.length ? h('p', { class: 'event-because' }, `${OMAKASE.because}: ${e.because.join('・')}`) : null,
     e.visibility === 'private' ? h('span', { class: 'badge' }, '非公開（視聴者は知らない）') : null,
     e.supportCard && supportCard ? supportBlock(supportCard) : null);
 }

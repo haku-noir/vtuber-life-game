@@ -10,7 +10,7 @@ import { createRadar } from './radar.js';
 import { createStreamsSection, createWorksSection } from './works.js';
 import { bandView, dreamCardBlock, projectsBlock, reviewBlock } from './dream.js';
 import { formatElapsed, formatYen, formatYmJa, formatMonthDay } from '../app/format.js';
-import { FORMAT, FUTURE_LABEL, LIVE_MODE, PERSONA_STATUS, speedLabel } from '../app/labels.js';
+import { FORMAT, FUTURE_LABEL, LIVE_MODE, OMAKASE, PERSONA_STATUS, speedLabel } from '../app/labels.js';
 import { monthIndexOf } from '../app/compare-model.js';
 
 const TRACKS = [
@@ -39,6 +39,10 @@ export function createObserve(ctrl, env) {
   const channelHost = h('div');
   const pauseButton = button('停止', () => ctrl.dispatch('togglePause'), { class: 'pause', dataset: { focusKey: 'pause' } });
   const speedGroup = h('div', { class: 'speeds', role: 'group', 'aria-label': '速度' });
+  // 重大な選択のおまかせの切替え（OMAKASE D2、UI D3）。名前は変えず、入り切りは aria-pressed と「入」「切」の印で示す。
+  const omakaseState = h('span', { class: 'omakase-state', 'aria-hidden': 'true' }, OMAKASE.off);
+  const omakaseButton = button('', () => ctrl.dispatch('toggleOmakase'), { class: 'omakase', 'aria-label': OMAKASE.toggle, 'aria-pressed': 'false', dataset: { focusKey: 'omakase' } });
+  omakaseButton.append(h('span', null, OMAKASE.toggle), omakaseState);
   const progress = h('progress', { max: '1', value: '0', 'aria-label': '今月の進み' });
   const progressLabel = h('span', { class: 'progress-label' }, '今月の進み');
   const banner = h('div', { class: 'banner', role: 'status' });
@@ -138,6 +142,7 @@ export function createObserve(ctrl, env) {
     h('div', { class: 'obs-controls' },
       pauseButton,
       speedGroup,
+      omakaseButton,
       h('div', { class: 'progress' }, progressLabel, progress),
       h('div', { class: 'obs-more' },
         button('この人について', () => ctrl.dispatch('toggleProfile'), { dataset: { focusKey: 'profile' } }),
@@ -194,6 +199,11 @@ export function createObserve(ctrl, env) {
     const model = era && typeof era.model === 'string' ? `モデル ${era.model}` : null;
     headPersona.textContent = [p.label, affiliation, model, formatName, liveName, PERSONA_STATUS[p.status] ?? p.status].filter(Boolean).join('・');
     futurePill.hidden = !(era && era.future);
+    const om = obs.omakase;
+    const on = Boolean(om && om.on);
+    omakaseButton.setAttribute('aria-pressed', on ? 'true' : 'false');
+    omakaseButton.classList.toggle('on', on);
+    omakaseState.textContent = on ? OMAKASE.on : OMAKASE.off;
   }
 
   function renderChannels(obs) {
@@ -305,7 +315,7 @@ export function createObserve(ctrl, env) {
   function renderChoice() {
     const c = ctrl.screen.choice;
     const rv = c && c.review ? `${c.review.open}|${c.review.selected}|${JSON.stringify(c.review.pick)}|${c.review.message}` : '';
-    const key = c ? `${c.pending.decisionId}|${c.collapsed}|${c.armed}|${c.selected}|${rv}` : '';
+    const key = c ? `${c.pending.decisionId}|${c.collapsed}|${c.armed}|${c.selected}|${rv}|${c.pending.omakaseNote ?? ''}` : '';
     if (key === lastChoiceKey) return;
     const isNew = c && !lastChoiceKey.startsWith(`${c.pending.decisionId}|`);
     const reopened = c && !c.collapsed && lastChoiceKey.startsWith(`${c.pending.decisionId}|true`);
@@ -334,6 +344,8 @@ export function createObserve(ctrl, env) {
     choiceHost.append(h('div', { class: 'choice-backdrop' },
       h('section', { class: 'choice', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'choice-title' },
         title,
+        // おまかせが入っているのに止まった理由（OMAKASE D6）。
+        p.omakaseNote ? h('p', { class: 'omakase-note' }, p.omakaseNote) : null,
         p.situation ? h('p', { class: 'situation' }, p.situation) : null,
         p.facts.length ? h('div', null, h('h3', null, '分かっていること'), h('ul', { class: 'lines' }, p.facts.map((f) => h('li', null, f)))) : null,
         c.supportCard ? supportBlock(c.supportCard) : null,

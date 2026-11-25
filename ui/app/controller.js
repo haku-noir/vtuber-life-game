@@ -12,7 +12,7 @@
 //   now       今の日時（Date）を返す関数（書き出すファイルの名前だけに使う）
 
 import {
-  ANOTHER_ERA_FAILED, COMPARE_BASE_FAILED, COMPARE_OTHER_VERSION, COMPARE_UNREADABLE, END_REASON, LOAD_REASON, REASON, SAVE_FAILED, speedLabel,
+  ANOTHER_ERA_FAILED, COMPARE_BASE_FAILED, COMPARE_OTHER_VERSION, COMPARE_UNREADABLE, END_REASON, LOAD_REASON, OMAKASE, REASON, SAVE_FAILED, speedLabel,
 } from './labels.js';
 import { applySetting } from './settings.js';
 import { exportFileName } from './format.js';
@@ -206,6 +206,8 @@ export function createController({ api, params, ui, store, settings, persistSett
       lifeStatus: tryView('life.status'),
       skillNotes: tryView('activity.skillNotes'),
       markers: view('events', {}).filter(isMarkerEvent).map(toMarker).reverse(),
+      // 重大な選択のおまかせ { on, since, decided }（OMAKASE D2、D6）。
+      omakase: view('omakase'),
       version: 0,
     };
     obs.channels = channelsOf(obs.personas);
@@ -400,6 +402,8 @@ export function createController({ api, params, ui, store, settings, persistSett
         const newest = obs.events[track][0];
         const added = view('events', newest ? { track, afterId: newest.id } : { track, limit: pageSize() });
         if (added.length) obs.events[track] = added.concat(obs.events[track]);
+        // おまかせが決めた選択は読み上げで知らせる。観察は止めない（OMAKASE D6）。
+        for (const e of added.slice().reverse()) if (e.decidedBy === 'omakase') announce(`${OMAKASE.decided}: ${e.text}`);
         const known = new Set(obs.markers.map((m) => m.id));
         for (const e of added.slice().reverse()) if (isMarkerEvent(e) && !known.has(e.id)) obs.markers.push(toMarker(e));
       }
@@ -415,7 +419,31 @@ export function createController({ api, params, ui, store, settings, persistSett
       loadDream();
       pollPresentations();
     }
+    if (newEvents > 0) obs.omakase = view('omakase');
     obs.version += 1;
+  }
+
+  // 重大な選択のおまかせの入り切り（OMAKASE D2）。核の操作で変え、操作の列に残る。停止の理由は変えない。
+  // 来ている選択待ちは決めず、対話の注記（pending.omakaseNote）だけを読み直す。
+  function toggleOmakase() {
+    if (!game || !obs) return;
+    const on = !obs.omakase.on;
+    try {
+      game.act('core.omakase', { on });
+    } catch (error) {
+      if (errorState()) {
+        goError(error && error.message ? error.message : String(error));
+        return;
+      }
+      notice = { kind: 'info', text: OMAKASE.failed };
+      return;
+    }
+    obs.omakase = view('omakase');
+    obs.version += 1;
+    if (screen.choice && game.status === 'CHOICE') screen = { ...screen, choice: { ...screen.choice, pending: view('pending') } };
+    dirty = true;
+    announce(on ? OMAKASE.turnedOn : OMAKASE.turnedOff);
+    requestSave();
   }
 
   function loadOlderEvents(track) {
@@ -1214,7 +1242,7 @@ export function createController({ api, params, ui, store, settings, persistSett
           if (screen.choice.review) list.push('reviewToggle', 'reviewSelect', 'reviewPick');
         } else {
           if (screen.choice) list.push('expandChoice');
-          list.push('togglePause', 'setSpeed', 'graphRange', 'graphScroll', 'askEnd', 'toggleProfile', 'loadOlderEvents', 'worksSort', 'openWork', 'exportSave', 'openSettings');
+          list.push('togglePause', 'setSpeed', 'toggleOmakase', 'graphRange', 'graphScroll', 'askEnd', 'toggleProfile', 'loadOlderEvents', 'worksSort', 'openWork', 'exportSave', 'openSettings');
           if (obs && obs.works.items.length < obs.works.total) list.push('worksMore');
           if (obs && obs.workOpen) list.push('closeWork');
           if (!graph.following) list.push('graphLatest');
@@ -1501,6 +1529,9 @@ export function createController({ api, params, ui, store, settings, persistSett
       }
       case 'setSpeed':
         setSpeed(payload);
+        break;
+      case 'toggleOmakase':
+        toggleOmakase();
         break;
       case 'speedUp':
         stepSpeed(1);
