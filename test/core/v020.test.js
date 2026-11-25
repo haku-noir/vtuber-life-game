@@ -28,8 +28,8 @@ const noop = () => {};
 const areaOf = (id, register) => ({ id, version: 't', register });
 const build = (id, register) => buildRegistry([areaOf(id, register)]).finalize();
 
-test('core: 領域の順は person・era・activity・life・dream で、v0.2.0 の番号の帯と差込口の持ち主を検査する', () => {
-  assert.deepEqual(AREAS.map((a) => a.id), ['person', 'era', 'activity', 'life', 'dream']);
+test('core: 領域の順は person・era・activity・life・dream で始まり、v0.2.0 の番号の帯と差込口の持ち主を検査する', () => {
+  assert.deepEqual(AREAS.map((a) => a.id).slice(0, 5), ['person', 'era', 'activity', 'life', 'dream']);
   assert.ok(!PHASES.includes('achievements'));
   build('era', (reg) => reg.processor({ id: 's', phase: 'period', order: 5, run: noop }));
   build('era', (reg) => reg.eventSource({ id: 'e', order: 40, run: noop }));

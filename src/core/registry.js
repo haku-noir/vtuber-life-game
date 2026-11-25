@@ -3,21 +3,21 @@
 
 import { OMAKASE_OPERATION, OMAKASE_OPERATION_ID } from './omakase.js';
 
-export const AREA_IDS = Object.freeze(['person', 'era', 'activity', 'life', 'dream']);
+export const AREA_IDS = Object.freeze(['person', 'era', 'activity', 'life', 'dream', 'expression']);
 
 // 段階（D2の表）。到達の判定は結果の反映（afterPeriod）の夢の帯で行う。
 export const PHASES = Object.freeze(['monthOpen', 'period', 'afterPeriod', 'weekClose', 'monthClose', 'events']);
 
 // 段階ごとの番号の帯（両端を含む）。核の 0 と 90 は核が自分で使う。
 export const ORDER_BANDS = Object.freeze({
-  monthOpen: { core: [[0, 0], [90, 90]], life: [[10, 19]], activity: [[30, 39]], dream: [[50, 59]] },
+  monthOpen: { core: [[0, 0], [90, 90]], life: [[10, 19]], activity: [[30, 39]], dream: [[50, 59]], expression: [[60, 69]] },
   period: { era: [[1, 9]], life: [[10, 14], [30, 39]], dream: [[15, 19]], activity: [[20, 29]] },
   afterPeriod: { activity: [[10, 19]], life: [[20, 29]], dream: [[30, 39]] },
   weekClose: { activity: [[10, 19]], core: [[90, 90]] },
-  monthClose: { activity: [[10, 19]], life: [[20, 29]], dream: [[30, 39]], core: [[90, 90]] },
-  events: { activity: [[10, 19]], life: [[20, 29]], era: [[40, 49]], core: [[90, 90]] },
+  monthClose: { activity: [[10, 19]], life: [[20, 29]], dream: [[30, 39]], expression: [[40, 49]], core: [[90, 90]] },
+  events: { activity: [[10, 19]], life: [[20, 29]], era: [[40, 49]], expression: [[50, 59]], core: [[90, 90]] },
   // 結果の振り返りの節の番号（段階ではない。D2）。0〜9 と 90〜99 は核。
-  summary: { core: [[0, 9], [90, 99]], activity: [[10, 19]], person: [[30, 39]], life: [[50, 59]], dream: [[60, 69]], era: [[70, 79]] },
+  summary: { core: [[0, 9], [90, 99]], activity: [[10, 19]], person: [[30, 39]], life: [[50, 59]], dream: [[60, 69]], era: [[70, 79]], expression: [[80, 89]] },
 });
 
 // 人物の setup の任意の操作（開始前の設定。CHARACTER D5〜D7、ERA D10）。
