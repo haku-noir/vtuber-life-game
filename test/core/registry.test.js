@@ -58,6 +58,38 @@ test('core: 段階の番号は領域の帯の中だけで、同じ番号は拒�
   })), /already used/);
 });
 
+test('core: 公開表現の領域は夢の後に入り、月初 60〜69・月末 40〜49・境界の出来事 50〜59・節 80〜89 の帯を持つ', () => {
+  assert.deepEqual(AREA_IDS, ['person', 'era', 'activity', 'life', 'dream', 'expression']);
+  assert.equal(AREAS.at(-1).id, 'expression');
+  const ok = createRegistry();
+  ok.addArea(area('expression', (reg) => {
+    reg.planner({ id: 'styleApply', order: 60, run: noop });
+    reg.planner({ id: 'last', order: 69, run: noop });
+    reg.processor({ id: 'strain', phase: 'monthClose', order: 40, run: noop });
+    reg.eventSource({ id: 'publicScan', order: 50, run: noop });
+    reg.summary({ id: 'expression.summary', order: 80, build: noop });
+  }));
+  const tables = ok.finalize();
+  assert.deepEqual(tables.steps.monthOpen.map((s) => s.order), [60, 69]);
+  assert.deepEqual(tables.steps.monthClose.map((s) => `${s.area}.${s.order}`), ['expression.40']);
+  assert.deepEqual(tables.steps.events.map((s) => `${s.area}.${s.order}`), ['expression.50']);
+  const outside = [
+    (reg) => reg.planner({ id: 'p', order: 59, run: noop }),
+    (reg) => reg.planner({ id: 'p', order: 70, run: noop }),
+    (reg) => reg.processor({ id: 'p', phase: 'monthClose', order: 39, run: noop }),
+    (reg) => reg.processor({ id: 'p', phase: 'period', order: 20, run: noop }),
+    (reg) => reg.processor({ id: 'p', phase: 'afterPeriod', order: 40, run: noop }),
+    (reg) => reg.processor({ id: 'p', phase: 'weekClose', order: 40, run: noop }),
+    (reg) => reg.eventSource({ id: 'p', order: 40, run: noop }),
+    (reg) => reg.summary({ id: 'p', order: 70, build: noop }),
+  ];
+  for (const register of outside) assert.throws(() => createRegistry().addArea(area('expression', register)), /outside/);
+  // 実際の入口は空の持ち分を登録する。
+  const real = buildRegistry(AREAS).finalize();
+  assert.deepEqual(real.slices.expression.init({}), {});
+  assert.deepEqual(real.slices.expression.validate({ areas: { expression: {} } }), []);
+});
+
 test('core: 持ち主の決まった差込口と、名前の決まり', () => {
   assert.throws(() => createRegistry().addArea(area('life', (reg) => reg.setup({ quickStart: noop, describe: noop }))), /only the person/);
   assert.throws(() => createRegistry().addArea(area('activity', (reg) => reg.epilogue({ build: noop }))), /only the life/);

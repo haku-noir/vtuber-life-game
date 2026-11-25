@@ -122,7 +122,7 @@ test('core: 画面の入口 src/api.js は決めた操作を書き出し、保�
   for (const name of ['PARAM_FILES', 'seedsFromMaster', 'quickStart', 'describeSetup', 'setupView', 'setupOptions', 'rerollSetup', 'pickSetupItem', 'checkSetup', 'encodeSetupSeed', 'decodeSetupSeed', 'startRun', 'loadGame', 'createSession', 'RefusedError', 'LOAD_REASONS', 'PAUSE_REASONS']) {
     assert.ok(name in api, name);
   }
-  assert.deepEqual(api.PARAM_FILES, ['core', 'person', 'era', 'activity', 'life', 'dream']);
+  assert.deepEqual(api.PARAM_FILES, ['core', 'person', 'era', 'activity', 'life', 'dream', 'expression']);
   assert.deepEqual(api.LOAD_REASONS, ['not_a_save', 'corrupt', 'other_version', 'invalid_state']);
   const r = api.loadGame({ params: loadParamFiles(), text: 'not a save' });
   assert.deepEqual([r.ok, r.reason], [false, 'not_a_save']);

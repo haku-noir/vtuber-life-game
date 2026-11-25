@@ -49,7 +49,7 @@ node tools/serve.js --open
 
 ## 構成と試験
 
-- `src/core/`: 計算の核（暦、乱数、状態、週と月の境界の進行、台帳、出来事と選択、利用者の操作、保存、停止の制御）。`src/person/`、`src/era/`、`src/activity/`、`src/life/`、`src/dream/`: 人物と簡単スタート、年代と所属、活動・人気・収支、生活・イベント・活動の終わり、夢と関連企画の計算。`src/lifepos/`: 人生の位置の計算。`src/api.js`: 画面が使う唯一の入口。
+- `src/core/`: 計算の核（暦、乱数、状態、週と月の境界の進行、台帳、出来事と選択、利用者の操作、保存、停止の制御）。`src/person/`、`src/era/`、`src/activity/`、`src/life/`、`src/dream/`、`src/expression/`: 人物と簡単スタート、年代と所属、活動・人気・収支、生活・イベント・活動の終わり、夢と関連企画、公開表現（見せたいキャラと視聴者の印象）の計算。`src/lifepos/`: 人生の位置の計算。`src/api.js`: 画面が使う唯一の入口。
 - `ui/`: 画面（`ui/app/` は DOM を使わない画面の論理、`ui/dom/` は描画、`ui/main.js` は起動）。`tools/`: 開発用のサーバーと Windows の起動ファイル。
 - `params/<領域>.json`: 調整値。値ごとに由来（仕様のパラメータ集の節など）、根拠区分、暫定かどうかを書きます。`names/ledger.json`: 提供する名前の確認の台帳（`node tools/check-names.js` で確かめます）。`data/`: 人生の位置の分布と参考の数値。
 - ファイルの持ち主、領域が核につながる差込口、保存の形は [ARCHITECTURE.md](docs/design/ARCHITECTURE.md) にあります。
@@ -59,7 +59,7 @@ node tools/serve.js --open
 node --test
 ```
 
-- `test/core/` は核、`test/person/`・`test/era/`・`test/activity/`・`test/life/`・`test/dream/`・`test/lifepos/`・`test/ui/` は各領域、`test/integration/` は実際の領域をつないで人生を最後まで動かす試験です。
+- `test/core/` は核、`test/person/`・`test/era/`・`test/activity/`・`test/life/`・`test/dream/`・`test/expression/`・`test/lifepos/`・`test/ui/` は各領域、`test/integration/` は実際の領域をつないで人生を最後まで動かす試験です。
 - 仕様の受入条件に対応する試験は、名前が `ATnn: …`（一部だけなら `ATnn（一部）: …`）で始まります。補助のファイル（`test/helpers/` など）も、試験の数え方では1件ずつ「通過」として数えられます。
 - 時間や選択の数の分布を測る一括の試行は、環境変数 `VTL_BATCH=1` のときだけ動きます（合否には使いません）。
 
@@ -79,6 +79,7 @@ VTL_BATCH=1 node --test --test-reporter=spec test/integration/batch.js
   - [ACTIVITY.md](docs/design/ACTIVITY.md): 活動・人気・収支
   - [LIFE.md](docs/design/LIFE.md): 生活・イベント・活動の終わり
   - [DREAM.md](docs/design/DREAM.md): 夢と関連企画
+  - [EXPRESSION.md](docs/design/EXPRESSION.md): 性格・RPと公開された表現からの印象
   - [CONTENT.md](docs/design/CONTENT.md): 内容の拡張
   - [UI.md](docs/design/UI.md): 観察の画面
 - 仕様の写しと出典: [docs/spec/](docs/spec/)（仕様の文書、パラメータ集、調査資料）。仕様のファイルは出典の記録 [PROVENANCE.json](docs/spec/PROVENANCE.json) の SHA-256 と一致します。
