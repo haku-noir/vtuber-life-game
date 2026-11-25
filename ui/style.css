@@ -200,6 +200,17 @@ li.event time { color: var(--muted); font-size: 0.875rem; white-space: nowrap; }
 .badge { font-size: 0.875rem; background: var(--badge-bg); color: var(--badge-text); padding: 0 0.5rem; border-radius: 999px; }
 .badge.omakase { background: var(--notice-bg); color: var(--notice-text); }
 .event-because { flex: 1 1 100%; margin: 0.1rem 0 0; color: var(--muted); font-size: 0.875rem; }
+/* 表現の出来事の反応（架空のコメント）と、演出か自然な反応かの印（EXPRESSION D13）。印は文字で区別し、色だけに頼らない。 */
+.reaction { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.5rem; margin-top: 0.1rem; }
+.reaction-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; color: var(--muted); font-size: 0.875rem; }
+.reaction-list li::before { content: '「'; }
+.reaction-list li::after { content: '」'; }
+.badge.origin-staged { border: 1px solid var(--badge-text); }
+.badge.origin-spontaneous { border: 1px dashed var(--badge-text); }
+.side-expression h4 { margin: 0.5rem 0 0.25rem; font-size: 1rem; }
+.style-review .style-picks { display: grid; gap: 0.25rem; }
+.style-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
+.style-pick select { max-width: 100%; }
 .support { flex-basis: 100%; background: var(--support-bg); color: var(--support-text); padding: 0.5rem 0.75rem; border-radius: var(--radius); margin-top: 0.25rem; }
 .support-title { font-weight: 700; margin-bottom: 0.25rem; }
 .new-pill { position: sticky; top: 0; z-index: 1; margin-bottom: 0.5rem; background: var(--accent); color: var(--accent-text); border-color: var(--accent); }

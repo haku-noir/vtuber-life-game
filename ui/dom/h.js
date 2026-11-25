@@ -1,9 +1,20 @@
 // 描画の小さな道具（UI D14）。要素を組み立てる。
+// 文の置き換え（見せたいキャラの語の言い換え。EXPRESSION D13）は setTextFilter で入れ、要素の文と子の文の全部に効く。
+
+let textFilter = null;
+
+export function setTextFilter(fn) {
+  textFilter = typeof fn === 'function' ? fn : null;
+}
+
+export function shown(text) {
+  return textFilter ? textFilter(text) : text;
+}
 
 export function append(el, children) {
   for (const c of children.flat(Infinity)) {
     if (c === null || c === undefined || c === false || c === '') continue;
-    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    el.append(c instanceof Node ? c : document.createTextNode(shown(String(c))));
   }
   return el;
 }
@@ -14,7 +25,7 @@ export function h(tag, props, ...children) {
   for (const [k, v] of Object.entries(props ?? {})) {
     if (v === undefined || v === null || v === false) continue;
     if (k === 'class') el.className = v;
-    else if (k === 'text') el.textContent = v;
+    else if (k === 'text') el.textContent = shown(String(v));
     else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
     else if (k === 'dataset') Object.assign(el.dataset, v);
     else if (k === 'value') el.value = v;

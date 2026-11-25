@@ -9,6 +9,7 @@ import { createGraph } from './graph.js';
 import { createRadar } from './radar.js';
 import { createStreamsSection, createWorksSection } from './works.js';
 import { bandView, dreamCardBlock, projectsBlock, reviewBlock } from './dream.js';
+import { expressionSide, styleReviewBlock } from './expression.js';
 import { formatElapsed, formatYen, formatYmJa, formatMonthDay } from '../app/format.js';
 import { FORMAT, FUTURE_LABEL, LIVE_MODE, OMAKASE, PERSONA_STATUS, speedLabel } from '../app/labels.js';
 import { monthIndexOf } from '../app/compare-model.js';
@@ -57,6 +58,8 @@ export function createObserve(ctrl, env) {
   const sideDream = h('section', { class: 'side-dream', 'aria-labelledby': 'side-dream' });
   const dreamBandHost = h('div', { class: 'dream-band-host' });
   const projectsHost = h('div');
+  // キャラと印象のカード（夢のカードの下。EXPRESSION D13）。
+  const sideExpression = h('div', { class: 'side-expression-host' });
   let radar = null;
   const sideLife = h('div');
   const sideLoad = h('div');
@@ -81,7 +84,7 @@ export function createObserve(ctrl, env) {
 
   // 狭い画面のタブ（UI D3）。広い画面ではタブを隠し、全部の欄を出す。
   const panels = {
-    skills: h('section', { class: 'tab-panel', id: 'panel-skills', 'aria-labelledby': 'side-skills' }, h('h2', { id: 'side-skills' }, '能力'), sideSkills, sideDream),
+    skills: h('section', { class: 'tab-panel', id: 'panel-skills', 'aria-labelledby': 'side-skills' }, h('h2', { id: 'side-skills' }, '能力'), sideSkills, sideDream, sideExpression),
     life: h('section', { class: 'tab-panel', id: 'panel-life', 'aria-labelledby': 'side-life' }, h('h2', { id: 'side-life' }, '今の暮らし'), sideLife, sideLoad, sideMoney),
     events: h('div', { class: 'obs-lives tab-panel', id: 'panel-events' }, TRACKS.map(([track]) => lists[track].section)),
     works: h('div', { class: 'obs-works tab-panel', id: 'panel-works' }),
@@ -168,6 +171,15 @@ export function createObserve(ctrl, env) {
   let lastChoiceKey = '';
   let lastDreamKey = '';
   let lastBandKey = '';
+  let lastExpressionKey = '';
+
+  function renderExpression(obs) {
+    const open = Boolean(ctrl.screen.expressionOpen);
+    const key = `${obs.version}|${open}`;
+    if (key === lastExpressionKey) return;
+    lastExpressionKey = key;
+    fill(sideExpression, obs.expression ? expressionSide(ctrl, obs.expression, open) : null);
+  }
 
   function renderSpeeds(info) {
     const key = `${info.speeds.join(',')}|${info.speed}`;
@@ -262,6 +274,7 @@ export function createObserve(ctrl, env) {
 
   function renderLists(obs) {
     const support = ctrl.tryView('life.supportCard');
+    const display = { density: ctrl.settings.density, fewShown: ui.comments.fewShown };
     for (const [track] of TRACKS) {
       const L = lists[track];
       const items = obs.events[track];
@@ -271,13 +284,13 @@ export function createObserve(ctrl, env) {
         fresh.push(e);
       }
       if (L.ids.size === 0) {
-        fill(L.ol, ...items.map((e) => eventItem(e, support)));
+        fill(L.ol, ...items.map((e) => eventItem(e, support, display)));
         for (const e of items) L.ids.add(e.id);
       } else {
         if (fresh.length) {
           const first = L.ol.firstChild;
           for (const e of fresh) {
-            L.ol.insertBefore(eventItem(e, support), first);
+            L.ol.insertBefore(eventItem(e, support, display), first);
             L.ids.add(e.id);
           }
           if (L.ol.scrollTop > 4) {
@@ -289,7 +302,7 @@ export function createObserve(ctrl, env) {
         }
         for (const e of items) {
           if (!L.ids.has(e.id)) {
-            L.ol.append(eventItem(e, support));
+            L.ol.append(eventItem(e, support, display));
             L.ids.add(e.id);
           }
         }
@@ -315,7 +328,8 @@ export function createObserve(ctrl, env) {
   function renderChoice() {
     const c = ctrl.screen.choice;
     const rv = c && c.review ? `${c.review.open}|${c.review.selected}|${JSON.stringify(c.review.pick)}|${c.review.message}` : '';
-    const key = c ? `${c.pending.decisionId}|${c.collapsed}|${c.armed}|${c.selected}|${rv}|${c.pending.omakaseNote ?? ''}` : '';
+    const sr = c && c.styleReview ? `${c.styleReview.open}|${c.styleReview.selected}|${c.styleReview.primary}|${c.styleReview.secondary}|${c.styleReview.message}` : '';
+    const key = c ? `${c.pending.decisionId}|${c.collapsed}|${c.armed}|${c.selected}|${rv}|${sr}|${c.pending.omakaseNote ?? ''}` : '';
     if (key === lastChoiceKey) return;
     const isNew = c && !lastChoiceKey.startsWith(`${c.pending.decisionId}|`);
     const reopened = c && !c.collapsed && lastChoiceKey.startsWith(`${c.pending.decisionId}|true`);
@@ -351,6 +365,7 @@ export function createObserve(ctrl, env) {
         c.supportCard ? supportBlock(c.supportCard) : null,
         h('fieldset', { class: 'options' }, h('legend', null, '選択肢'), options),
         reviewBlock(ctrl, c.review),
+        styleReviewBlock(ctrl, c.styleReview),
         h('div', { class: 'card-actions' },
           button('これで決める', () => ctrl.dispatch('confirmChoice'), { class: 'primary', disabled: !(c.armed && c.selected), dataset: { focusKey: 'choice-confirm' } }),
           button('グラフや出来事を見る', () => ctrl.dispatch('collapseChoice'), { dataset: { focusKey: 'choice-collapse' } })))));
@@ -368,6 +383,13 @@ export function createObserve(ctrl, env) {
     renderBand();
     const density = ctrl.settings.density;
     if (obs && (obs.version !== lastObsVersion || density !== lastDensity)) {
+      // 反応の表示を変えたら、出来事の一覧を作り直す。
+      if (lastDensity !== null && density !== lastDensity) {
+        for (const [track] of TRACKS) {
+          lists[track].ids.clear();
+          clear(lists[track].ol);
+        }
+      }
       lastObsVersion = obs.version;
       lastDensity = density;
       renderHeader(obs);
@@ -378,7 +400,10 @@ export function createObserve(ctrl, env) {
       worksSection.update();
       streamsSection.update();
     }
-    if (obs) renderGraph(obs);
+    if (obs) {
+      renderExpression(obs);
+      renderGraph(obs);
+    }
     frame();
   }
   let lastDensity = null;
