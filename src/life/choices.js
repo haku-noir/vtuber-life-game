@@ -11,6 +11,24 @@ import { addMonths } from '../core/calendar.js';
 
 const fact = (kind, args = {}) => ({ textKey: `life.fact.${kind}`, args });
 
+// おまかせ（OMAKASE D1、D3、D4）: 選択肢ごとに調整値 omakase.<name> の規則を核の score に渡す。base が0の選択肢
+// （活動を終える・卒業を考える）は score を呼ばずに重み0にする（おまかせでは選ばない）。lead(ctx, option) は理由の先頭に
+// 足す生活の理由の名前の並び（life.omakase.<名前>）。使うのは選択待ちの選択肢、見えている暮らしの値、核が渡す気質と距離感だけ。
+export function omakasePick(name, lead = () => []) {
+  return (ctx, inst) => {
+    const rules = ctx.params.omakase[name];
+    return {
+      options: inst.options.map((o) => {
+        const rule = rules && rules[o.id];
+        if (!rule) throw new RangeError(`life params omakase.${name} has no rule ${o.id}`);
+        if (rule.base === 0) return { id: o.id, weight: 0, because: [] };
+        const { weight, because } = ctx.omakase.score(rule);
+        return { id: o.id, weight, because: [...lead(ctx, o).map((n) => ({ textKey: `life.omakase.${n}`, args: {} })), ...because] };
+      }),
+    };
+  };
+}
+
 export function buildStream(ctx, purpose) {
   return ctx.rng.stream('build', ctx.decision.decisionId, purpose);
 }
@@ -63,6 +81,7 @@ const jobFirst = {
   track: 'life',
   textKey: 'life.c.jobFirst.done',
   eligible: (ctx) => !isEnded(ctx) && lifeOf(ctx).job.profile === 'student',
+  omakase: { pick: omakasePick('jobFirst') },
   build: (ctx) => {
     const options = ['salary', 'shift', 'parttime'].map((profile) => {
       const job = drawJob(buildStream(ctx, profile), ctx.params, profile);
@@ -144,6 +163,8 @@ const moneyShortfall = {
   textKey: 'life.c.moneyShortfall.done',
   urgent: true,
   eligible: shortfallOpen,
+  // 選択が出るのは生活費の不足が続いたときなので、どの選択肢にもその理由を先に置く。
+  omakase: { pick: omakasePick('moneyShortfall', () => ['shortfall']) },
   build: (ctx) => {
     const c = ctx.params.choices.moneyShortfall;
     const extra = { incomeYen: drawInt(buildStream(ctx, 'extra'), ctx.params.job.extraWork.income, ctx.params.job.incomeStepYen), hoursPerWeek: drawInt(buildStream(ctx, 'extraHours'), ctx.params.job.extraWork.hours) };

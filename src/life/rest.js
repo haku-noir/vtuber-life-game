@@ -3,6 +3,7 @@
 import { addMonths } from '../core/calendar.js';
 import { addModifier, allowedAgain, isActive, isOnHiatus, lifeOf, debutAtLeast } from './common.js';
 import { endHiatus, extendHiatus, finalEnd, startHiatus } from './ending.js';
+import { omakasePick } from './choices.js';
 
 const fact = (kind, args = {}) => ({ textKey: `life.fact.${kind}`, args });
 const CONSIDER = 'life.rest.consider';
@@ -22,10 +23,15 @@ export function restOpen(ctx) {
   return isActive(ctx) && life.family.plan === null && debutAtLeast(ctx, c.afterMonths) && allowedAgain(ctx, CONSIDER, c);
 }
 
+// 直近の週の活動が長い（出る確率を上げる条件。おまかせの理由にも使う）。
+function restBusy(ctx) {
+  const c = ctx.params.choices.restConsider;
+  return recentActivityHours(lifeOf(ctx), c.busyWeeks) >= c.busyHours;
+}
+
 export function restWeight(ctx) {
   const c = ctx.params.choices.restConsider;
-  const busy = recentActivityHours(lifeOf(ctx), c.busyWeeks) >= c.busyHours;
-  return Math.min(1, c.monthly * (busy ? c.busyMultiplier : 1));
+  return Math.min(1, c.monthly * (restBusy(ctx) ? c.busyMultiplier : 1));
 }
 
 export const restConsider = {
@@ -34,6 +40,7 @@ export const restConsider = {
   track: 'life',
   textKey: 'life.c.restConsider.done',
   eligible: restOpen,
+  omakase: { pick: omakasePick('restConsider', (ctx, o) => (o.id === 'rest' && restBusy(ctx) ? ['busy'] : [])) },
   build: (ctx) => {
     const r = ctx.params.rest;
     return {
@@ -65,6 +72,8 @@ export const restReturn = {
   version: 1,
   track: 'life',
   textKey: 'life.c.restReturn.done',
+  // 活動を終える end は重み0（OMAKASE D1）。
+  omakase: { pick: omakasePick('restReturn') },
   eligible: (ctx) => {
     const h = lifeOf(ctx).hiatus;
     return isOnHiatus(ctx) && h !== null && ['rest', 'consider'].includes(h.kind) && ctx.date >= h.returnDay;

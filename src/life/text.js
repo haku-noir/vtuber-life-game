@@ -402,6 +402,9 @@ const TEXTS = Object.freeze({
   'life.fact.partnerIncome': (a) => `パートナーの収入: ${BANDS[a.band] ?? 'ふつう'}`,
   'life.fact.childcare': (a) => `育児の費用: 月${yen(a.yen)}`,
   'life.fact.noChange': () => '暮らしは今のまま',
+  // おまかせの理由の行（OMAKASE D4。核の理由の行の前に置く）。
+  'life.omakase.shortfall': () => '生活費が足りない月が続いた',
+  'life.omakase.busy': () => '活動の時間が長い週が続いている',
   'life.fact.shortfallTotal': (a) => `直近${a.months}か月に払いきれなかった生活費: 合計${yen(a.yen)}`,
   'life.fact.extraIncome': (a) => `収入が月${yen(a.yen)}増える`,
   'life.fact.workHoursAdd': (a) => `仕事の時間が週${a.hours}時間増える`,

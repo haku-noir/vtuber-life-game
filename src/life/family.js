@@ -7,7 +7,7 @@ import { addHistory } from './state.js';
 import {
   addModifier, allowedAgain, clampScore, drawInt, isActive, isOnHiatus, lifeOf, partnerOf, setPersonState,
 } from './common.js';
-import { applyStream } from './choices.js';
+import { applyStream, omakasePick } from './choices.js';
 import { endHiatus, extendHiatus, startHiatus } from './ending.js';
 
 const fact = (kind, args = {}) => ({ textKey: `life.fact.${kind}`, args });
@@ -169,6 +169,8 @@ export const familyReturn = {
   version: 2,
   track: 'life',
   textKey: 'life.c.familyReturn.done',
+  // 卒業を考える consider_end は重み0（OMAKASE D1）。
+  omakase: { pick: omakasePick('familyReturn') },
   eligible: (ctx) => {
     const h = lifeOf(ctx).hiatus;
     return isOnHiatus(ctx) && h !== null && h.kind === 'family' && ctx.date >= h.returnDay;

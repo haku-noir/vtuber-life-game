@@ -20,7 +20,7 @@ import { chronicleSection, endingSection, peopleSection } from './summary.js';
 
 export default {
   id: 'life',
-  version: '6',
+  version: '7',
   register(reg) {
     reg.slice({ init: initLife, validate: validateLife });
     // 月初の計画（LIFE D4）: 本業の収入、生活費、家賃の差額、育児費、通いの交通費の順。
