@@ -166,6 +166,16 @@ function personaOn(state, day) {
   return (debuted[debuted.length - 1] ?? state.personas[0]).id;
 }
 
+// 名義にその日より前に定着した呼び名（公開表現の記録 expression.nickname の語。EXPRESSION D9、AT82）。
+function nicknamesBefore(state, personaId, day) {
+  if (!personaId) return [];
+  const out = [];
+  for (const e of state.events) {
+    if (e.date < day && e.area === 'expression' && e.textKey === 'expression.nickname' && e.visibility === 'public' && e.args && e.args.personaId === personaId && typeof e.args.word === 'string' && !out.includes(e.args.word)) out.push(e.args.word);
+  }
+  return out;
+}
+
 function comments({ state, params, args, displayRng, voiceOf }) {
   const a = act(state);
   if (args.target === 'stream') {
@@ -174,7 +184,8 @@ function comments({ state, params, args, displayRng, voiceOf }) {
     if (recent.length === 0) return { label: '配信コメント', total: 0, shown: [], more: 0 };
     if (index >= recent.length) throw new RangeError(`activity.comments: no stream at index ${index}`);
     const session = recent[recent.length - 1 - index];
-    return streamComments({ params, displayRng }, session, a.streams.count - index, voiceOf ? voiceOf(personaOn(state, session.day)) : null);
+    const pid = personaOn(state, session.day);
+    return streamComments({ params, displayRng }, session, a.streams.count - index, voiceOf ? voiceOf(pid) : null, nicknamesBefore(state, pid, session.day));
   }
   if (args.target === 'release') {
     const cur = a.production.current;
@@ -182,7 +193,7 @@ function comments({ state, params, args, displayRng, voiceOf }) {
     const w = a.works.find((x) => x.id === args.id);
     if (!w) throw new RangeError(`activity.comments: no such work ${args.id}`);
     const pid = personaOfChannel(state, w.ch);
-    return releaseComments({ params, displayRng }, w, themeLabel(params, w.kind, w.theme), state.run.date, voiceOf && pid ? voiceOf(pid) : null);
+    return releaseComments({ params, displayRng }, w, themeLabel(params, w.kind, w.theme), state.run.date, voiceOf && pid ? voiceOf(pid) : null, nicknamesBefore(state, pid, state.run.date));
   }
   throw new RangeError('activity.comments: target must be stream or release');
 }

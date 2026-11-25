@@ -174,7 +174,8 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 
 - 代表コメントの文面と選び方の入力は、活動の公開の事実（公開物の種類・題材・番号・状況、配信の種類・同接の段階、登録者の節目）と、公開物の名義の声（Vとして公開したキャラ設定の語。CHARACTER D2、D4）だけにする。生活の領域の状態、出来事の記録（交際、結婚、子供、別れ、住所、上京、仕事）を読まない。
 - 声の候補（CHARACTER D4）: 名義の声があれば、ファンネーム（「{ファンネーム}です！」など）、推しマーク、種族ごとの短い反応（人間と自由入力の種族にはない）、視聴者からの呼び方（「{呼び方}、こんばんは」など）を候補にし、表示する数のうち `comments.voiceMax`（1）件まで、表示用の乱数で `comments.voiceShare`（0.5）の割合で混ぜる。総数と表示する数は変えない。名義は、作品はチャンネルの名義、配信はその日までにデビューした最後の名義。候補は `src/activity/comments.js` の `voiceCandidates`。
-- 文面の候補に、交際・結婚・子供・別れ・住所・上京・勤務先・本名を指す語を入れない。試験で候補の全文を禁止語の一覧と照合する。
+- 呼び名の候補（EXPRESSION D9）: 名義に、その日（配信はその配信の日、作品は読み取る日）より前に定着した呼び名（公開表現の記録 `expression.nickname` の `args.word`。領域 `expression`、`args.personaId` がその名義のもの）があれば、呼び名を使う常連の候補（「{呼び名}きた」「今日も{呼び名}だった」「さすが{呼び名}」など。旧作には「新作」の文を使わない）を、表示する数のうち `comments.impressionMax`（1）件まで、表示用の乱数で `comments.impressionShare`（0.3）の割合で混ぜる。話題・再発見中の作品には混ぜない（初めて見る人が多い）。ほかの名義の呼び名と、その日より後の呼び名は使わない。総数と表示する数は変えない。候補は `src/activity/comments.js` の `impressionCandidates`。
+- 文面の候補に、交際・結婚・子供・別れ・住所・上京・勤務先・本名を指す語と、前世・中の人・性別と年齢を推測する語を入れない。試験で候補の全文を禁止語の一覧と照合する。
 - v0.1.0 では、公開された生活の出来事（公開範囲 `public`）にもコメントで触れない。公開した私生活への反応は、公開表現と印象（21.7）の版で足す。
 - 未公開の制作途中（制作中の公開物）にはコメントを作らない（31.1、31.3）。
 
@@ -404,6 +405,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | `events.fatigueFactorLow`、`fatigueQuietMonths` | 0.6、6 | ACTIVITY D11 | true |
 | `comments.maxShown`、`concurrencyBuckets` | `{ stream: 5, release: 3 }`、[1, 5, 50, 500] | ACTIVITY D7・D14（18.3） | false |
 | `comments.voiceMax`、`voiceShare` | 1、0.5 | CHARACTER D4（声の候補の表示の上限と割合） | true |
+| `comments.impressionMax`、`impressionShare` | 1、0.3 | EXPRESSION D9（呼び名の候補の表示の上限と割合） | true |
 | `limits.attributionEntries` | 8 | ACTIVITY D5 | false |
 | `peers.max`、`peers.names`、`peers.distantMonths` | 6、`NM_F01`〜`NM_F12`（VF-01〜VF-12）、18 | CONTENT D3、D9 | false |
 | `peers.dohki`、`peers.relay`、`peers.collab`、`peers.contest`、`peers.clip`、`peers.graduate` | D19 の表 | CONTENT D3、ACTIVITY D19 | true |
@@ -535,6 +537,8 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | `persona.agency`、`persona.support` | 所属の宣伝（D4）、制作費と3Dの費用の支援（D3、D9）、受取の割合（D9） |
 
 名義（核）: `ctx.persona.current()`（今の名義。D17）、名義の `status` と `channelId`。
+
+公開表現（核の出来事の記録。表示の読取りだけ）: 領域 `expression`・textKey `expression.nickname` の公開の記録の `args.personaId`、`args.word` と日付（代表コメントの呼び名の候補。D7、EXPRESSION D9）。計算には使わない。
 
 生活（期間の受け渡し欄、period 10〜19 で書く）:
 
