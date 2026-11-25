@@ -31,9 +31,23 @@ export function answerWith(map, fallback = answerFirst) {
 }
 
 // 回答の決まり（AT104。OMAKASE D10）: おまかせの人生が決めた選択（decisionId → optionId）は同じ選択肢を答え、
-// ほかは fallback に任せる。
-export function answerLike(decided, fallback = answerFirst) {
-  return (pending, game) => (decided.has(pending.decisionId) ? decided.get(pending.decisionId) : fallback(pending, game));
+// ほかは fallback に任せる。reviews（decisionId → 見直しの引数）があれば、その選択に答える前に、おまかせの人生で公開表現が
+// 決めた見直し（転換期の選択に畳んだ欄。EXPRESSION D10）と同じものを操作 expression.style.review で送る。
+export function answerLike(decided, fallback = answerFirst, reviews = null) {
+  return (pending, game) => {
+    if (reviews && reviews.has(pending.decisionId)) game.act('expression.style.review', { decisionId: pending.decisionId, ...reviews.get(pending.decisionId) });
+    return decided.has(pending.decisionId) ? decided.get(pending.decisionId) : fallback(pending, game);
+  };
+}
+
+// おまかせの人生で公開表現が決めた見直し（decisionId → { mode }）。記録の決めた人が omakase のもの。
+export function omakaseReviews(state) {
+  const out = new Map();
+  for (const e of state.events) {
+    if (e.area !== 'expression' || !['expression.style.kept', 'expression.style.changed'].includes(e.textKey) || !e.args || e.args.decidedBy !== 'omakase') continue;
+    out.set(e.args.decisionId, { mode: e.args.mode ?? 'keep' });
+  }
+  return out;
 }
 
 // おまかせで決めた回答（decisionId → optionId）。
@@ -41,7 +55,8 @@ export function omakaseDecisions(state) {
   return new Map(state.decisions.filter((d) => d.status === 'answered' && d.by === 'omakase').map((d) => [d.decisionId, d.optionId]));
 }
 
-// 比べるための写し（AT104）: 決めた人と理由、おまかせの状態、操作の列を除く。ほかの状態はすべて残す。
+// 比べるための写し（AT104）: 決めた人と理由（選択の記録、公開表現の見直しの記録と見せ方の履歴、結果の振り返り）、おまかせの状態、
+// 操作の列を除く。ほかの状態はすべて残す。
 export function withoutDecider(state) {
   const s = JSON.parse(JSON.stringify(state));
   delete s.omakase;
@@ -51,6 +66,30 @@ export function withoutDecider(state) {
     if (e.choice) {
       delete e.choice.by;
       delete e.choice.because;
+    }
+    // 公開表現の見直しの記録の決めた人と理由（EXPRESSION D10）。
+    if (e.area === 'expression' && e.args) {
+      delete e.args.decidedBy;
+      delete e.args.because;
+    }
+  }
+  // 結果の振り返りの行の決めた人（公開表現の見直しの行の「（おまかせ）」）。
+  const strip = (v) => {
+    if (Array.isArray(v)) v.forEach(strip);
+    else if (v && typeof v === 'object') {
+      delete v.decidedBy;
+      delete v.because;
+      Object.values(v).forEach(strip);
+    }
+  };
+  if (s.summary) strip(s.summary);
+  const x = s.areas && s.areas.expression;
+  if (x && x.personas) {
+    for (const entry of Object.values(x.personas)) {
+      for (const st of entry.styles ?? []) {
+        delete st.decidedBy;
+        delete st.because;
+      }
     }
   }
   return s;

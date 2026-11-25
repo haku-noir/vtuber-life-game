@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import * as api from '../../src/api.js';
 import { loadGame, startRun } from '../../src/core/engine.js';
 import { buildRegistry } from '../../src/core/registry.js';
-import { answerLike, omakaseDecisions, replayOps, withoutDecider } from '../helpers/game.js';
+import { answerLike, omakaseDecisions, omakaseReviews, replayOps, withoutDecider } from '../helpers/game.js';
 import { loadParamFiles } from '../helpers/params.js';
 import { stateHash } from '../helpers/state.js';
 import { AREAS, answerFor, runOmakaseLife, setupFor } from './support.js';
@@ -91,6 +91,43 @@ test('AT104: 実際の領域の複数の seed で、おまかせの人生と、�
     assert.deepEqual(withoutDecider(b.state), withoutDecider(a.state));
   }
   assert.ok(compared >= 8, `compared ${compared} omakase decisions`);
+});
+
+// 見せたいキャラを選んで始めた人生（EXPRESSION D10 の見直しが勧められることがある）。
+function styledSetup(seed, primary, secondary = null) {
+  let setup = api.quickStart({ params: PARAMS, seeds: api.seedsFromMaster(seed) });
+  setup = api.pickSetupItem({ params: PARAMS, setup, key: 'v.personaStyle.primary', id: primary });
+  if (secondary) setup = api.pickSetupItem({ params: PARAMS, setup, key: 'v.personaStyle.secondary', id: secondary });
+  return setup;
+}
+
+function drive(setup, answer, { omakase = false } = {}) {
+  const game = startRun({ params: PARAMS, setup, areas: AREAS, options: { strict: false } });
+  if (omakase) game.act('core.omakase', { on: true });
+  for (let i = 0; i < 20000 && (game.status === 'RUNNING' || game.status === 'CHOICE'); i += 1) {
+    if (game.status === 'CHOICE') game.choose(game.state.pending.decisionId, answer(game.state.pending, game));
+    else game.advance();
+  }
+  if (game.status === 'EPILOGUE') game.finishEpilogue();
+  return game;
+}
+
+test('AT104: 公開表現が、おまかせの決めた転換期の選択の後に見直しを決めた人生でも、同じ選択肢と同じ見直しを答えた人生と一致する', () => {
+  const modes = new Set();
+  for (const [seed, primary, secondary] of [[22, 'PT17', null], [25, 'PT17', null], [10, 'PT03', 'PT02']]) {
+    const setup = styledSetup(seed, primary, secondary);
+    const a = drive(setup, answerFor('keyed', seed), { omakase: true });
+    const reviews = omakaseReviews(a.state);
+    assert.ok(reviews.size >= 1, `seed ${seed}: the expression area decided a review after an omakase decision`);
+    for (const r of reviews.values()) modes.add(r.mode);
+    const b = drive(setup, answerLike(omakaseDecisions(a.state), answerFor('keyed', seed), reviews));
+    assert.equal(b.status, 'RESULT');
+    const ops = b.state.opLog.filter((op) => op.op === 'act' && op.id === 'expression.style.review');
+    assert.deepEqual(ops.map((op) => op.args.decisionId).sort(), [...reviews.keys()].sort());
+    assert.equal(b.state.run.stepCount, a.state.run.stepCount);
+    assert.deepEqual(withoutDecider(b.state), withoutDecider(a.state));
+  }
+  assert.ok(modes.size >= 2, [...modes].join(','));
 });
 
 test('AT106（一部: 種族と一人称だけを変えた2つの人生の設定を生かした企画・誕生日・ファンアート）: 記録の日と相手と親しさの変化が同じ', () => {
