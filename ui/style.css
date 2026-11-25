@@ -173,6 +173,10 @@ dl.pairs dd { margin: 0; }
 .obs-controls { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .speeds { display: inline-flex; gap: 0.25rem; }
 .speed.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+/* 重大な選択のおまかせ（UI D3）。入っているときは強調の色にし、「入」「切」の印を添える。 */
+.omakase { display: inline-flex; align-items: center; gap: 0.4rem; }
+.omakase-state { font-size: 0.875rem; padding: 0 0.4rem; border-radius: 999px; border: 1px solid currentColor; }
+.omakase.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 .progress { display: inline-flex; align-items: center; gap: 0.5rem; flex: 1 1 10rem; min-width: 0; max-width: 100%; }
 .progress progress { flex: 1 1 auto; min-width: 4rem; width: 100%; height: 0.75rem; accent-color: var(--accent); }
 .progress-label { font-size: 0.875rem; color: var(--muted); white-space: nowrap; }
@@ -194,6 +198,8 @@ li.event time { color: var(--muted); font-size: 0.875rem; white-space: nowrap; }
 .event-text { flex: 1 1 14rem; }
 .event-option { color: var(--muted); font-size: 0.875rem; }
 .badge { font-size: 0.875rem; background: var(--badge-bg); color: var(--badge-text); padding: 0 0.5rem; border-radius: 999px; }
+.badge.omakase { background: var(--notice-bg); color: var(--notice-text); }
+.event-because { flex: 1 1 100%; margin: 0.1rem 0 0; color: var(--muted); font-size: 0.875rem; }
 .support { flex-basis: 100%; background: var(--support-bg); color: var(--support-text); padding: 0.5rem 0.75rem; border-radius: var(--radius); margin-top: 0.25rem; }
 .support-title { font-weight: 700; margin-bottom: 0.25rem; }
 .new-pill { position: sticky; top: 0; z-index: 1; margin-bottom: 0.5rem; background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
@@ -308,6 +314,7 @@ dl.card-pairs { grid-template-columns: 6.5rem 1fr; }
   margin-top: 6vh;
 }
 .situation { font-size: 1.0625rem; }
+.omakase-note { margin: 0; padding: 0.25rem 0.6rem; border-radius: var(--radius); background: var(--notice-bg); color: var(--notice-text); font-size: 0.9375rem; }
 fieldset { border: 1px solid var(--border); border-radius: var(--radius); padding: 0.5rem 0.75rem; margin: 0.75rem 0; }
 legend { padding: 0 0.25rem; color: var(--muted); font-size: 0.875rem; }
 .option { display: grid; grid-template-columns: auto 1fr; gap: 0 0.5rem; align-items: start; padding: 0.5rem; border-radius: var(--radius); min-height: 44px; cursor: pointer; }

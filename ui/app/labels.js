@@ -16,6 +16,20 @@ export const REASON = Object.freeze({
   error: '問題が起きました',
 });
 
+// 重大な選択のおまかせ（OMAKASE D2、D6、UI D3、D7、D8）。理由と対話の注記の文は核と領域の読取りの文をそのまま出す。
+export const OMAKASE = Object.freeze({
+  toggle: '重大な選択もおまかせ',
+  on: '入',
+  off: '切',
+  turnedOn: 'おまかせを入れました',
+  turnedOff: 'おまかせを切りました',
+  decided: 'おまかせで決めました',
+  badge: 'おまかせで決定',
+  chose: 'おまかせで選んだこと',
+  because: '理由',
+  failed: 'おまかせを切り替えられませんでした。',
+});
+
 export const END_REASON = Object.freeze({
   final_end: '活動を終えました',
   period_limit: '観察の期間の終わり（まだ活動中）',
