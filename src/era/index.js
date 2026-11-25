@@ -10,7 +10,7 @@ import { worldAt } from './world.js';
 
 export default {
   id: 'era',
-  version: '2',
+  version: '3',
   register(reg) {
     reg.worldSetup({ build: buildWorld, describe: describeWorld, options: worldOptions });
     reg.world({ at: worldAt });

@@ -184,6 +184,7 @@ v0.1.0 の決定のうち、この設計で変えるもの（理由は各決定�
 
 - 月ごとの確率は、実際の人物・活動・生活で100人の人生を動かして決めた（声0.002・オーディション0.004では所属の重大選択が一周に約1.0回、それぞれ半分にして約0.66回。多くは解散の選択）。再発の間隔と一周の上限は、核の出来事の回数と最後の日（`eventMeta`）で数える。
 - 応募中（結果の日まで）は、声とオーディションを出さない。結果の日に名義が休止中でも、合格ならその日に今の名義を終えて準備に入る。
+- おまかせ（OMAKASE D1、D3、D4）: 対象は小さな事務所からの声（`era.agency.offer`）だけで、選択の定義に `omakase.pick` を持つ。`pick` は選択肢ごとに調整値 `omakase.agencyOffer`（`join`・`keep` から規則への表。OMAKASE D4 の表）の規則を核の `ctx.omakase.score` に渡し、年代の理由の行は足さない。使うのは選択待ちの選択肢と、核が渡す基本気質と活動との距離感だけ。オーディション・独立・解散の後の選択は名義が替わり得るので、おまかせを入れていても止まる（`omakase` を持たない）。
 - 所属の選択（加入、独立、オーディションの応募、解散の後の分岐）は転換期（14.4）で、夢の設計が「夢を見直す」を添える仕組みを決めたら、その印を付ける（「他の設計との関係」）。
 
 ### D8: 名義の交代（転生・合格・独立・解散）は核の「後継の名義」で行い、新しいチャンネルを分け、観察期間を延ばさない
@@ -304,7 +305,7 @@ v0.1.0 の決定のうち、この設計で変えるもの（理由は各決定�
 
 乱数の鍵（全部 `era|` で始まる。D8 のとおり登録した領域の名前が先頭に付く）: 年表 `era|timeline|<型>|<項目>`、募集の月 `era|audition|<型>|<年>`（世界シード。事務所の id は設立の順で決まるので、型の名前を鍵にする）、モデル `era|avatar`（Vシード）、初期所属 `era|initialAffiliation`・`era|initialAgency`（世界シード）、後継の名義のモデル `era|model|<名義id>`、選択の `build`・`apply` は ACTIVITY・LIFE と同じ形（`era|build|<decisionId>|<用途>`、`era|apply|<decisionId>|<optionId>|<用途>`）、オーディションの合否 `era|audition|<decisionId>`。
 
-調整値 `params/era.json`（ARCHITECTURE D11 の形。値はすべてゲーム設定の仮置き、暫定）: `periods`（区分の始まりの日と表示名）、`futureFrom`（2026-10-18、11.2）、`features`（D3）、`spread.<区分>`・`spread.years`（D2）、`setup.mainActivity.<区分>`（D2。人物の調整値へ写す元の表）、`avatar.weights.<区分>`・`avatar.environment3d.<区分>`（D2、D4）、`agencies.archetypes`・`agencies.labels`・`agencies.auditionWindowMonths`（D5）、`contract.<規模>`・`contract.offKindPromotion`（D6）、`initial.*`（D7、P-18a の重みと条件を人物の調整値から移す）、`choices.offer`・`choices.audition`・`choices.independence`・`choices.dissolution`・`choices.seek`（12か月、×4）（D7）、`model3d.provideAfterMonths`・`model3d.updateMonthly`・`model3d.updateCostYen`・`model3d.updateCooldownMonths`（D4、D7）、`limits.history`。
+調整値 `params/era.json`（ARCHITECTURE D11 の形。値はすべてゲーム設定の仮置き、暫定）: `periods`（区分の始まりの日と表示名）、`futureFrom`（2026-10-18、11.2）、`features`（D3）、`spread.<区分>`・`spread.years`（D2）、`setup.mainActivity.<区分>`（D2。人物の調整値へ写す元の表）、`avatar.weights.<区分>`・`avatar.environment3d.<区分>`（D2、D4）、`agencies.archetypes`・`agencies.labels`・`agencies.auditionWindowMonths`（D5）、`contract.<規模>`・`contract.offKindPromotion`（D6）、`initial.*`（D7、P-18a の重みと条件を人物の調整値から移す）、`choices.offer`・`choices.audition`・`choices.independence`・`choices.dissolution`・`choices.seek`（12か月、×4）（D7）、`omakase.agencyOffer`（D7 のおまかせ。OMAKASE D4）、`model3d.provideAfterMonths`・`model3d.updateMonthly`・`model3d.updateCostYen`・`model3d.updateCooldownMonths`（D4、D7）、`limits.history`。
 
 ### D16: 試験は、割り当てたATを各作業の試験で確かめ、別年代の2つの人生と転生の人生を画面なしで最後まで動かして確かめる
 

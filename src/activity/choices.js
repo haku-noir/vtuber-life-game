@@ -1,4 +1,4 @@
-// 重大選択（ACTIVITY D10）: 配信を始めるか（付録A.1、EV32）と、公開形式を見直すか（EV33）。
+// 重大選択（ACTIVITY D10）: 配信を始めるか（付録A.1、EV32）と、公開形式を見直すか（EV33）。どちらもおまかせの対象（OMAKASE D1）。
 
 import { monthIndex, toIso } from '../core/calendar.js';
 import { slice } from './common.js';
@@ -159,6 +159,45 @@ function applyFormatReview(ctx, inst, optionId) {
   return { args: { optionId, ...(inst.options.find((o) => o.id === optionId)?.args ?? {}) }, visibility: 'private' };
 }
 
+// ---- おまかせ（OMAKASE D3、D4） ----
+// 調整値 omakase.<選択> の規則（選択肢の id から rule）で核の score を呼び、条件と活動の理由を足す。
+// 使うのは選択待ちに示した事実（instance）と、核が ctx.omakase に置く気質・距離感だけ。
+
+const reasonLine = (name) => ({ textKey: `activity.omakase.${name}`, args: {} });
+
+function scoreOf(ctx, rules, key, choiceId) {
+  const rule = rules && rules[key];
+  if (!rule) throw new RangeError(`activity params omakase has no rule ${key} for ${choiceId}`);
+  return ctx.omakase.score(rule);
+}
+
+function pickVideoToLive(ctx, inst) {
+  const rules = ctx.params.omakase.videoToLive;
+  const short = inst.args.affordable !== true;
+  return {
+    options: inst.options.map((o) => {
+      if (o.id === 'regular' && short) return { id: o.id, weight: 0, because: [] };
+      const { weight, because } = scoreOf(ctx, rules, o.id, VIDEO_TO_LIVE);
+      return { id: o.id, weight, because: o.id === 'keep' && short ? [reasonLine('prepCost'), ...because] : because };
+    }),
+  };
+}
+
+// 形式の行き先 to_<形式> は1つの規則 to を使う（配信を中心にする to_stream は別の規則）。
+const reviewRuleKey = (id) => (id.startsWith('to_') && id !== 'to_stream' ? 'to' : id);
+const REVIEW_REASON = Object.freeze({ pace_calm: 'tired', pace_normal: 'rested' });
+
+function pickFormatReview(ctx, inst) {
+  const rules = ctx.params.omakase.formatReview;
+  return {
+    options: inst.options.map((o) => {
+      const { weight, because } = scoreOf(ctx, rules, reviewRuleKey(o.id), FORMAT_REVIEW);
+      const reason = REVIEW_REASON[o.id];
+      return { id: o.id, weight, because: reason ? [reasonLine(reason), ...because] : because };
+    }),
+  };
+}
+
 export function registerChoices(reg) {
   reg.eventDef({
     id: VIDEO_TO_LIVE, version: 1, category: 'major', track: 'v', trigger: 'monthly', visibility: 'private', textKey: VIDEO_TO_LIVE, choice: VIDEO_TO_LIVE,
@@ -166,11 +205,11 @@ export function registerChoices(reg) {
     weight: (ctx) => Math.min(1, ctx.params.choices.videoToLive.monthlyChance * ctx.world.at().spread.liveStart),
     eligible: (ctx) => videoToLiveOpen(ctx) && renotifyOk(ctx, VIDEO_TO_LIVE, ctx.params.choices.videoToLive.renotifyMonths),
   });
-  reg.choice({ id: VIDEO_TO_LIVE, version: 2, track: 'v', textKey: VIDEO_TO_LIVE, visibility: 'private', eligible: videoToLiveOpen, build: buildVideoToLive, apply: applyVideoToLive });
+  reg.choice({ id: VIDEO_TO_LIVE, version: 2, track: 'v', textKey: VIDEO_TO_LIVE, visibility: 'private', eligible: videoToLiveOpen, build: buildVideoToLive, apply: applyVideoToLive, omakase: { pick: pickVideoToLive } });
   reg.eventDef({
     id: FORMAT_REVIEW, version: 1, category: 'major', track: 'v', trigger: 'monthly', visibility: 'private', textKey: FORMAT_REVIEW, choice: FORMAT_REVIEW,
     weight: reviewWeight,
     eligible: (ctx) => formatReviewOpen(ctx) && renotifyOk(ctx, FORMAT_REVIEW, ctx.params.choices.formatReview.renotifyMonths),
   });
-  reg.choice({ id: FORMAT_REVIEW, version: 2, track: 'v', textKey: FORMAT_REVIEW, visibility: 'private', eligible: formatReviewOpen, build: buildFormatReview, apply: applyFormatReview });
+  reg.choice({ id: FORMAT_REVIEW, version: 2, track: 'v', textKey: FORMAT_REVIEW, visibility: 'private', eligible: formatReviewOpen, build: buildFormatReview, apply: applyFormatReview, omakase: { pick: pickFormatReview } });
 }
