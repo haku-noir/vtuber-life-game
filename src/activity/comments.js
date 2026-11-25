@@ -43,7 +43,8 @@ export const SPECIES_REACTIONS = Object.freeze({
 const VOICE = Object.freeze({
   fanName: ['{fanName}です！', '{fanName}、来ました'],
   mark: ['{mark}{mark}', '{mark}'],
-  viewerCall: { stream: '{viewerCall}、こんばんは', release: '{viewerCall}の新作だ' },
+  // 作品は新作（release）と旧作・再発見中（old）で分ける（旧作に「新作」と書かない）。
+  viewerCall: { stream: '{viewerCall}、こんばんは', release: '{viewerCall}の新作だ', old: '{viewerCall}の作品、今見てもいい' },
 });
 
 // 呼び名を使う常連の候補（EXPRESSION D9）。呼び名は視聴者が受け取った語で、口癖・キャラ設定とは別（AT109）。
@@ -151,7 +152,9 @@ export function releaseComments({ params, displayRng }, work, themeText, day, vo
   const pool = base.map((t) => t.replace('{theme}', themeText));
   // 話題・再発見中の作品は初めて見る人が多いので、呼び名の候補を混ぜない。
   const nick = situation === 'buzz' || situation === 'rediscovery' ? [] : nicknames;
-  const shown = n > 0 ? mix(params, displayRng, pool, voice, 'release', n, ['release', work.id, situation], nick, situation === 'old' ? 'old' : 'release') : [];
+  // 旧作と再発見中の作品は、声と呼び名の候補を旧作の形にする。
+  const form = situation === 'old' || situation === 'rediscovery' ? 'old' : 'release';
+  const shown = n > 0 ? mix(params, displayRng, pool, voice, form, n, ['release', work.id, situation], nick, form) : [];
   return { label: '作品コメント', total, shown, more: total - shown.length };
 }
 

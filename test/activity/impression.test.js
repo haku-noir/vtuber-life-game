@@ -49,6 +49,24 @@ test('AT82（一部）: 作品・配信コメントの呼び名の候補は渡�
   }
 });
 
+test('activity: 旧作と再発見中の作品のコメントには、声の候補（視聴者からの呼び方）にも呼び名の候補にも「新作」が出ない', () => {
+  const voice = { viewerCall: '先生', fanName: null, mark: null, speciesId: null };
+  const words = ['勝負師'];
+  let voiced = 0;
+  for (const situation of [{ pub: -10000 }, { pub: -10000, rd: { start: 280 } }]) {
+    for (let i = 0; i < 300; i += 1) {
+      const c = releaseComments({ params: P, displayRng: rng }, work(`ro${i}`, situation), '雑談', 300, voice, words);
+      for (const t of c.shown) assert.ok(!t.includes('新作'), t);
+      if (c.shown.some((t) => t.includes('先生'))) voiced += 1;
+    }
+  }
+  assert.ok(voiced > 0);
+  // 新作には「新作」の形の声が出る。
+  const fresh = [];
+  for (let i = 0; i < 300; i += 1) fresh.push(...releaseComments({ params: P, displayRng: rng }, work(`rn${i}`, { pub: 290 }), '雑談', 300, voice, words).shown);
+  assert.ok(fresh.includes('先生の新作だ'));
+});
+
 test('AT81: 同接0・配信なしならライブチャットがなく、同じ条件で同接が増えると配信コメントの期待量が増える。コメントの文は総数を超えない', () => {
   assert.equal(expectedChat(P, 0, 90), 0);
   assert.ok(expectedChat(P, 30, 90) > expectedChat(P, 10, 90));
