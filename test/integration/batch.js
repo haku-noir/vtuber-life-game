@@ -251,3 +251,48 @@ if (process.env.VTL_BATCH === '1') {
     t.diagnostic(`save MB: ${fmt(quantiles(mb), 2)}`);
   });
 }
+
+// おまかせの測定（OMAKASE D9）: 同じ seed の並びと回答の決まり（answerKeyed。止まった選択だけに使う）で、おまかせを切った人生と、
+// 開始の直後（最初の advance の前）に入れた人生を動かし、一周で止まった回数（平均・10%点・中央・90%点）、選択の id ごとの
+// 止まった数とおまかせで決めた数（1人生あたり）を、重い出来事を分けて出す。
+import { runOmakaseLife } from './support.js';
+
+const HEAVY_IDS = Object.freeze(['life.heavy.comments', 'life.heavy.stalking', 'life.heavy.health', 'expression.topic.heavy']);
+
+function spread(values) {
+  const v = values.slice().sort((x, y) => x - y);
+  const at = (p) => v[Math.min(v.length - 1, Math.floor(p * (v.length - 1) + 0.5))];
+  const mean = v.reduce((a, b) => a + b, 0) / v.length;
+  return `mean ${mean.toFixed(2)} / p10 ${at(0.1)} / p50 ${at(0.5)} / p90 ${at(0.9)} (min ${v[0]}, max ${v[v.length - 1]})`;
+}
+
+if (process.env.VTL_BATCH === '1') {
+  test('おまかせ: 一周で止まった回数（切ったとき・開始の直後に入れたとき）と、選択ごとの止まった数とおまかせで決めた数（answerKeyed）', (t) => {
+    const n = Number(process.env.VTL_BATCH_N ?? 100);
+    for (const on of [false, true]) {
+      const all = [];
+      const heavy = [];
+      const other = [];
+      const byChoice = {};
+      let undecided = 0;
+      for (let seed = 1; seed <= n; seed += 1) {
+        const { game, stops } = runOmakaseLife(seed, { on });
+        all.push(stops.length);
+        const h = stops.filter((s) => HEAVY_IDS.includes(s.choiceId)).length;
+        heavy.push(h);
+        other.push(stops.length - h);
+        undecided += stops.filter((s) => s.undecided).length;
+        for (const s of stops) (byChoice[s.choiceId] ??= { stopped: 0, decided: 0 }).stopped += 1;
+        for (const d of game.state.decisions) {
+          if (d.status === 'answered' && d.by === 'omakase') (byChoice[d.choiceId] ??= { stopped: 0, decided: 0 }).decided += 1;
+        }
+      }
+      const per = (x) => (x / n).toFixed(2);
+      t.diagnostic(`omakase ${on ? 'on from the start' : 'off'}: lives ${n}`);
+      t.diagnostic(`  stops per life: ${spread(all)}`);
+      t.diagnostic(`  heavy events: ${spread(heavy)}; others: ${spread(other)}; undecided stops ${per(undecided)} per life`);
+      const rows = Object.entries(byChoice).sort((a, b) => (b[1].stopped + b[1].decided) - (a[1].stopped + a[1].decided));
+      for (const [id, v] of rows) t.diagnostic(`  ${id}${HEAVY_IDS.includes(id) ? ' (heavy)' : ''}: stopped ${per(v.stopped)}, decided by omakase ${per(v.decided)}`);
+    }
+  });
+}

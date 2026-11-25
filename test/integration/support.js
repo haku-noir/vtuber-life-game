@@ -135,6 +135,31 @@ export function statusPeriods(state) {
   return out.filter((p) => p.to > p.from);
 }
 
+// おまかせの人生（OMAKASE D9、D10）: 開始の直後（最初の advance の前）に入れるか（on）、切ったまま、seed の開始設定から
+// 結果まで動かす。止まった選択だけを方針 policyName の回答で答え、止まった選択の id・対話の注記・決めきれない印を残す。
+const omakaseCache = new Map();
+export function runOmakaseLife(seed, { on = true, policyName = 'keyed' } = {}) {
+  const key = `${seed}/${policyName}/${on}`;
+  if (omakaseCache.has(key)) return omakaseCache.get(key);
+  const params = loadParamFiles();
+  const answer = answerFor(policyName, seed);
+  const setup = setupFor(seed, params);
+  const game = startRun({ params, setup, areas: AREAS, options: { strict: false } });
+  if (on) game.act('core.omakase', { on: true });
+  const stops = [];
+  for (let i = 0; i < 20000 && (game.status === 'RUNNING' || game.status === 'CHOICE'); i += 1) {
+    if (game.status === 'CHOICE') {
+      const p = game.state.pending;
+      stops.push({ choiceId: p.choiceId, note: game.view('pending').omakaseNote, undecided: p.undecided === true });
+      game.choose(p.decisionId, answer(p));
+    } else game.advance();
+  }
+  if (game.status === 'EPILOGUE') game.finishEpilogue();
+  const life = { seed, policyName, on, setup, game, stops };
+  omakaseCache.set(key, life);
+  return life;
+}
+
 export function majorChoices(state) {
   return state.decisions.filter((d) => d.status === 'answered').length;
 }
