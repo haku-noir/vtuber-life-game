@@ -1,0 +1,48 @@
+{
+  "content_hash": "7a0c63ff3b2c2a6cfba649725093ed9e06493f27216951f47a1d55eb4760dda9",
+  "execution_id": "x-bcb46067af2f810d",
+  "head_commit": "0a69daa08d89ed718ceedd4a3af04658dc0c350d",
+  "project_id": "vtuber-life",
+  "record_version": 1,
+  "report": {
+    "changed_files": [
+      {
+        "action": "modify",
+        "path": "data/lifepos-runs.json"
+      }
+    ],
+    "plan": "Save the old distribution, run node tools/lifepos-build.js in the background, check it with --check, compare the old and the new distribution with the same pooled summary as the v0.2.0 rebuild, recheck data/stats.json and the documents, run the tests.",
+    "rationale": "CHARACTER D9 rebuilds the distribution whenever the calculation or the parameters change; v0.3.0 changed the versions and the parameter hash, so the old file was reported as another version and the life-position screen could not compare.",
+    "review": null,
+    "summary": "Rebuilt data/lifepos-runs.json (1,000 runs per start year, 11 years) on the release with the expression and omakase works, so that lifepos-build --check passes for the current game versions; the in-game distribution barely moved.",
+    "unverified": [
+      "The life-position screen was not opened in the browser for this data-only change; the tests and --check cover the version match."
+    ],
+    "usage": {
+      "cost_usd": null,
+      "models": {
+        "claude-opus-5-5": {
+          "cache_creation_input_tokens": 19071,
+          "cache_read_input_tokens": 9043564,
+          "cost_basis": null,
+          "cost_usd": null,
+          "input_tokens": 32,
+          "output_tokens": 9540
+        }
+      },
+      "reason": null,
+      "scope": "session_window",
+      "status": "reported"
+    },
+    "verified": [
+      "node tools/lifepos-build.js: 11,000 runs (masters 1..11510), 16 workers, 884 s; --check was other_version before and ok after.",
+      "Old and new distribution (pooled peak since debut): 15 years median 6,547 and 6,549, 10k+ 38.8% both, 100k+ 4.7% both, 1M+ 0 runs both; 1, 5, 10 years medians 186 and 186, 1,356 and 1,357, 3,647 and 3,648.",
+      "By start year at 15 years (old and new median, 100k+ share unchanged): 2016 5,987 and 5,987 (0.0%), 2018 4,179 and 4,187 (0.3%), 2019 4,310 and 4,316 (0.2%), 2022 6,803 and 6,783 (7.0%), 2023 8,096 and 8,152 (8.8%), 2024 9,261 and 9,227 (9.5%), 2026 8,615 and 8,615 (9.7%).",
+      "888 of 1,980 month rows changed by small counts; masters, edges, seed and answer rules and the metric are unchanged.",
+      "data/stats.json carries only its own dataset version and does not depend on the game versions; checkStats still passes. CHARACTER.md and README state no distribution numbers, so no document changed.",
+      "node --test: 596 tests, 596 pass; node tools/check-names.js passes."
+    ]
+  },
+  "state": "succeeded",
+  "work_id": "w-8821390744127b38"
+}

@@ -4,7 +4,7 @@
 export const SAVE_FORMAT = 3;
 
 // ゲームの版（リリースの版と同じ）。
-export const GAME_VERSION = '0.2.0';
+export const GAME_VERSION = '0.3.0';
 
 // 核の計算を変えたら上げる。
 export const CORE_VERSION = '3';
