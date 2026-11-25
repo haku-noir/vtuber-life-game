@@ -719,6 +719,38 @@
       "class": "ゲーム設定",
       "provisional": false
     },
+    "omakase.agencyOffer": {
+      "value": {
+        "join": {
+          "base": 1.0,
+          "lean": {
+            "competitiveness": 0.3,
+            "sociability": 0.3,
+            "caution": -0.2
+          },
+          "distance": {
+            "hobby": 0.5,
+            "balanced": 1,
+            "career": 1.8
+          }
+        },
+        "keep": {
+          "base": 1.0,
+          "lean": {
+            "caution": 0.3,
+            "sociability": -0.2
+          },
+          "distance": {
+            "hobby": 1.5,
+            "balanced": 1,
+            "career": 0.6
+          }
+        }
+      },
+      "from": "OMAKASE D4",
+      "class": "仮置き",
+      "provisional": true
+    },
     "limits.history": {
       "value": 200,
       "from": "ERA D15（所属の年表の行の上限）",

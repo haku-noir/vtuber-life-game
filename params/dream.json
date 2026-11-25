@@ -153,6 +153,18 @@
       "class": "ゲーム設定",
       "provisional": false
     },
+    "omakase.offer": {
+      "value": {"accept": {"base": 1.0, "lean": {"curiosity": 0.3, "expressiveness": 0.3, "competitiveness": 0.2, "caution": -0.2}, "distance": {"hobby": 0.6, "balanced": 1, "career": 1.5}}, "smaller": {"base": 0.8, "lean": {"caution": 0.4, "planning": 0.2}}, "cheaper": {"base": 0.8, "lean": {"caution": 0.4, "planning": 0.2}}, "decline": {"base": 0.8, "lean": {"caution": 0.4}, "distance": {"hobby": 1.5, "balanced": 1, "career": 0.6}}},
+      "from": "OMAKASE D4（5つの企画の話で共通。規模を抑えて受ける smaller と費用を抑えて受ける cheaper は同じ値）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "omakase.dreamFactor": {
+      "value": 1.5,
+      "from": "OMAKASE D4（今の夢がこの企画の種類に当たるとき、受ける選択肢の重みに掛ける）",
+      "class": "仮置き",
+      "provisional": true
+    },
     "live.demand": {
       "value": {"subsRate": 0.02, "liveRate": 3, "musicRate": 0.0002, "recentWeeks": 13},
       "from": "DREAM D11（28.3）",

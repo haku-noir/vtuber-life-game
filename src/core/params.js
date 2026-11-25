@@ -6,7 +6,7 @@ import { canonicalJson, deepFreeze, hashJson } from './hash.js';
 export const PARAMS_SCHEMA = 'vtl-params-1';
 
 // 計算が使う調整値のファイル（params/<名前>.json）。画面の params/ui.json は画面が自分で読み、計算には渡さない。
-export const PARAM_FILES = Object.freeze(['core', 'person', 'era', 'activity', 'life', 'dream']);
+export const PARAM_FILES = Object.freeze(['core', 'person', 'era', 'activity', 'life', 'dream', 'expression']);
 
 // 根拠区分（パラメータ集0.2）。
 export const EVIDENCE_CLASSES = Object.freeze(['統計', '推定', '仮置き', '調査由来', 'ゲーム独自', 'ゲーム設定']);
