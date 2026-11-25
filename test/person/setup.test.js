@@ -14,7 +14,7 @@ import { PARAMS, sample, setupFor } from './support.js';
 
 const AREAS = [person, stubActivity, stubLife];
 
-// 由来の項目が受け持つ欄のパス（person と runSetup で、life・persona・characterProfile は1段下まで）。
+// 由来の項目が受け持つ欄のパス（person と runSetup で、life・persona・personaStyle・characterProfile は1段下まで）。
 function fieldPaths(obj, expand) {
   const out = [];
   for (const key of Object.keys(obj)) {
@@ -29,7 +29,7 @@ test('AT94: 全初期項目にSetupProvenance（決め方・根拠区分・上�
     const covered = { person: [...FIXED_FIELDS.person, ...DERIVED_FIELDS.person], v: [...FIXED_FIELDS.v, ...DERIVED_FIELDS.v] };
     for (const it of ITEMS) covered[it.layer].push(...it.fields);
     assert.deepEqual(fieldPaths(s.person, ['life']), covered.person.sort());
-    assert.deepEqual(fieldPaths(s.runSetup, ['persona', 'characterProfile']), covered.v.sort());
+    assert.deepEqual(fieldPaths(s.runSetup, ['persona', 'personaStyle', 'characterProfile']), covered.v.sort());
     assert.deepEqual(Object.keys(s.provenance.items), ITEMS.map((i) => i.key));
     for (const it of ITEMS) {
       const p = s.provenance.items[it.key];

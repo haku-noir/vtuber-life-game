@@ -3,7 +3,9 @@
 // 世界の項目（world.avatar.mode）は核が年代に渡す。人物は choices.worldFixed に写しを持ち、由来の vChoices に残す。
 
 import { RefusedError } from '../core/engine.js';
-import { CUSTOM, SETUP_ITEMS, UNGROUPED_KEYS, WORLD_PREFIX, setupItem } from './items.js';
+import {
+  CUSTOM, SETUP_ITEMS, STYLE_NATURAL, STYLE_NONE, STYLE_PRIMARY, STYLE_SECONDARY, UNGROUPED_KEYS, WORLD_PREFIX, setupItem,
+} from './items.js';
 import { ITEM_LABELS, appearanceLine, distanceLabel, formatLine } from './text.js';
 import { activityCandidates, fixedId, neverPair } from './vsetup.js';
 
@@ -94,6 +96,14 @@ export function candidatesOf(params, item, person = null) {
   let rows;
   switch (item.key) {
     case 'world.avatar.mode': return v.seedWorldItems['world.avatar.mode'].map((id) => ({ id, text: null }));
+    // 見せたいキャラ（EXPRESSION D3）: 主は「自然体」、副は「なし」が先頭。候補には中立的な意味と、言い換えの名前（ある候補だけ）を添える。
+    case STYLE_PRIMARY:
+    case STYLE_SECONDARY: {
+      const first = item.key === STYLE_PRIMARY
+        ? { id: STYLE_NATURAL, text: '自然体', meaning: '演じ分けず、普段の自分のまま見せる' }
+        : { id: STYLE_NONE, text: 'なし', meaning: null };
+      return [first, ...v.personaStyles.map((r) => ({ id: r.id, text: r.label, meaning: r.meaning, ...(r.altLabel ? { altText: r.altLabel } : {}) }))];
+    }
     case 'v.characterProfile.call': rows = [...v.call, v.callFanName]; break;
     case 'v.characterProfile.formerTitle': rows = [...v.occupations, ...v.statuses.filter((s) => !s.requiresFormerTitle)]; break;
     case 'v.mainActivity': rows = person ? activityCandidates(params, person) : v.mainActivity; break;
@@ -193,6 +203,19 @@ export function setupErrors(params, runSetup) {
   if (cp.call === params.v.callFanName.id && NO_FAN_NAME(params, cp)) {
     out.push(err('v.characterProfile.call', 'call_needs_fan_name', '呼びかけが「ファンネームで呼ぶ」ですが、ファンネームがありません'));
   }
+  out.push(...styleErrors(runSetup.personaStyle));
+  return out;
+}
+
+// 見せたいキャラの組の誤り（EXPRESSION D3）。矛盾する見せ方の組（クール＋PON など）は誤りにしない。
+export function styleErrors(style) {
+  const out = [];
+  if (style.secondary !== null && style.primary === STYLE_NATURAL) {
+    out.push(err(STYLE_SECONDARY, 'style_needs_primary', '見せたいキャラの主が自然体のときは、副を選べません'));
+  }
+  if (style.secondary !== null && style.secondary === style.primary) {
+    out.push(err(STYLE_SECONDARY, 'style_same', '見せたいキャラの副が主と同じです'));
+  }
   return out;
 }
 
@@ -224,6 +247,8 @@ export function currentValue(setup, key) {
   if (key === 'v.appearance') return { id: rs.appearance.id };
   if (key === 'v.mainActivity') return { id: rs.mainActivityId };
   if (key === 'v.policy') return { id: rs.policy.id };
+  if (key === STYLE_PRIMARY) return { id: rs.personaStyle.primary };
+  if (key === STYLE_SECONDARY) return { id: rs.personaStyle.secondary ?? STYLE_NONE };
   if (key === 'v.persona.label') return rs.persona.nameId === null || rs.persona.nameId === undefined ? { text: rs.persona.label } : { id: rs.persona.nameId };
   if (key === 'v.dream') {
     // 夢は固定した項目からだけ決まる（未設定なら固定はない）。
@@ -284,6 +309,9 @@ const DEPENDENTS = Object.freeze({
   'v.characterProfile.species': ['v.characterProfile.occupation', 'v.characterProfile.status', 'v.characterProfile.formerTitle', 'v.characterProfile.firstPerson'],
   'v.characterProfile.occupation': ['v.characterProfile.species', 'v.characterProfile.status', 'v.characterProfile.firstPerson'],
   'v.characterProfile.status': ['v.characterProfile.species', 'v.characterProfile.occupation', 'v.characterProfile.formerTitle', 'v.characterProfile.firstPerson'],
+  // 見せたいキャラの主と副は、引くときに互いを除くので、片方を変えたらもう片方を今の値で残す（EXPRESSION D3）。
+  [STYLE_PRIMARY]: [STYLE_SECONDARY],
+  [STYLE_SECONDARY]: [STYLE_PRIMARY],
 });
 
 function order(fixed) {
@@ -306,6 +334,11 @@ export function pickSetupItem({ params, setup, key, id, text, blank }) {
     if (!r.ok) throw new RefusedError('free_invalid', `${itemLabel(key)}: ${REASON_TEXT[r.reason]}`);
     entry = { key, how: 'free', text: r.value };
   }
+  const style = setup.runSetup.personaStyle;
+  if (key === STYLE_SECONDARY && id !== undefined && id !== STYLE_NONE) {
+    if (style.primary === STYLE_NATURAL) throw new RefusedError('style_needs_primary', '見せたいキャラの主が自然体のときは、副を選べません');
+    if (id === style.primary) throw new RefusedError('style_same', '見せたいキャラの副は、主と違う見せ方にしてください');
+  }
   const c = choicesOfSetup(setup);
   const fixed = [...c.fixed, ...c.worldFixed].filter((f) => f.key !== key);
   // 夢の空欄は「未設定」に戻すこと（自動の値なので固定を残さない）。
@@ -314,6 +347,13 @@ export function pickSetupItem({ params, setup, key, id, text, blank }) {
     if (fixed.some((f) => f.key === dep)) continue;
     const kept = keptEntry(setup, dep);
     if (kept) fixed.push(kept);
+  }
+  // 主を自然体か今の副と同じ見せ方にしたら、副は「なし」にする（主と副の組を成り立たせる。EXPRESSION D3）。
+  if (key === STYLE_PRIMARY && (id === STYLE_NATURAL || id === style.secondary)) {
+    const at = fixed.findIndex((f) => f.key === STYLE_SECONDARY);
+    const none = { key: STYLE_SECONDARY, how: 'kept', id: STYLE_NONE };
+    if (at >= 0) fixed[at] = none;
+    else fixed.push(none);
   }
   return withWorld({ entry: nextEntry(c.entry), roll: c.roll, fixed: order(fixed) });
 }
@@ -335,7 +375,8 @@ export function setupOptions({ params, setup }) {
       candidates: candidatesOf(params, item, setup.person),
       free: item.limit ? { limit: params.v.limits[item.limit], parts: item.parts ? [...item.parts] : null } : null,
       blank: item.key === 'v.characterProfile.formerTitle' || item.key === 'v.dream',
-      applicable: item.key !== 'v.characterProfile.formerTitle' || Boolean(status && status.requiresFormerTitle),
+      applicable: item.key === 'v.characterProfile.formerTitle' ? Boolean(status && status.requiresFormerTitle)
+        : item.key === STYLE_SECONDARY ? setup.runSetup.personaStyle.primary !== STYLE_NATURAL : true,
     });
   }
   return { groups: params.v.groups.map((g) => ({ id: g.id, label: g.label, items: [...g.items] })), items };

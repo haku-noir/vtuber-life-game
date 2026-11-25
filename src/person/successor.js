@@ -1,6 +1,7 @@
 // 後継の名義のVの設定（ERA D8、仕様15.2）。差込口 personaInit の中身。
 // 名前は台帳のテスト用のIDのうち、この人生でまだ使っていないもの。見た目は前の名義と違う組を選ぶ。
-// 見せたいキャラは自然体、キャラ設定は開始時と同じ規則で引く（乱数は世界シードと名義の id の鍵）。
+// キャラ設定は開始時と同じ規則で引く（乱数は世界シードと名義の id の鍵）。見せたいキャラは持たない（後継の名義の見せ方は
+// 公開表現の領域の履歴にあり、前の名義から引き継ぐか、転換期の見直しで選び直す。EXPRESSION D10）。
 // 人物（中の人）の値は変えない。
 
 import { hash32 } from '../core/hash.js';
@@ -23,7 +24,6 @@ export function buildSuccessor(ctx, { personaId, fromPersona }) {
     label: name.value,
     nameId: name.id,
     appearance: { id: look.id, hair: look.value.hair, outfit: look.value.outfit, color: look.value.color },
-    personaStyle: { primary: v.personaStyleDefault.primary, secondary: v.personaStyleDefault.secondary },
     characterProfile: drawn.characterProfile,
     characterFacts: drawn.characterFacts,
   };

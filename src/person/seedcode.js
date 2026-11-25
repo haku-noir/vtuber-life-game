@@ -1,5 +1,5 @@
 // たねコード（CHARACTER D7、仕様33.5）。「VTL5-」に続く4文字の組（1組19ビット）と検査文字1つ。
-// 中身（書式1）: 書式の版（4ビット）、生成器の印（19ビット。核が作って渡す）、人物・V・世界のシード（各32ビット）、
+// 中身（書式2。見せたいキャラの2項目を足した版）: 書式の版（4ビット）、生成器の印（19ビット。核が作って渡す）、人物・V・世界のシード（各32ビット）、
 // 引き直しの回数（ガンマ符号）、固定した項目の数（ガンマ符号）と、各項目の番号（5ビット）・決め方（2ビット）・候補の番号。
 // 自由入力の項目は番号と決め方だけを入れ、語は入れない（読込み側で自動の候補に戻る）。
 
@@ -10,7 +10,7 @@ import { drawName } from './vsetup.js';
 
 export const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 export const PREFIX = 'VTL5';
-export const FORMAT = 1;
+export const FORMAT = 2;
 const GROUP_BITS = 19;
 const GROUP_CHARS = 4;
 const HOW_CODES = Object.freeze(['pick', 'kept', 'blank', 'free']);

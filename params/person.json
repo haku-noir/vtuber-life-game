@@ -1658,7 +1658,9 @@
             "v.characterProfile.family",
             "v.characterProfile.occupation",
             "v.characterProfile.status",
-            "v.characterProfile.formerTitle"
+            "v.characterProfile.formerTitle",
+            "v.personaStyle.primary",
+            "v.personaStyle.secondary"
           ]
         },
         {
@@ -2079,6 +2081,54 @@
         "secondary": null
       },
       "from": "P-18、仕様30.4 見せたいキャラの既定「自然体」",
+      "class": "ゲーム設定",
+      "provisional": false
+    },
+    "v.personaStyleDraw": {
+      "value": {"naturalShare": 0.5, "secondaryShare": 0.5},
+      "from": "EXPRESSION D3（ランダム変更で見せたいキャラを引くときの、主を自然体にする割合と副を足す割合。QS1は自然体）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "v.personaStyles": {
+      "value": [
+        {"id": "PT01", "label": "かわいい", "meaning": "親しみや柔らかな反応を見せる"},
+        {"id": "PT02", "label": "PON", "meaning": "軽い勘違いや言い間違いを、演出として笑いにする"},
+        {"id": "PT03", "label": "クール", "meaning": "落ち着いた、控えめな感情表現"},
+        {"id": "PT04", "label": "かっこいい", "meaning": "決断と頼もしさ、見せ場で堂々とした反応"},
+        {"id": "PT05", "label": "面白い", "meaning": "ボケとツッコミ、意外な例えと間"},
+        {"id": "PT06", "label": "真面目", "meaning": "丁寧な説明、準備、約束を大事にする見せ方"},
+        {"id": "PT07", "label": "清楚", "meaning": "上品で穏やか、丁寧な言葉選び"},
+        {"id": "PT08", "label": "HENTAI", "meaning": "強いオタク熱量や、全年齢で収まる際どい冗談の演技", "altLabel": "オタク全開"},
+        {"id": "PT09", "label": "メンヘラ", "meaning": "さみしがり・反応を気にする、重めの言い回しの演技", "altLabel": "さみしがり"},
+        {"id": "PT10", "label": "ギャル", "meaning": "明るい距離感、くだけた言葉、おしゃれな見せ方"},
+        {"id": "PT11", "label": "破天荒", "meaning": "思いがけない企画、自由な発想、大胆な振る舞い"},
+        {"id": "PT12", "label": "バケモノ", "meaning": "規格外・人外・不思議な存在としての演技", "altLabel": "人外キャラ"},
+        {"id": "PT13", "label": "元気・熱血", "meaning": "勢いと前向きな呼びかけ、熱い応援"},
+        {"id": "PT14", "label": "おっとり・癒やし", "meaning": "ゆっくりした間と、安心できる受け答え"},
+        {"id": "PT15", "label": "人見知り・シャイ", "meaning": "初対面には慎重で、少しずつ打ち解ける"},
+        {"id": "PT16", "label": "世話焼き・姉御／兄貴肌", "meaning": "相手を助け、場を整える"},
+        {"id": "PT17", "label": "オタク・研究熱心", "meaning": "好きな題材になると細かく語る"},
+        {"id": "PT18", "label": "お嬢様・王子様", "meaning": "優雅な口調と儀礼的な振る舞い"},
+        {"id": "PT19", "label": "厨二・ミステリアス", "meaning": "独自の世界観と、含みのある言い方"},
+        {"id": "PT20", "label": "小悪魔・からかい上手", "meaning": "軽い冗談で反応を引き出す"},
+        {"id": "PT21", "label": "ツンデレ", "meaning": "素直でない言い方と気遣いの組み合わせ"},
+        {"id": "PT22", "label": "負けず嫌い", "meaning": "勝負への集中と、再挑戦の熱"},
+        {"id": "PT23", "label": "論理派・解説役", "meaning": "順序立てて、仕組みを説明する"},
+        {"id": "PT24", "label": "ドライ・辛口ツッコミ", "meaning": "短く鋭い返しと、淡々とした笑い"},
+        {"id": "PT26", "label": "聞き上手・相談役", "meaning": "視聴者の話を受け止め、まとめて返す"},
+        {"id": "PT27", "label": "メイド・執事", "meaning": "丁寧な敬語と、仕える側の呼びかけ"},
+        {"id": "PT28", "label": "おじさん・おばあちゃん系", "meaning": "年長者の口調、昔話、ゆったりした助言"},
+        {"id": "PT29", "label": "天然・ふわふわ", "meaning": "柔らかな反応と、意外な連想"},
+        {"id": "PT30", "label": "マイペース・ゆるい", "meaning": "間が長く、予定を急がない"},
+        {"id": "PT31", "label": "尊大・王様／女王", "meaning": "偉そうな一人称と口調、寛大な振る舞い"},
+        {"id": "PT32", "label": "怖がり・ビビり", "meaning": "ホラーなどで驚き、慎重になる"},
+        {"id": "PT33", "label": "ダウナー・気だるげ", "meaning": "低めのテンションと、ぼそっとした返し"},
+        {"id": "PT34", "label": "努力家・ストイック", "meaning": "練習や準備の過程を見せる"},
+        {"id": "PT35", "label": "自信家・自称かわいい", "meaning": "堂々とした自己紹介と、自画自賛の冗談"},
+        {"id": "PT36", "label": "先生・教え役", "meaning": "講義の口調で問題を出し、要点をまとめる"}
+      ],
+      "from": "仕様30.4、35.2、P-01、P-02（id・名前・言動への反映を短くした意味）、EXPRESSION D3（言い換えの名前。公開表現の候補表 styles の写しで、試験が一致を確かめる。PT25は後の版）",
       "class": "ゲーム設定",
       "provisional": false
     },
