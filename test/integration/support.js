@@ -4,8 +4,8 @@
 
 import { AREAS } from '../../src/areas.js';
 import { startRun } from '../../src/core/engine.js';
-import { seedsFromMaster } from '../../src/core/rng.js';
-import { pickSetupItemWith, quickStartWith } from '../../src/core/setup.js';
+import { keyedUniform, seedsFromMaster } from '../../src/core/rng.js';
+import { pickSetupItemWith, quickStartWith, rerollSetupWith } from '../../src/core/setup.js';
 import { answerKeyed } from '../helpers/game.js';
 import { loadParamFiles } from '../helpers/params.js';
 
@@ -206,4 +206,60 @@ export function findChoiceSeed(policyName, choiceId, optionId, { from = 1, to = 
     }
   }
   throw new Error(`no seed chose ${choiceId} ${optionId}`);
+}
+
+// 公開表現の測定（EXPRESSION D15）の見直しの答え方: 転換期の選択の「キャラの続け方を見直す（任意）」に、選択ごとに決まった
+// 乱数で答える。勧めているときは選べる見直しから一様に、勧めていないときは1割だけ既定でない見直しを選ぶ（ほかは送らない）。
+// 別の見せ方は候補から一様に引く（副はなし）。送った見直しを tally に数える。
+export function reviewKeyed(seed, tally) {
+  return (game, pending) => {
+    const v = game.view('expression.review');
+    if (!v.offered) return;
+    tally.offered += 1;
+    if (v.suggested) tally.suggested += 1;
+    const u = keyedUniform(seed, 'review', pending.decisionId);
+    const modes = v.modes.map((m) => m.id);
+    let mode = null;
+    if (v.suggested) mode = modes[Math.floor(u * modes.length)];
+    else if (u < 0.1) {
+      const others = modes.filter((m) => m !== 'keep');
+      mode = others[Math.floor((u / 0.1) * others.length)];
+    }
+    if (!mode) return;
+    const args = { decisionId: pending.decisionId, mode };
+    if (mode === 'restyle') {
+      const list = v.candidates.filter((c) => !(v.current && c.id === v.current.primary));
+      args.primary = list[Math.floor(keyedUniform(seed, 'restyle', pending.decisionId) * list.length)].id;
+      args.secondary = null;
+    }
+    game.act('expression.style.review', args);
+    tally.sent[mode] = (tally.sent[mode] ?? 0) + 1;
+  };
+}
+
+// 公開表現の測定の人生: QS1（自然体）か、見せたいキャラをランダム変更（見た目と活動方針を残して1回引き直し）で引いた開始設定で、
+// おまかせを切ったまま・開始の直後に入れて結果まで動かす。止まった選択は answerKeyed で答え、見直しは reviewKeyed で答える。
+export function runExpressionLife(seed, { drawn = false, on = false } = {}) {
+  const params = loadParamFiles();
+  let setup = setupFor(seed, params);
+  if (drawn) setup = rerollSetupWith({ params, setup, locks: ['look', 'policy'], areas: AREAS });
+  const answer = answerKeyed(seed);
+  const tally = { offered: 0, suggested: 0, sent: {} };
+  const review = reviewKeyed(seed, tally);
+  const t0 = performance.now();
+  const game = startRun({ params, setup, areas: AREAS, options: { strict: false } });
+  if (on) game.act('core.omakase', { on: true });
+  const stops = [];
+  for (let i = 0; i < 20000 && (game.status === 'RUNNING' || game.status === 'CHOICE'); i += 1) {
+    if (game.status === 'CHOICE') {
+      const p = game.state.pending;
+      stops.push(p.choiceId);
+      review(game, p);
+      game.choose(p.decisionId, answer(p));
+    } else game.advance();
+  }
+  if (game.status === 'EPILOGUE') game.finishEpilogue();
+  const runMs = performance.now() - t0;
+  const text = game.save();
+  return { seed, drawn, on, setup, game, stops, review: tally, runMs, saveBytes: Buffer.byteLength(text, 'utf8') };
 }
