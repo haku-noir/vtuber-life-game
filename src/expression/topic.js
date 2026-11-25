@@ -1,9 +1,10 @@
 // 話題化・誤解・修復（EV14。EXPRESSION D11）。公開した場面を文脈に月 topic.monthly で起こり、
+// 起こる日もその後の予定の日も、元から境界である週の始まりにする（予定の日は境界を増やし、期間の区切りが変わって数が変わるため）。
 // heavyShare の割合で誤解が広がる重い局面にして、止まる重大な選択 expression.topic.heavy で対処を選ぶ。
 // 重い局面は生活の重い出来事と同じ扱い（supportCard、priority 3、非公開、omakase を持たない＝おまかせでも止まる）。
 // どの局面も登録者・再生・同接・収支を変えず、新しい再生の経路を作らない。私生活の推測を話題にしない（12.5、12.6、31.5）。
 
-import { nextWeekStart } from '../core/calendar.js';
+import { monthIndex, nextMonthStart, nextWeekStart } from '../core/calendar.js';
 import { AREA, currentPersonaOf, monthsBetween, sliceOf, subscribersOf } from './common.js';
 import { isSceneRecord } from './scenes.js';
 
@@ -62,13 +63,30 @@ function dayAfter(ctx, [lo, hi], purpose, key) {
   return nextWeekStart(ctx.state.run.startDate, d - 1);
 }
 
+// 月初（公開表現の月初の計画）に、その月の話題化を月の確率で引き、当たれば月の中の週の始まりの1日に予定する。
+// 鍵はデビューの月を0とする月の番号（別年代の人生でも k 番目の月は同じ一様乱数。ERA D11）。
+export function planTopic(ctx) {
+  const x = sliceOf(ctx.state);
+  if (x.topicDay !== null || !eligibleTopic(ctx)) return;
+  const k = `m${monthIndex(ctx.state.run.startDate, ctx.date) - 1}`;
+  if (!ctx.rng.chance(ctx.params.topic.monthly, 'topicMonth', k)) return;
+  const end = Math.min(nextMonthStart(ctx.date), ctx.state.run.endDate);
+  const days = [];
+  for (let d = nextWeekStart(ctx.state.run.startDate, ctx.date); d < end; d = nextWeekStart(ctx.state.run.startDate, d)) days.push(d);
+  if (days.length === 0) return;
+  const day = days[Math.floor(ctx.rng.uniform('topicDay', k) * days.length)];
+  x.topicDay = day;
+  ctx.schedule.event(TOPIC_ID, day, {});
+}
+
 export const TOPIC_EVENTS = Object.freeze([
+  // 話題になった（月初に予定した日にだけ起こる）。
   {
-    id: TOPIC_ID, version: 1, category: 'daily', track: 'v', trigger: 'monthly', visibility: 'public', textKey: TOPIC_ID,
-    weight: 'topic.monthly',
-    eligible: eligibleTopic,
+    id: TOPIC_ID, version: 1, category: 'daily', track: 'v', trigger: 'monthly', weight: 0, visibility: 'public', textKey: TOPIC_ID,
+    eligible: (ctx) => sliceOf(ctx.state).topicDay === ctx.date && eligibleTopic(ctx),
     apply: (ctx) => {
       const x = sliceOf(ctx.state);
+      x.topicDay = null;
       const p = currentPersonaOf(ctx.state);
       const context = contextOf(ctx, p.id) ?? { kind: 'scene', id: null, scene: 'release', work: null };
       const heavy = ctx.rng.chance(ctx.params.topic.heavyShare, 'topicHeavy', ctx.date);
@@ -150,4 +168,5 @@ export const TOPIC_HEAVY_CHOICE = Object.freeze({
 export function clearStaleTopic(ctx) {
   const x = sliceOf(ctx.state);
   if (x.topic !== null && x.topic.day < ctx.date) x.topic = null;
+  if (x.topicDay !== null && x.topicDay < ctx.date) x.topicDay = null;
 }

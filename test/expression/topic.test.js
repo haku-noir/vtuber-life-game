@@ -7,7 +7,7 @@ import { allLineTexts } from '../../src/expression/lines.js';
 import { allReactionTexts } from '../../src/expression/reactions.js';
 import { allNarrationSamples, render } from '../../src/expression/text.js';
 import { answerKeyed } from '../helpers/game.js';
-import { BANNED, XP, numbersOf, records, runLife, setupWith, startLife, xOf } from './support.js';
+import { BANNED, XP, numbersOf, paramsWith, records, runLife, setupWith, startLife, xOf } from './support.js';
 
 const HEAVY = 'expression.topic.heavy';
 
@@ -31,9 +31,10 @@ test('expression: 話題化の重い局面は生活の重い出来事と同じ�
   assert.equal(c.omakase ?? null, null);
   assert.equal(c.priority, 3);
   assert.equal(c.visibility, 'private');
+  // 話題化は公開表現の月初の計画が月の確率で引いて週の始まりに予定し、核の月ごとの抽選では起こらない（重み0）。
   const topic = t.eventDefs.get('expression.topic');
-  assert.equal(topic.trigger, 'monthly');
-  assert.equal(topic.weight, 'topic.monthly');
+  assert.equal(topic.weight, 0);
+  assert.ok(t.steps.monthOpen.some((s) => s.area === 'expression'));
   assert.equal(XP.topic.monthly, 0.01);
   assert.equal(XP.topic.cooldownMonths, 12);
   for (const k of ['situation', 'explain', 'quiet', 'consult']) assert.ok(render(`${HEAVY}.${k}`, {}).length > 0, k);
@@ -73,6 +74,27 @@ test('expression: 重い局面の対処は数を変えず、説明を選ぶと�
   // 重い局面の記録には反応を作らない。
   const ids = repaired.map((e) => e.id);
   assert.deepEqual(game.view('expression.reactions', { ids }), {});
+});
+
+// 最初の選択肢で結果まで進める。
+const firstOption = (p) => p.instance.options[0].id;
+
+test('expression: 話題化を起こした人生と起こさない人生で、週の記録・台帳・登録者・能力が同じ（起こる日と予定の日は週の始まり）', () => {
+  const none = paramsWith({ 'topic.monthly': 0 });
+  const light = paramsWith({ 'topic.monthly': 1, 'topic.heavyShare': 0 });
+  const heavy = paramsWith({ 'topic.monthly': 1, 'topic.heavyShare': 1 });
+  for (const [m, forced] of [[3, light], [8, light], [3, heavy]]) {
+    const setup = setupWith(m);
+    const a = runLife(startLife(setup, forced), { answer: firstOption });
+    const b = runLife(startLife(setup, none), { answer: firstOption });
+    const topics = records(a, 'expression.topic');
+    assert.ok(topics.length >= 3, `seed ${m}: ${topics.length} topics`);
+    assert.equal(records(b, 'expression.topic').length, 0);
+    for (const e of [...topics, ...records(a, 'expression.topic.settled'), ...records(a, 'expression.topic.repaired')]) {
+      assert.equal((e.date - a.state.run.startDate) % 7, 0, `${e.textKey} on a week start`);
+    }
+    assert.deepEqual(numbersOf(a), numbersOf(b), `seed ${m}`);
+  }
 });
 
 test('AT84（一部）: 発言・出来事の文・反応・選択の文に、私生活・中の人の推測・病名・障害・性的な語・知能の語・本性の断定の語がない', () => {

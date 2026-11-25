@@ -10,12 +10,13 @@ import { scanScenes } from './scenes.js';
 import { initSlice, validateSlice } from './state.js';
 import { summarySection } from './summary.js';
 import { line, render } from './text.js';
-import { TOPIC_EVENTS, TOPIC_HEAVY_CHOICE, clearStaleTopic } from './topic.js';
+import { TOPIC_EVENTS, TOPIC_HEAVY_CHOICE, clearStaleTopic, planTopic } from './topic.js';
 import { cardView, stylesSetupView } from './views.js';
 
 function openMonth(ctx) {
   clearStaleTopic(ctx);
   planReviews(ctx);
+  planTopic(ctx);
 }
 
 export default {

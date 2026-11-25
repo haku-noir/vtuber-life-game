@@ -41,6 +41,7 @@ export function initSlice(ctx) {
     suggestedSince: null,
     pending: [],
     topic: null,
+    topicDay: null,
     lastTopicDay: null,
     scan: { lastId: null, weeks: 0, decisions: 0 },
   };
@@ -74,6 +75,7 @@ export function validateSlice(state, params) {
   if (!x.acting || !isNum01(x.acting.exp)) problems.push('acting.exp must be in [0, 1]');
   if (!isIntOrNull(x.suggestedSince)) problems.push('suggestedSince must be a day or null');
   if (!isIntOrNull(x.lastTopicDay)) problems.push('lastTopicDay must be a day or null');
+  if (!isIntOrNull(x.topicDay)) problems.push('topicDay must be a day or null');
   if (!x.scan || !['weeks', 'decisions'].every((k) => Number.isSafeInteger(x.scan[k]) && x.scan[k] >= 0) || !(x.scan.lastId === null || typeof x.scan.lastId === 'string')) problems.push('scan pointers are invalid');
   const ids = new Set(state.personas.map((p) => p.id));
   for (const [id, entry] of Object.entries(x.personas ?? {})) {

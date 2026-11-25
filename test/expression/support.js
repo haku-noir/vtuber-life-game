@@ -21,8 +21,15 @@ export function setupWith(master, style = null) {
   return setup;
 }
 
-export function startLife(setup) {
-  return startRun({ params: PARAMS, setup, areas: AREAS, options: { strict: false } });
+export function startLife(setup, params = PARAMS) {
+  return startRun({ params, setup, areas: AREAS, options: { strict: false } });
+}
+
+// 公開表現の調整値だけを変えた調整値のファイル一式（値は { 名前: 値 }）。
+export function paramsWith(values) {
+  const p = JSON.parse(JSON.stringify(PARAMS));
+  for (const [name, value] of Object.entries(values)) p.expression.entries[name].value = value;
+  return p;
 }
 
 // 結果まで進める。onChoice(game, pending) が true を返したら、その選択は onChoice の中で答えたことにする。
