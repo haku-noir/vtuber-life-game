@@ -135,6 +135,7 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 - `review.choiceIds` の初期値: 生活の `life.job.fulltime`（専業化）、`life.home.move`（上京）、`life.rest.return`（長期休止からの復帰）、`life.family.return`（育児休業からの復帰）、`life.end.consider`（活動の区切り。範囲Aの設計が転生の選択肢をここに足す）、範囲Aの所属の選択 `era.agency.offer`（事務所からの誘い）、`era.audition`（オーディション）、`era.independence`（独立）、`era.agency.dissolve`（事務所の解散）。範囲Aの id は範囲Aの設計（ERA.md）が最終の名前を決め、違っていれば実装で合わせる。
 - 見直しで選べるもの: 変えない（既定）／保留する／未設定に戻す／新しい夢を決める（候補の一覧から）／（チャンネルの夢で、名義が替わり得る選択 `review.followChoiceIds` = `life.end.consider`、`era.audition`、`era.independence`、`era.agency.dissolve` のとき）新しいチャンネルで目指す（`dream.follow`。名義が替わらなければ何も起きない）。
 - 夢の操作はどれも、選択待ちの間（CHOICE）にも、走っている間（RUNNING）にもできる。後日談と結果の後はできない。
+- 夢の見直しの欄は選択の対話の中にあるので、おまかせで決めた転換期の選択には出ない（OMAKASE D6）。夢はそのまま残り、夢の画面からいつでも見直せる。
 
 ### D6: 到達の記録は夢と別に、確定した器の値と夢の領域の記録だけから、結果の反映の段階の最後で一度だけ作る
 
@@ -193,6 +194,7 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 
 - 重大選択の選択肢は2〜3つで、「分かっていること」に費用・時間・日付・受取の条件を書き、成功・選考の確率や増加率を書かない（12.4）。`build` で費用・日付・会場・条件を固定し、`apply` は固定した値と回答の後の抽選（キー `dream|apply|<decisionId>|<optionId>|<用途>`）だけを使う（付録A.1、ARCHITECTURE D6）。
 - 日の決まった節目（準備の始まり、告知、開催・放送・公開、延期、中止、記録の動画の公開）は、期間の進行の夢の番号15で、その期間 `[from, to)` に入る日の分を、その日の日付で処理する。夢の領域が作る公開物は活動（番号20〜29）より前に公開されるので、活動は同じ期間に取り込んで公開の日から再生を計算できる。準備の進み具合の判断には、前の期間までに受け取った時間を使う。
+- 5つの企画の話はおまかせの対象で（OMAKASE D1）、選択の定義に `omakase.pick` を持つ。`pick` は選択肢ごとに調整値 `omakase.offer`（5つで共通。OMAKASE D4 の表）の規則を核の `ctx.omakase.score` に渡す。今の夢がその企画の種類に当たる（`offers.dreamKinds` の対応。D9 の先に出す順と同じ）なら、受ける選択肢（`accept`・`smaller`・`cheaper`）の重みに `omakase.dreamFactor`（1.5）を掛け、理由の先頭に「夢に近い話」（`dream.omakase.near`）を置く。払えない規模は `build` が出さないので費用は見ない。使うのは選択待ちの選択肢、本人の今の夢、核が渡す基本気質と活動との距離感だけで、企画の結果の計算は変えない。
 - 断っても罰を与えない。断った企画も記録に残す（`declined`）。重大選択が核の月の上限や条件の不成立で取り消されたら（核の `state.decisions` の取り消し）、企画を `cancelled`（理由 `not_presented`）にする。
 - 小さなゲスト出演（28.6「少人数でも会えた公演」）は重大選択にせず、条件が合えば自動で引き受ける（費用0、週2時間、謝礼あり）。種類 `live`、役割 `guest`、主催の形 `organizer` の企画として同じ表で動き、公演の記録を作る。
 - 非公認のファンゲーム（28.5）は企画にせず、公開の出来事「ファンが小さなゲームを作った」だけを記録する（D6の `official_game` の記録を作らない。AT54）。
@@ -384,6 +386,7 @@ v0.1.0 は、1タップで始めた一つの人生を結果まで観察できる
 | `achievements.subscribers`、`achievements.originalViews` | [100000, 500000, 1000000]、[1000000, 5000000, 10000000] | P-05 D06〜D11 | false |
 | `venues` | D11の表（種類ごとに収容、準備の月数、週の準備時間、チケット、予算、出演料、主催の形の重み） | DREAM D11 | true |
 | `offers.dreamKinds` | `performance`→[live]、`credit`→[anime]、`song`→[song, anime]、`game`→[game]、`subscribers`→[] | DREAM D9 | false |
+| `omakase.offer`、`omakase.dreamFactor` | 選択肢の id（`accept`、`smaller`、`cheaper`、`decline`）から規則 `{ base, lean, distance }` への表（OMAKASE D4 の表。`smaller` と `cheaper` は同じ値）、1.5 | OMAKASE D4 | true |
 | `offers.<種類>` | D9の表（条件の値、月ごとの確率、再提案の間隔） | DREAM D9 | true |
 | `offers.queueMax`、`queueMonths`、`order` | 3、3、[live, song, anime, game, voice] | DREAM D9 | false |
 | `live.demand` | `subsRate` 0.02、`liveRate` 3、`musicRate` 0.0002、`recentWeeks` 13 | DREAM D11（28.3） | true |

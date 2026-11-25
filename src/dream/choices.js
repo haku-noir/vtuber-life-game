@@ -5,6 +5,7 @@
 
 import { addMonths, toIso } from '../core/calendar.js';
 import { sliceOf } from './common.js';
+import { defOf } from './defs.js';
 import { chosenVenue, ownCost } from './live.js';
 import { moveProject, personaNow, planHours, projectById, receive, reserveFor } from './projects.js';
 
@@ -174,9 +175,34 @@ function apply(ctx, inst, optionId) {
   return { args: { optionId, projectId: p.id, kind: p.kind }, visibility: 'private' };
 }
 
+// ---- おまかせ（OMAKASE D1、D3、D4） ----
+// 選択肢ごとに調整値 omakase.offer の規則を核の score に渡す。今の夢がこの企画の種類に当たる（offers.dreamKinds）なら、
+// 受ける選択肢の重みに omakase.dreamFactor を掛け、理由の先頭に「夢に近い話」を置く。払えない規模は build が出さないので
+// 費用は見ない。使うのは選択待ちの選択肢、本人の今の夢、核が ctx.omakase に置く気質・距離感だけ。
+
+function nearDream(ctx, kind) {
+  const d = sliceOf(ctx.state);
+  const cur = d.currentId === null ? null : d.dreams.find((m) => m.id === d.currentId);
+  const def = cur && cur.status === 'ACTIVE' ? defOf(ctx.params, cur.definitionId) : null;
+  return def !== null && (ctx.params.offers.dreamKinds[def.kind] ?? []).includes(kind);
+}
+
+function offerPick(ctx, inst, kind) {
+  const rules = ctx.params.omakase.offer;
+  const near = nearDream(ctx, kind);
+  return {
+    options: inst.options.map((o) => {
+      if (!rules[o.id]) throw new RangeError(`dream params omakase.offer has no rule ${o.id}`);
+      const { weight, because } = ctx.omakase.score(rules[o.id]);
+      if (!near || o.id === 'decline') return { id: o.id, weight, because };
+      return { id: o.id, weight: weight * ctx.params.omakase.dreamFactor, because: [{ textKey: 'dream.omakase.near', args: {} }, ...because] };
+    }),
+  };
+}
+
 export function registerChoices(reg) {
   for (const kind of KINDS) {
     const id = `dream.${kind}.offer`;
-    reg.choice({ id, version: 1, track: 'v', textKey: id, visibility: 'private', eligible, build, apply });
+    reg.choice({ id, version: 1, track: 'v', textKey: id, visibility: 'private', eligible, build, apply, omakase: { pick: (ctx, inst) => offerPick(ctx, inst, kind) } });
   }
 }

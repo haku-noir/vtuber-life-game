@@ -259,6 +259,8 @@ const OTHER = {
   'dream.summary.endOngoing': (a) => `夢「${a.title}」を、引き続き目指している`,
   'dream.summary.achievement': (a) => a.text,
   'dream.summary.achievementsTitle': () => '届いた節目',
+  // おまかせの理由の行（OMAKASE D4。核の理由の行の前に置く）。
+  'dream.omakase.near': () => '夢に近い話',
 };
 
 export function render(textKey, args = {}) {

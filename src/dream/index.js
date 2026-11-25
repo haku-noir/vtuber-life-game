@@ -15,7 +15,7 @@ import {
 
 export default {
   id: 'dream',
-  version: '2',
+  version: '3',
   register(reg) {
     reg.slice({ init: initSlice, validate: validateSlice });
     for (const op of OPERATIONS) reg.operation(op);
