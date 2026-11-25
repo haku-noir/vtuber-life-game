@@ -208,6 +208,15 @@ li.event time { color: var(--muted); font-size: 0.875rem; white-space: nowrap; }
 .badge.origin-staged { border: 1px solid var(--badge-text); }
 .badge.origin-spontaneous { border: 1px dashed var(--badge-text); }
 .side-expression h4 { margin: 0.5rem 0 0.25rem; font-size: 1rem; }
+/* 横の欄のカードの項目（演じたい像・慣れ・初めて見た人の印象・呼び名）は1行に1組だけ並べる。欄は狭く文字の大きさでも
+   幅が変わるので、カードの幅が文字の大きさに対して足りないときは項目の名前の下に値を置き、値を細く折り返さない。 */
+.side-expression { container-type: inline-size; }
+.side-expression dl.pairs.compact { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.side-expression dl.pairs.compact dd { margin-bottom: 0.35rem; }
+@container (min-width: 17em) {
+  .side-expression dl.pairs.compact { grid-template-columns: max-content minmax(0, 1fr); gap: 0.15rem 0.75rem; }
+  .side-expression dl.pairs.compact dd { margin-bottom: 0; }
+}
 .style-review .style-picks { display: grid; gap: 0.25rem; }
 .style-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; }
 .style-pick select { max-width: 100%; }

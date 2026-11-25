@@ -4,7 +4,7 @@
 
 import { h, button } from './h.js';
 import { formatDateJa } from '../app/format.js';
-import { ORIGIN_LABELS, reactionLimit, styleChoices } from '../app/expression-model.js';
+import { ORIGIN_LABELS, reactionLimit, sideSummary, styleChoices } from '../app/expression-model.js';
 
 function styleLine(style) {
   const parts = [style.primary, style.secondary].filter(Boolean);
@@ -42,7 +42,7 @@ export function expressionCardBody(card, { open = true } = {}) {
 export function expressionSide(ctrl, card, open) {
   return h('section', { class: 'side-expression', 'aria-labelledby': 'side-expression' },
     h('h2', { id: 'side-expression' }, 'キャラと印象'),
-    card ? h('p', { class: 'note' }, `${card.style.label}・${card.stage}${card.nicknames.length ? `・呼び名「${card.nicknames[card.nicknames.length - 1].word}」` : ''}`) : null,
+    card ? h('p', { class: 'note' }, sideSummary(card)) : null,
     button(open ? '閉じる' : '詳しく見る', () => ctrl.dispatch('toggleExpression'), { class: 'quiet', 'aria-expanded': open ? 'true' : 'false', dataset: { focusKey: 'expression-toggle' } }),
     open ? h('div', { class: 'expression-card' }, expressionCardBody(card, { open: true })) : null);
 }

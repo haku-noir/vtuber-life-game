@@ -13,8 +13,9 @@ import { defaultSettings } from '../../ui/app/settings.js';
 import { buildSetupScreen } from '../../ui/app/setup-model.js';
 import { buildCompare } from '../../ui/app/compare-model.js';
 import {
-  aliasPairs, aliasText, initialStyleReview, missingReactionIds, reactionLimit, styleReviewArgs, withReactions,
+  aliasPairs, aliasText, initialStyleReview, missingReactionIds, reactionLimit, sideSummary, styleReviewArgs, withReactions,
 } from '../../ui/app/expression-model.js';
+import { readText, stripComments } from '../helpers/source.js';
 
 const params = loadParamFiles();
 const ui = unwrapUiParams(readJson('params/ui.json'));
@@ -201,4 +202,28 @@ test('AT73（一部）: 比較の画面の前提に始めの見せ方と見直�
   const review = m.premise.rows.find((r) => r.label === '見せ方の見直し');
   assert.deepEqual([start.base, start.alt, start.changed], ['クールで始めた', 'クールで始めた', false]);
   assert.deepEqual([review.base, review.alt, review.changed], ['なし', '2026年05月 自然な見せ方にした', true]);
+});
+
+test('expression-model: 横の欄のカードの一行は、慣れの文が演じたい像の名前と同じ（自然体）なら慣れを省き、同じ語を二度並べない', () => {
+  const card = (label, stage, words = []) => ({ style: { label }, stage, nicknames: words.map((word) => ({ word, date: '2020-01-01' })) });
+  assert.equal(sideSummary(card('自然体', '自然体')), '自然体');
+  assert.equal(sideSummary(card('自然体', '自然体', ['職人', '早口の人'])), '自然体・呼び名「早口の人」');
+  assert.equal(sideSummary(card('クール', 'まだ慣れない')), 'クール・まだ慣れない');
+  assert.equal(sideSummary(card('素も見せるクール', '板についた', ['職人'])), '素も見せるクール・板についた・呼び名「職人」');
+  assert.equal(sideSummary(null), null);
+});
+
+test('画面: 横の欄の「キャラと印象」のカードは一行を sideSummary で作り、項目を1行に1組だけ並べ、カードの幅が足りなければ名前の下に値を置く', () => {
+  const dom = stripComments(readText('ui/dom/expression.js'));
+  assert.match(dom, /h\('p', \{ class: 'note' \}, sideSummary\(card\)\)/);
+  assert.doesNotMatch(dom, /card\.style\.label\}・\$\{card\.stage/);
+  const css = readText('ui/style.css').replace(/\r\n/g, '\n');
+  assert.match(css, /\.side-expression \{ container-type: inline-size; \}/);
+  // 初めは1列（名前の下に値）。カードの幅が文字の大きさに対して足りるときだけ、名前と値の2列にする。4列にはしない。
+  assert.match(css, /\n\.side-expression dl\.pairs\.compact \{ grid-template-columns: minmax\(0, 1fr\); gap: 0; \}/);
+  const container = css.match(/@container \(min-width: (\d+)em\) \{\n([^}]*\})/);
+  assert.ok(container, '@container の規則がある');
+  assert.match(container[2], /\.side-expression dl\.pairs\.compact \{ grid-template-columns: max-content minmax\(0, 1fr\);/);
+  const sideRules = css.split('\n').filter((line) => line.includes('.side-expression dl'));
+  assert.ok(sideRules.every((line) => (line.match(/minmax|max-content/g) ?? []).length <= 2), sideRules.join('\n'));
 });

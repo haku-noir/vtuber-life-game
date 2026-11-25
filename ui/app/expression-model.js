@@ -22,6 +22,17 @@ export function reactionLimit(density, fewShown) {
   return Infinity;
 }
 
+// 横の欄のカードの一行（演じたい像・慣れ・最新の呼び名を「・」でつなぐ）。慣れの文が演じたい像の名前と同じとき
+// （自然体なら慣れも「自然体」）は慣れを省き、同じ語を二度並べない。
+export function sideSummary(card) {
+  if (!card) return null;
+  const parts = [card.style.label];
+  if (card.stage && card.stage !== card.style.label) parts.push(card.stage);
+  const last = card.nicknames.length ? card.nicknames[card.nicknames.length - 1] : null;
+  if (last) parts.push(`呼び名「${last.word}」`);
+  return parts.join('・');
+}
+
 // 演出か自然な反応かの小さな印（EXPRESSION D6。表示の補助で、記録の文には書かない）。
 export const ORIGIN_LABELS = Object.freeze({ staged: '演出', spontaneous: '自然な反応' });
 
