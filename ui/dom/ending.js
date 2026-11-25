@@ -1,6 +1,7 @@
 // 後日談・観察の終わりの時点、結果、エラーの画面（UI D9、D11）。総合点や勝敗は出さない。
 
 import { h, button, fill } from './h.js';
+import { expressionCardBody } from './expression.js';
 import { createGraph } from './graph.js';
 import { createRadar } from './radar.js';
 import { workCard } from './works.js';
@@ -87,6 +88,10 @@ export function createResult(ctrl, env) {
       sections.map((sec) => h('section', { class: 'result-block' }, h('h2', null, sec.title),
         sec.blocks.map((b) => renderBlock(b, { workCards: s.workCards ?? {}, density: ctrl.settings.density, ui: env.ui })))),
       h('section', { class: 'result-block', 'aria-labelledby': 'res-skills' }, h('h2', { id: 'res-skills' }, '能力'), radar.el),
+      // 最後の名義の「キャラと印象」（EXPRESSION D13）。歩みは結果の節「キャラと印象の歩み」が書く。
+      s.expressionCard ? h('section', { class: 'result-block', 'aria-labelledby': 'res-expression' },
+        h('h2', { id: 'res-expression' }, `キャラと印象（${s.expressionCard.label}）`),
+        expressionCardBody(s.expressionCard, { open: false })) : null,
       cards.length ? h('section', { class: 'result-block', 'aria-labelledby': 'res-epilogue' },
         h('h2', { id: 'res-epilogue' }, s.epilogue.kind === 'afterword' ? '後日談' : '観察の終わりの時点'),
         cards.map((c) => (c.text ? h('p', null, c.text) : null))) : null,

@@ -1,7 +1,7 @@
 // 描画のつなぎ（UI D10、D13、D14）。画面の切替え、重ねる対話（確かめ、設定、知らせ）、
 // フレームごとの時間、見えているか、キー操作、ファイルの書出しを受け持つ。
 
-import { h, button } from './h.js';
+import { h, button, setTextFilter, shown } from './h.js';
 import { createTitle } from './title.js';
 import { createCard, createDigest } from './start.js';
 import { createObserve } from './observe.js';
@@ -12,6 +12,7 @@ import { lifeposView } from './lifepos.js';
 import { dreamOverlayView } from './dream.js';
 import { formatYmJa } from '../app/format.js';
 import { STORAGE_NOTE } from '../app/labels.js';
+import { aliasText } from '../app/expression-model.js';
 
 const SCREENS = {
   title: createTitle,
@@ -75,6 +76,9 @@ export function mountApp({ root, overlay, announcer, controller: ctrl, ui }) {
     const html = document.documentElement;
     html.style.setProperty('--text-scale', String(s.textScale));
     html.dataset.motion = s.motion;
+    // 見せたいキャラの語の言い換え（EXPRESSION D13）。表示するすべての文に効く。
+    const pairs = ctrl.styleAliases ?? [];
+    setTextFilter(s.styleAlias && pairs.length ? (text) => aliasText(text, pairs, true) : null);
   }
 
   function focusKeyOf(el) {
@@ -90,7 +94,8 @@ export function mountApp({ root, overlay, announcer, controller: ctrl, ui }) {
   function render() {
     applySettings();
     const s = ctrl.screen;
-    const key = `${s.name}#${s.seq}`;
+    // 語の言い換えを切り替えたら、画面を作り直してすべての文に効かせる。
+    const key = `${s.name}#${s.seq}#${ctrl.settings.styleAlias ? 'alias' : ''}`;
     const focused = focusKeyOf(document.activeElement);
     if (key !== instanceKey) {
       instanceKey = key;
@@ -111,7 +116,7 @@ export function mountApp({ root, overlay, announcer, controller: ctrl, ui }) {
     }
     renderOverlay(focused);
     const said = ctrl.takeAnnouncements();
-    if (said.length) announcer.textContent = said[said.length - 1];
+    if (said.length) announcer.textContent = shown(said[said.length - 1]);
   }
 
   // 人生の位置の重ねの画面の前の状態（フォーカスを戻す先を決める）。
@@ -273,7 +278,9 @@ export function mountApp({ root, overlay, announcer, controller: ctrl, ui }) {
       h('section', { class: 'dialog', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'set-title' },
         h('h2', { id: 'set-title' }, '設定'),
         radioGroup('文字の大きさ', 'textScale', ui.text.scales.map((v, i) => [v, scaleNames[i] ?? `${v}倍`])),
-        radioGroup('反応の表示', 'density', [['normal', '標準'], ['few', '少なめ']]),
+        radioGroup('反応の表示', 'density', [['normal', '標準'], ['few', '少なめ'], ['none', 'なし']]),
+        h('p', { class: 'note' }, '「なし」は反応とコメントの文を出さず、件数だけを出します。どれを選んでも人生は変わりません。'),
+        radioGroup('見せたいキャラの語', 'styleAlias', [[false, 'そのまま'], [true, '言い換える']]),
         radioGroup('動き', 'motion', [['system', '端末の設定に従う'], ['reduce', '減らす'], ['full', '減らさない']]),
         radioGroup('人生の位置', 'lifePosition', [[true, '表示する'], [false, '表示しない']]),
         h('p', { class: 'note' }, '音は使っていません。'),

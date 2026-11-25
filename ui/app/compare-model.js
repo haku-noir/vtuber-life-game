@@ -84,6 +84,12 @@ export function readLife(game, { topWorks = 3 } = {}) {
     lastDate: header.date,
     end: meta.end,
     premise: tryView('era.premise'),
+    // 最初の名義の見せ方の歩み（始めの見せ方と見直し。EXPRESSION D12、D13）。
+    expression: (() => {
+      const first = personas[0];
+      const card = first ? tryView('expression.card', { personaId: first.id }) : null;
+      return card ? card.history.map((x) => ({ date: x.date, text: x.text })) : null;
+    })(),
     personas: personas.map((p) => ({ id: p.id, label: p.label, originName: p.originName, channelId: p.channelId, debutDate: p.debutDate, plannedDebutDate: p.plannedDebutDate })),
     channels,
     timeline,
@@ -119,13 +125,24 @@ function premiseOf(base, alt) {
     const r = rows.find((x) => x.label === label);
     return r ? r.value : null;
   };
+  // 始めの見せ方と見直し（別年代の人生は最初の見せ方を写すので、違えば人生の中の見直しの違い。AT73）。
+  const styleRows = [];
+  if (base.expression || alt.expression) {
+    const start = (life) => (life.expression && life.expression[0] ? life.expression[0].text : null);
+    const reviews = (life) => {
+      if (!life.expression) return null;
+      const rest = life.expression.slice(1).map((x) => `${x.date.slice(0, 7).replace('-', '年')}月 ${x.text}`);
+      return rest.length ? rest.join('／') : 'なし';
+    };
+    styleRows.push({ label: '始めの見せ方', base: start(base), alt: start(alt) }, { label: '見せ方の見直し', base: reviews(base), alt: reviews(alt) });
+  }
   return {
     same: SAME_ITEMS,
     rows: labels.map((label) => {
       const va = valueOf(a, label);
       const vb = valueOf(b, label);
       return { label, base: va, alt: vb, changed: va !== vb };
-    }),
+    }).concat(styleRows.map((r) => ({ ...r, changed: r.base !== r.alt }))),
     changed: alt.premise && Array.isArray(alt.premise.replacements) ? alt.premise.replacements.slice() : [],
   };
 }

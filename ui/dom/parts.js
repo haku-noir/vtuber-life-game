@@ -1,17 +1,20 @@
 // 画面の部品（UI D7）。出来事の行、支援の案内、名義のチャンネルの切替え。
 
 import { h, button } from './h.js';
+import { reactionBlock } from './expression.js';
 import { formatDateJa } from '../app/format.js';
 import { OMAKASE } from '../app/labels.js';
 
 // 出来事の1行。非公開の印、選んだ選択肢、おまかせの印と理由、支援の案内を添える（UI D7、OMAKASE D6）。
-export function eventItem(e, supportCard) {
+// 公開表現の記録には、発言の下に反応（架空のコメント）と演出か自然な反応かの印を出す（EXPRESSION D13）。
+export function eventItem(e, supportCard, display = null) {
   const byOmakase = e.decidedBy === 'omakase';
   return h('li', { class: byOmakase ? 'event by-omakase' : 'event', dataset: { id: e.id } },
     h('time', { datetime: e.date }, formatDateJa(e.date)),
     h('span', { class: 'event-text' }, e.text),
     // 代表の発言は出来事の文の下に引用の形で出す。読み上げでは「発言」と読む。反応の表示を少なめにしても出す（CHARACTER D3）。
     e.line ? h('p', { class: 'event-line' }, h('span', { class: 'visually-hidden' }, '発言: '), `「${e.line}」`) : null,
+    e.reaction && display ? reactionBlock(e.reaction, display) : null,
     e.optionText ? h('span', { class: 'event-option' }, `（${byOmakase ? OMAKASE.chose : '選んだこと'}: ${e.optionText}）`) : null,
     byOmakase ? h('span', { class: 'badge omakase' }, OMAKASE.badge) : null,
     byOmakase && Array.isArray(e.because) && e.because.length ? h('p', { class: 'event-because' }, `${OMAKASE.because}: ${e.because.join('・')}`) : null,

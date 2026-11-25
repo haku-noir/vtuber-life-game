@@ -28,6 +28,7 @@ const SHARE_STATUS = Object.freeze({
 import { buildLifePosition, openableUrl } from './lifepos-view.js';
 import { SEED_REASON, buildSetupScreen, nextCandidate, pushHistory, setupActions, withoutBlankFormer } from './setup-model.js';
 import { DREAM_TABS, dreamMarkers, dreamOps, mergeBand, normalizePick, refusedText as dreamRefusedText, setArgs } from './dream-model.js';
+import { STYLE_REFUSED, aliasPairs, initialStyleReview, missingReactionIds, styleReviewArgs, withReactions } from './expression-model.js';
 
 const SCREENS_WITH_GAME = new Set(['card', 'digest', 'observe', 'epilogue', 'result', 'compare']);
 
@@ -74,6 +75,17 @@ export function createController({ api, params, ui, store, settings, persistSett
   let compareMemo = { key: null, model: null };
   const futureFrom = paramValue(params, 'era', 'futureFrom');
   const startYears = Array.isArray(paramValue(params, 'person', 'start.years')) ? paramValue(params, 'person', 'start.years') : [];
+  // 見せたいキャラの候補表と言い換えの組（EXPRESSION D13。ゲームを作る前にも読める）。
+  const styleTable = (() => {
+    try {
+      return api.setupView('expression.styles', { params });
+    } catch {
+      return null;
+    }
+  })();
+  const styleAliases = aliasPairs(styleTable);
+  // 表現の出来事の反応（架空のコメント）。記録の id ごとに一度だけ読む（表示用の乱数で決まり、読み直しても同じ）。
+  let reactions = new Map();
   // 週グラフの見え方（UI D4）。追従と「最新へ」は停止の理由を変えない（AT24）。
   let graph = { range: settings.graphRange, following: true, end: null, axis: null };
 
@@ -115,6 +127,7 @@ export function createController({ api, params, ui, store, settings, persistSett
   function attachGame(g) {
     game = g;
     viewNames = new Set(g.views());
+    reactions = new Map();
     session = api.createSession(g, {});
     if (session.speeds.includes(current.speed)) session.setSpeed(current.speed);
     obs = null;
@@ -222,10 +235,31 @@ export function createController({ api, params, ui, store, settings, persistSett
     loadWorks();
     loadStreams();
     loadDream();
+    loadExpression();
     // 読み込んだ・始めた時点より前の演出は自動で出さない（夢の画面の履歴から見直せる。D15）。
     const shown = tryView('dream.presentations', {});
     presentationAfter = shown && shown.items.length ? shown.items[shown.items.length - 1].id : null;
     dreamBand = null;
+  }
+
+  // ---------------- キャラと印象（EXPRESSION D13） ----------------
+
+  // 横の欄の「キャラと印象」のカードと、出来事の行の反応。
+  function loadExpression() {
+    obs.expression = has('expression.card') ? tryView('expression.card') : null;
+    attachReactions();
+  }
+
+  // VTuberとしての出来事のうち、公開表現の公開の記録に反応を付ける（50件ずつ読む）。
+  function attachReactions() {
+    if (!obs || !has('expression.reactions')) return;
+    const ids = missingReactionIds(obs.events.v, reactions);
+    for (let i = 0; i < ids.length; i += 50) {
+      const part = ids.slice(i, i + 50);
+      const got = tryView('expression.reactions', { ids: part }) ?? {};
+      for (const id of part) reactions.set(id, got[id] ?? null);
+    }
+    obs.events.v = withReactions(obs.events.v, reactions);
   }
 
   // ---------------- 夢（DREAM D5、D7、D15） ----------------
@@ -419,6 +453,7 @@ export function createController({ api, params, ui, store, settings, persistSett
       loadDream();
       pollPresentations();
     }
+    if (monthClosed || newEvents > 0) loadExpression();
     if (newEvents > 0) obs.omakase = view('omakase');
     obs.version += 1;
   }
@@ -453,6 +488,7 @@ export function createController({ api, params, ui, store, settings, persistSett
     const more = oldest ? view('events', { track, beforeId: oldest.id, limit: pageSize() }) : [];
     obs.events[track] = list.concat(more);
     obs.eventsEnd[track] = more.length < pageSize();
+    if (track === 'v') attachReactions();
     obs.version += 1;
   }
 
@@ -780,6 +816,8 @@ export function createController({ api, params, ui, store, settings, persistSett
       markers: view('events', {}).filter(isMarkerEvent).map(toMarker).reverse().concat(dreamMarkers(tryView('dream.marks', {}))),
       skills: view('skills'),
       skillNotes: tryView('activity.skillNotes'),
+      // 最後の名義の「キャラと印象」のカード（EXPRESSION D13）。
+      expressionCard: tryView('expression.card'),
       compare: compareAvailable(meta),
       alternateYears: startYears.filter((y) => y !== meta.startYear),
     });
@@ -895,7 +933,9 @@ export function createController({ api, params, ui, store, settings, persistSett
     // 転換期の選択では「夢を見直す（任意）」を畳んで置く。既定は「変えない」（DREAM D5）。
     const rv = tryView('dream.review');
     const review = rv && rv.offered ? { view: rv, open: false, selected: 'keep', catalog: null, pick: { id: null, role: null, song: null }, message: null } : null;
-    screen = { ...screen, choice: { pending, supportCard, review, selected: null, armed: false, armedMs: 0, collapsed: false } };
+    // 転換期の選択では「キャラの続け方を見直す（任意）」も畳んで置く。勧めているときは開いておく（EXPRESSION D10）。
+    const styleReview = initialStyleReview(tryView('expression.review'));
+    screen = { ...screen, choice: { pending, supportCard, review, styleReview, selected: null, armed: false, armedMs: 0, collapsed: false } };
     announce(`選択が来ました: ${pending.title}`);
   }
 
@@ -1018,6 +1058,12 @@ export function createController({ api, params, ui, store, settings, persistSett
   function confirmChoice() {
     const c = screen.choice;
     if (!c || !c.armed || !c.selected) return;
+    // キャラの見直しの形を先に確かめる（夢の操作を送る前に、足りない選びを知らせる）。
+    const styleArgs = styleReviewArgs(c.styleReview);
+    if (styleArgs && styleArgs.error) {
+      screen = { ...screen, choice: { ...c, styleReview: { ...c.styleReview, open: true, message: styleArgs.error } } };
+      return;
+    }
     // 夢の見直しを選んでいれば、答える前に夢の操作を送る。断られたら答えずに理由を出す。
     const rv = c.review;
     if (rv && rv.selected !== 'keep') {
@@ -1031,6 +1077,20 @@ export function createController({ api, params, ui, store, settings, persistSett
       if (r.fatal) return;
       if (!r.ok) {
         screen = { ...screen, choice: { ...c, review: { ...rv, open: true, message: r.text } } };
+        return;
+      }
+    }
+    // 夢の操作の後、答える前にキャラの見直しの操作を送る（EXPRESSION D10。反映は次の月初）。
+    if (styleArgs) {
+      try {
+        game.act('expression.style.review', styleArgs);
+      } catch (error) {
+        if (errorState()) {
+          goError(error && error.message ? error.message : String(error));
+          return;
+        }
+        const text = STYLE_REFUSED[error && error.code] ?? '見直しを送れませんでした。';
+        screen = { ...screen, choice: { ...c, styleReview: { ...c.styleReview, open: true, message: text } } };
         return;
       }
     }
@@ -1240,9 +1300,11 @@ export function createController({ api, params, ui, store, settings, persistSett
           if (screen.choice.armed && screen.choice.selected) list.push('confirmChoice');
           list.push('collapseChoice');
           if (screen.choice.review) list.push('reviewToggle', 'reviewSelect', 'reviewPick');
+          if (screen.choice.styleReview) list.push('styleReviewToggle', 'styleReviewSelect', 'styleReviewPick');
         } else {
           if (screen.choice) list.push('expandChoice');
           list.push('togglePause', 'setSpeed', 'toggleOmakase', 'graphRange', 'graphScroll', 'askEnd', 'toggleProfile', 'loadOlderEvents', 'worksSort', 'openWork', 'exportSave', 'openSettings');
+          if (obs && obs.expression) list.push('toggleExpression');
           if (obs && obs.works.items.length < obs.works.total) list.push('worksMore');
           if (obs && obs.workOpen) list.push('closeWork');
           if (!graph.following) list.push('graphLatest');
@@ -1514,6 +1576,17 @@ export function createController({ api, params, ui, store, settings, persistSett
         screen = { ...screen, choice: { ...c, review: { ...c.review, selected: payload, catalog, message: null } } };
       } else if (c.review && type === 'reviewPick') {
         screen = { ...screen, choice: { ...c, review: { ...c.review, pick: normalizePick(c.review.catalog, { ...c.review.pick, ...(payload ?? {}) }), message: null } } };
+      } else if (c.styleReview && type === 'styleReviewToggle') {
+        screen = { ...screen, choice: { ...c, styleReview: { ...c.styleReview, open: !c.styleReview.open } } };
+      } else if (c.styleReview && type === 'styleReviewSelect' && c.styleReview.view.modes.some((m) => m.id === payload)) {
+        screen = { ...screen, choice: { ...c, styleReview: { ...c.styleReview, selected: payload, message: null } } };
+      } else if (c.styleReview && type === 'styleReviewPick') {
+        const ids = new Set(c.styleReview.view.candidates.map((x) => x.id));
+        const p = payload ?? {};
+        const primary = Object.hasOwn(p, 'primary') ? (ids.has(p.primary) ? p.primary : null) : c.styleReview.primary;
+        let secondary = Object.hasOwn(p, 'secondary') ? (ids.has(p.secondary) ? p.secondary : null) : c.styleReview.secondary;
+        if (secondary === primary) secondary = null;
+        screen = { ...screen, choice: { ...c, styleReview: { ...c.styleReview, primary, secondary, message: null } } };
       } else return;
       emit();
       return;
@@ -1544,6 +1617,9 @@ export function createController({ api, params, ui, store, settings, persistSett
         break;
       case 'toggleProfile':
         screen = { ...screen, profileOpen: !screen.profileOpen };
+        break;
+      case 'toggleExpression':
+        screen = { ...screen, expressionOpen: !screen.expressionOpen };
         break;
       case 'loadOlderEvents':
         loadOlderEvents(payload);
@@ -1696,6 +1772,10 @@ export function createController({ api, params, ui, store, settings, persistSett
     },
     get settings() {
       return current;
+    },
+    // 見せたいキャラの言い換えの組（[元の名前, 言い換えの名前]。EXPRESSION D13）。
+    get styleAliases() {
+      return styleAliases;
     },
     get notice() {
       return notice;

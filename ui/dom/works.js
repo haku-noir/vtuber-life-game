@@ -6,9 +6,14 @@ import { formatDateJa, formatInt, formatPeople, formatYen, formatYmJa } from '..
 
 const TOPIC = { buzz: 'バズ', late: '遅れて伸びた', rediscovery: '旧作の再発見' };
 
-// 代表コメント。反応の表示が「少なめ」なら決まった件数まで（総数は変えない）。
+// 代表コメント。反応の表示が「少なめ」なら決まった件数まで、「なし」なら件数だけ（総数は変えない。EXPRESSION D13）。
 export function commentsBlock(c, { density, ui }) {
   if (!c) return null;
+  if (density === 'none') {
+    return h('section', { class: 'comments', 'aria-label': `${c.label}（架空）` },
+      h('h4', null, `${c.label}（架空）`),
+      h('p', { class: 'note' }, c.total === 0 ? 'コメントはまだありません。' : `全${formatInt(c.total)}件（文は出していません）`));
+  }
   const limit = density === 'few' ? ui.comments.fewShown : c.shown.length;
   const shown = c.shown.slice(0, limit);
   const rest = (c.more ?? 0) + (c.shown.length - shown.length);

@@ -9,7 +9,7 @@ export const MAIN_KEYS = Object.freeze([
   'v.characterProfile.species', 'v.characterProfile.occupation', 'v.characterProfile.status', 'v.characterProfile.formerTitle',
 ]);
 export const DETAIL_KEYS = Object.freeze([
-  'v.characterProfile.call', 'v.characterProfile.catchphrase', 'v.characterProfile.fanName', 'v.characterProfile.greeting',
+  'v.personaStyle.primary', 'v.personaStyle.secondary', 'v.characterProfile.call', 'v.characterProfile.catchphrase', 'v.characterProfile.fanName', 'v.characterProfile.greeting',
   'v.characterProfile.speech', 'v.characterProfile.profile', 'v.characterProfile.motif', 'v.characterProfile.tags',
   'v.characterProfile.mark', 'v.characterProfile.world', 'v.characterProfile.family', 'v.policy', 'v.dream',
 ]);
@@ -47,6 +47,8 @@ function itemView(item, notes) {
     value: item.value,
     valueText,
     candidates: item.candidates.map((c) => ({ id: c.id, text: c.text ?? c.label ?? c.id })),
+    // 見せたいキャラの候補の意味の文（選んだ候補だけ。EXPRESSION D13）。
+    meaning: current && typeof current.meaning === 'string' ? current.meaning : null,
     free: item.free ?? null,
     blank: Boolean(item.blank) && Object.hasOwn(BLANK_LABELS, item.key) && !(item.key === 'v.dream' && item.value === null),
     blankLabel: BLANK_LABELS[item.key] ?? null,
