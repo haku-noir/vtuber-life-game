@@ -3,6 +3,8 @@
 // 文面に、交際・結婚・子供・別れ・住所・上京・勤務先・本名などを指す語を入れない（試験が照合する）。
 // 公開物の名義の声（CHARACTER D2、D4）があれば、ファンネーム・推しマーク・種族・視聴者からの呼び方を使う「声の候補」を
 // 表示する数のうち comments.voiceMax 件まで、表示用の乱数で comments.voiceShare の割合で混ぜる。総数は変えない。
+// 名義にその日より前に定着した呼び名（公開表現の記録 expression.nickname。EXPRESSION D9）があれば、呼び名を使う
+// 常連の候補を comments.impressionMax 件まで、comments.impressionShare の割合で混ぜる（話題・再発見中の作品には混ぜない）。
 
 const STREAM = Object.freeze({
   quiet: ['こんばんは', '作業しながら聞いてます', '声が落ち着く', 'のんびりした時間で好き', 'またあとで来ます'],
@@ -41,8 +43,25 @@ export const SPECIES_REACTIONS = Object.freeze({
 const VOICE = Object.freeze({
   fanName: ['{fanName}です！', '{fanName}、来ました'],
   mark: ['{mark}{mark}', '{mark}'],
-  viewerCall: { stream: '{viewerCall}、こんばんは', release: '{viewerCall}の新作だ' },
+  // 作品は新作（release）と旧作・再発見中（old）で分ける（旧作に「新作」と書かない）。
+  viewerCall: { stream: '{viewerCall}、こんばんは', release: '{viewerCall}の新作だ', old: '{viewerCall}の作品、今見てもいい' },
 });
+
+// 呼び名を使う常連の候補（EXPRESSION D9）。呼び名は視聴者が受け取った語で、口癖・キャラ設定とは別（AT109）。
+// 作品は新作（release）と旧作（old）で分ける（旧作に「新作」と書かない）。
+const IMPRESSION = Object.freeze({
+  stream: ['{word}きた', '今日も{word}だった', 'さすが{word}'],
+  release: ['今回も{word}だった', 'さすが{word}', '{word}の新作うれしい'],
+  old: ['さすが{word}', 'やっぱり{word}だ'],
+});
+
+// 呼び名の候補の文（呼び名がなければ空）。nicknames はその名義でその日より前に定着した呼び名の並び。
+// target は stream・release（新作）・old（旧作）。
+export function impressionCandidates(nicknames, target) {
+  const out = [];
+  for (const word of nicknames ?? []) for (const t of IMPRESSION[target]) out.push(t.replaceAll('{word}', word));
+  return [...new Set(out)];
+}
 
 // 声の候補の文（声がなければ空）。
 export function voiceCandidates(voice, target) {
@@ -81,25 +100,39 @@ function voiceCount(params, displayRng, voicePool, n, keys) {
   return Math.min(c.voiceMax, voicePool.length, n);
 }
 
-// 声の候補を、ふだんの候補の並びの中の、表示用の乱数で決めた位置に入れる。
-function mix(params, displayRng, pool, voice, target, n, keys) {
+// 表示する n 件のうち、呼び名の候補から出す件数（0〜impressionMax）。
+function impressionCount(params, displayRng, pool, n, keys) {
+  const c = params.comments;
+  if (n === 0 || pool.length === 0 || !(displayRng.uniform('impressionComment', ...keys) < c.impressionShare)) return 0;
+  return Math.min(c.impressionMax, pool.length, n);
+}
+
+// 声の候補と呼び名の候補を、ふだんの候補の並びの中の、表示用の乱数で決めた位置に入れる。
+function mix(params, displayRng, pool, voice, target, n, keys, nicknames = [], nickTarget = target) {
   const voicePool = voiceCandidates(voice, target).filter((t) => !pool.includes(t));
   const k = voiceCount(params, displayRng, voicePool, n, keys);
-  const shown = pick(displayRng, pool, n - k, keys);
+  const nickPool = impressionCandidates(nicknames, nickTarget).filter((t) => !pool.includes(t) && !voicePool.includes(t));
+  const k2 = impressionCount(params, displayRng, nickPool, n - k, keys);
+  const shown = pick(displayRng, pool, n - k - k2, keys);
   const extra = pick(displayRng, voicePool, k, [...keys, 'voice']);
   for (const [j, text] of extra.entries()) {
     const at = Math.floor(displayRng.uniform('voiceAt', ...keys, j) * (shown.length + 1));
     shown.splice(at, 0, text);
   }
+  const nick = pick(displayRng, nickPool, k2, [...keys, 'impression']);
+  for (const [j, text] of nick.entries()) {
+    const at = Math.floor(displayRng.uniform('impressionAt', ...keys, j) * (shown.length + 1));
+    shown.splice(at, 0, text);
+  }
   return shown;
 }
 
-export function streamComments({ params, displayRng }, session, key, voice = null) {
+export function streamComments({ params, displayRng }, session, key, voice = null, nicknames = []) {
   const total = session.chat;
   const n = Math.min(total, params.comments.maxShown.stream);
   const special = ['debut', 'trial', 'milestone'].includes(session.kind) ? STREAM[session.kind] : [];
   const pool = [...new Set([...special, ...STREAM[streamBucket(params, session.average)]])];
-  const shown = n > 0 ? mix(params, displayRng, pool, voice, 'stream', n, ['stream', session.day, key]) : [];
+  const shown = n > 0 ? mix(params, displayRng, pool, voice, 'stream', n, ['stream', session.day, key], nicknames) : [];
   return { label: '配信コメント', total, shown, more: total - shown.length };
 }
 
@@ -111,18 +144,22 @@ export function releaseSituation(params, work, day) {
   return 'old';
 }
 
-export function releaseComments({ params, displayRng }, work, themeText, day, voice = null) {
+export function releaseComments({ params, displayRng }, work, themeText, day, voice = null, nicknames = []) {
   const total = Math.floor(work.vx * params.audience.commentRate);
   const n = Math.min(total, params.comments.maxShown.release);
   const situation = releaseSituation(params, work, day);
   const base = situation === 'new' ? [...RELEASE.new, ...RELEASE[work.kind]] : situation === 'old' ? [...RELEASE.old, ...RELEASE[work.kind]] : RELEASE[situation];
   const pool = base.map((t) => t.replace('{theme}', themeText));
-  const shown = n > 0 ? mix(params, displayRng, pool, voice, 'release', n, ['release', work.id, situation]) : [];
+  // 話題・再発見中の作品は初めて見る人が多いので、呼び名の候補を混ぜない。
+  const nick = situation === 'buzz' || situation === 'rediscovery' ? [] : nicknames;
+  // 旧作と再発見中の作品は、声と呼び名の候補を旧作の形にする。
+  const form = situation === 'old' || situation === 'rediscovery' ? 'old' : 'release';
+  const shown = n > 0 ? mix(params, displayRng, pool, voice, form, n, ['release', work.id, situation], nick, form) : [];
   return { label: '作品コメント', total, shown, more: total - shown.length };
 }
 
 // 試験用: 文面の候補の全文（声の候補の型と種族の反応を含む）。
 export function allTemplates() {
   return [...Object.values(STREAM).flat(), ...Object.values(RELEASE).flat(), ...VOICE.fanName, ...VOICE.mark,
-    ...Object.values(VOICE.viewerCall), ...Object.values(SPECIES_REACTIONS)];
+    ...Object.values(VOICE.viewerCall), ...Object.values(SPECIES_REACTIONS), ...Object.values(IMPRESSION).flat()];
 }

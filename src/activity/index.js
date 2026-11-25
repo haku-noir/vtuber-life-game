@@ -13,7 +13,7 @@ import { OCCASION_EVENTS } from './occasions.js';
 
 export default {
   id: 'activity',
-  version: '7',
+  version: '8',
   register(reg) {
     reg.slice({ init: initSlice, validate: validateSlice });
     reg.planner({ id: 'budget', order: 30, run: openMonth });

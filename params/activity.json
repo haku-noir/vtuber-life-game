@@ -301,6 +301,18 @@
       "class": "ゲーム設定",
       "provisional": false
     },
+    "comments.impressionMax": {
+      "value": 1,
+      "from": "EXPRESSION D9 呼び名の候補の表示の上限（表示する数のうち）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "comments.impressionShare": {
+      "value": 0.3,
+      "from": "EXPRESSION D9 呼び名の候補を出す割合（表示用の乱数）",
+      "class": "仮置き",
+      "provisional": true
+    },
     "comments.maxShown": {
       "value": {
         "stream": 5,
