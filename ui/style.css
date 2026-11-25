@@ -175,7 +175,7 @@ dl.pairs dd { margin: 0; }
 .speed.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 /* 重大な選択のおまかせ（UI D3）。入っているときは強調の色にし、「入」「切」の印を添える。 */
 .omakase { display: inline-flex; align-items: center; gap: 0.4rem; }
-.omakase-state { font-size: 0.8125rem; padding: 0 0.4rem; border-radius: 999px; border: 1px solid currentColor; }
+.omakase-state { font-size: 0.875rem; padding: 0 0.4rem; border-radius: 999px; border: 1px solid currentColor; }
 .omakase.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 .progress { display: inline-flex; align-items: center; gap: 0.5rem; flex: 1 1 10rem; min-width: 0; max-width: 100%; }
 .progress progress { flex: 1 1 auto; min-width: 4rem; width: 100%; height: 0.75rem; accent-color: var(--accent); }
