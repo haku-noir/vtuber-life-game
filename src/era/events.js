@@ -109,7 +109,7 @@ const offerChoice = {
     };
   },
   apply: (ctx, inst, optionId) => {
-    // 続ける答えでも記録の文は事務所の名前を使う（「<事務所>から所属の声がかかった」）。
+    // どの答えでも記録の文は事務所の名前を使う（「<事務所>から所属の声がかかった」）。年代の選択の記録はどれも agency を持つ。
     if (optionId !== 'join') return { args: { optionId, agency: inst.args.agency } };
     const agency = agencyOf(ctx.state.setup.world, inst.args.agencyId);
     const p = current(ctx);
@@ -169,7 +169,7 @@ const auditionChoice = {
     };
   },
   apply: (ctx, inst, optionId) => {
-    if (optionId !== 'apply') return { args: { optionId } };
+    if (optionId !== 'apply') return { args: { optionId, agency: inst.args.agency } };
     const { agencyId, weeks, prepMonths } = inst.args;
     const resultDay = ctx.date + weeks * 7;
     eraOf(ctx).audition = { agencyId, decisionId: ctx.decision.decisionId, appliedDay: ctx.date, resultDay, prepMonths };
@@ -278,7 +278,7 @@ const independenceChoice = {
     };
   },
   apply: (ctx, inst, optionId) => {
-    if (optionId === 'stay') return { args: { optionId } };
+    if (optionId === 'stay') return { args: { optionId, agency: inst.args.agency } };
     const p = current(ctx);
     const career = careerNow(ctx);
     const agencyId = career.agencyId;
@@ -290,11 +290,11 @@ const independenceChoice = {
       career.lastStage = null;
       if (optionId === 'leave_seek') eraOf(ctx).seekingUntil = addMonths(ctx.date, ctx.params.choices.seek.months);
       addHistory(ctx, 'leave', p.id, agencyId, { seek: optionId === 'leave_seek' });
-      return { args: { optionId }, visibility: 'public', targetIds: [p.id] };
+      return { args: { optionId, agency: inst.args.agency }, visibility: 'public', targetIds: [p.id] };
     }
     const newId = ctx.persona.successor({ origin: 'independence', reason: 'independence', debutDay: addMonths(ctx.date, c.prepMonths) });
     addHistory(ctx, 'leave_reborn', p.id, agencyId, { successor: newId });
-    return { args: { optionId }, visibility: 'public', targetIds: [p.id] };
+    return { args: { optionId, agency: inst.args.agency }, visibility: 'public', targetIds: [p.id] };
   },
 };
 
