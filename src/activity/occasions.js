@@ -154,7 +154,8 @@ const selfIntro = {
   },
 };
 
-// 設定にちなむ企画（EV70）: 種族の設定がある名義。仲間がいれば同じ系統の仲間とのリレーとして親しさを足す。
+// 設定にちなむ企画（EV70）: 種族の設定がある名義。仲間がいれば同じ系統の仲間とのリレーとして、リレー企画（EV71）と
+// 同じ peers.relay.gain だけ親しさを足す（OMAKASE D8）。
 const motifProject = {
   ...base,
   id: 'activity.motifProject',
@@ -170,7 +171,7 @@ const motifProject = {
     const list = peersOf(slice(ctx)).filter((p) => p.kind === CREATOR && p.state === 'active');
     if (list.length === 0) return { args: {} };
     const p = list[Math.floor(ctx.rng.uniform('motifPeer', ctx.date) * list.length)];
-    touchPeer(ctx, p, ctx.params.occasions.motifGain);
+    touchPeer(ctx, p, ctx.params.peers.relay.gain);
     return { args: peerArgs(p) };
   },
 };

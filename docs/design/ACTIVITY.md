@@ -245,6 +245,12 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 
 - 2つの選択は、一周の重大選択の数（P-17a「一周3～5回程度」。生活の選択と合わせた全体の数）に入る。全体の数は核の統合の作業が測って報告し、活動は自分の月ごとの確率と再通知の間隔で調整する。全体の数は、遊んだ後の調整の利用者の決定で今のまま（全部を入れた後で平均約11.6回。CONTENT の背景）にする。
 - 方針の画面から配信開始を検討する経路（4.4）と、日常の方針の変更（queuePolicyChange）は、画面の操作が要るので後の版にする（ARCHITECTURE D9）。
+- 2つの選択はおまかせの対象で（OMAKASE D1）、選択の定義に `omakase.pick` を持つ。`pick` は選択肢ごとに調整値 `omakase.videoToLive`・`omakase.formatReview`（OMAKASE D4 の表。選択肢の id から規則への表）の規則を核の `ctx.omakase.score` に渡し、下の条件と活動の理由の行を足す。使うのは選択待ちに示した事実（`build` で固定した引数と選択肢）と、核が渡す基本気質と活動との距離感だけで、乱数・予定・記録は使わない（OMAKASE D3）。`build`・`apply` と発生の条件・確率は変えない。
+
+| 選択 | おまかせの条件と活動の理由の行 |
+|---|---|
+| 配信を始めるか | 準備の費用が今の資金で払えない（`args.affordable` が false）なら `regular` の重みを0にし、`keep` の理由の先頭に「準備の費用が今の資金を超える」（`activity.omakase.prepCost`）を置く |
+| 公開形式を見直すか | 形式の行き先 `to_<形式>` はどれも規則 `to` を使い、`to_stream`（配信を中心にする）は規則 `to_stream` を使う。`pace_calm` の理由の先頭に「疲れがたまっている」（`activity.omakase.tired`）、`pace_normal` の理由の先頭に「疲れが抜けている」（`activity.omakase.rested`）を置く |
 
 ### D11: 活動の出来事は、デビュー・公開・バズ・再発見・節目・成長・負荷を事実として記録し、注記と履歴に使う
 
@@ -394,6 +400,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | `skills.milestoneStep` | 20 | 仕様8.1の目盛り | false |
 | `choices.videoToLive` | `monthlyChance` 0.02、`renotifyMonths` 24、`minMonthsSinceDebut` 3、`trialDelayMinDays` 7、`trialDelayMaxDays` 20、`prepCostYen` 5000 | ACTIVITY D10（付録A.1、4.4） | true |
 | `choices.formatReview` | `monthlyChance` 0.01、`fatigueHigh` 60、`fatigueBoost` 20、`renotifyMonths` 24、`minMonthsSinceDebut` 12、`minMonthsSinceChange` 24、`calmRecoverFatigue` 30、`targets`（D10の表） | ACTIVITY D10（EV33、9.1） | true |
+| `omakase.videoToLive`、`omakase.formatReview` | 選択肢の id（`formatReview` の形式の行き先は `to`）から規則 `{ base, lean, distance }` への表（OMAKASE D4 の表） | OMAKASE D4 | true |
 | `events.fatigueFactorLow`、`fatigueQuietMonths` | 0.6、6 | ACTIVITY D11 | true |
 | `comments.maxShown`、`concurrencyBuckets` | `{ stream: 5, release: 3 }`、[1, 5, 50, 500] | ACTIVITY D7・D14（18.3） | false |
 | `comments.voiceMax`、`voiceShare` | 1、0.5 | CHARACTER D4（声の候補の表示の上限と割合） | true |
@@ -461,7 +468,7 @@ v0.1.0（仕様21.2の段階A、21.3の段階B、21.8の1つ目）は、核と�
 | `activity.anniversary` | EV76 | 境界（各1回） | 名義のデビューから12・36・60・120か月（活動中か休止中） | 作品の数とその時の登録者を添えた記録。発言は毎回 |
 | `activity.birthday` | EV74 | 境界（毎年1回） | 名義の `characterFacts.birthday` があり、誕生日から7日以内の最初の境界で活動中（2月29日はうるう年でない年は2月28日から数える） | 生配信をする人は記念の配信、しない人は記念の投稿の記録（計算は変えない）。記録の日は誕生日の後の境界なので、文に誕生日の月日を添える（「設定上の誕生日（9月23日）を記念して、投稿をした」）。発言は名義の最初の誕生日だけ |
 | `activity.selfIntro` | EV68 | 月0.4（名義ごとに1回） | デビューから3か月以内 | 発言で、決めている項目（ファンネーム、推しマーク）だけを答える |
-| `activity.motifProject` | EV70 | 月0.01 | 名義のキャラ設定に種族がある | 仲間がいれば仲間とのリレー（親しさ＋3）。発言なし |
+| `activity.motifProject` | EV70 | 月0.01 | 名義のキャラ設定に種族がある | 仲間がいれば仲間とのリレーとして、リレー企画（EV71）と同じ `peers.relay.gain`（5）だけ親しさを足す（OMAKASE D8）。発言なし |
 | `activity.fanArt` | EV92 | 月0.04 | 活動中で登録者300人以上（抽選はタグの有無によらない）。記録は `characterFacts.fanArtTag` のある名義だけ | 届いた記録。紹介するかは活動との距離感の方針で決め、`occasions.fanArtIntroduce`（本業と両立・専業志向）なら紹介し、趣味なら紹介しない。発言は名義の最初の1回だけ |
 | `activity.endurance` | EV81 | 月0.02 | 定期的に配信する人で、疲労が上限の3割以下、前の月に使えた時間が40時間以上 | 次の定期の配信を特別な回にし、疲労＋20。睡眠を削ったことを称えない。発言は名義の最初の1回だけ |
 | `activity.advice` | EV83 | 月0.01 | 活動中で、配信・動画・複合型 | 記録だけ（相談の中身と助言を書かない）。発言なし |

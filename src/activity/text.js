@@ -143,6 +143,11 @@ const RENDER = {
   'activity.format_review.pace_calm': () => '投稿と配信のペースを落とす',
   'activity.format_review.pace_normal': () => 'ペースを元に戻す',
 
+  // おまかせの理由の行（OMAKASE D4。核の理由の行の前に置く）。
+  'activity.omakase.prepCost': () => '準備の費用が今の資金を超える',
+  'activity.omakase.tired': () => '疲れがたまっている',
+  'activity.omakase.rested': () => '疲れが抜けている',
+
   // 選択の「分かっていること」。
   'activity.fact.subscribers': (a) => `今の登録者は${formatNumber(a.subscribers)}人`,
   'activity.fact.format': (a) => `今の活動の形: ${formatLabel(a.format)}（${liveModeLabel(a.liveMode)}）`,

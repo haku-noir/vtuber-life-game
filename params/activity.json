@@ -787,7 +787,6 @@
         "selfIntro": 0.4,
         "selfIntroMonths": 3,
         "motifProject": 0.01,
-        "motifGain": 3,
         "fanArt": 0.04,
         "fanArtMinSubscribers": 300,
         "fanArtIntroduce": [
@@ -798,6 +797,120 @@
         "advice": 0.01
       },
       "from": "CONTENT D4（EV68、EV70、EV92、EV81、EV83）。ファンアートを紹介する距離感は ACTIVITY D20",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "omakase.formatReview": {
+      "value": {
+        "keep": {
+          "base": 1.5,
+          "lean": {
+            "caution": 0.3,
+            "planning": 0.2
+          }
+        },
+        "to": {
+          "base": 0.5,
+          "lean": {
+            "curiosity": 0.5,
+            "expressiveness": 0.3,
+            "caution": -0.3
+          }
+        },
+        "stop_live": {
+          "base": 0.5,
+          "lean": {
+            "sociability": -0.4,
+            "feedbackSensitivity": 0.4
+          },
+          "distance": {
+            "hobby": 1.3,
+            "balanced": 1,
+            "career": 0.8
+          }
+        },
+        "to_stream": {
+          "base": 0.5,
+          "lean": {
+            "sociability": 0.5,
+            "competitiveness": 0.2
+          },
+          "distance": {
+            "hobby": 0.8,
+            "balanced": 1,
+            "career": 1.3
+          }
+        },
+        "pace_calm": {
+          "base": 1.5,
+          "lean": {
+            "caution": 0.3,
+            "careOrientation": 0.2
+          },
+          "distance": {
+            "hobby": 1.2,
+            "balanced": 1,
+            "career": 0.8
+          }
+        },
+        "pace_normal": {
+          "base": 1.0,
+          "lean": {
+            "competitiveness": 0.3
+          },
+          "distance": {
+            "hobby": 0.8,
+            "balanced": 1,
+            "career": 1.3
+          }
+        }
+      },
+      "from": "OMAKASE D4（形式の行き先 to_<形式> はすべて to の規則。to_stream は別）",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "omakase.videoToLive": {
+      "value": {
+        "trial": {
+          "base": 1.0,
+          "lean": {
+            "curiosity": 0.5,
+            "caution": -0.3
+          },
+          "distance": {
+            "hobby": 0.8,
+            "balanced": 1,
+            "career": 1.2
+          }
+        },
+        "regular": {
+          "base": 0.5,
+          "lean": {
+            "competitiveness": 0.4,
+            "sociability": 0.4,
+            "caution": -0.3
+          },
+          "distance": {
+            "hobby": 0.4,
+            "balanced": 1,
+            "career": 1.6
+          }
+        },
+        "keep": {
+          "base": 1.2,
+          "lean": {
+            "caution": 0.4,
+            "sociability": -0.3,
+            "feedbackSensitivity": 0.3
+          },
+          "distance": {
+            "hobby": 1.4,
+            "balanced": 1,
+            "career": 0.7
+          }
+        }
+      },
+      "from": "OMAKASE D4",
       "class": "仮置き",
       "provisional": true
     },
