@@ -145,6 +145,11 @@ v0.3.0 では、利用者が開いた範囲A（30〜31章、21.7）として、�
 | `activity.release`（公開物の公開） | 公開・収録 | 好きな話題（題材が本人の経験の軸）、勝負の熱（ゲームの題材）、舞台裏（制作した作品）、撮り直し（非公開） |
 | `activity.anniversary` | 公開 | 初期の姿の振り返り（D12） |
 
+- 再発見（`activity.rediscovery`）は1人生に数百あるので、名義ごとに暦月の最初の1件だけを場面にする。誕生日・ファンアートなどキャラ設定から決まる活動の記録は場面にしない。
+- 読み進める位置は、扱った最後の記録の id で覚える（記録の位置で覚えると、キャラ設定から決まる記録の数で状態が変わる。AT105）。
+- 演技の経験・安定・負担（D4）の「公開の記録があった月」は、場面になる公開の活動の記録か、通常の配信のあった週がある暦月とする。
+- 後継の名義の見せ方の記録 `expression.style.successor`（D10）は、デビューの後の最初の境界に残す。
+
 ### D6: 素がにじむ出来事は、種類ごとに気質の面・演出になる条件・印象の札を決め、どれも止まらない
 
 | 項目 | 内容 |
@@ -170,7 +175,8 @@ v0.3.0 では、利用者が開いた範囲A（30〜31章、21.7）として、�
 | `expression.lookback`（初期の姿を振り返る） | EV67 | D12 | — | — | — |
 | `expression.strain`（演じることの負担に気づく） | EV89 | D4。中の人としての出来事・非公開 | — | — | — |
 
-- 関係 `relation`: 自然体なら `natural`。要素が種類を `staged` か `affinity` に持つか、要素の目安のその軸が0.6以上なら `consistent`、0.4以下なら `contrast`、目安にその軸がなければ `neutral`。
+- 関係 `relation`: 自然体なら `natural`。要素が種類を `staged` か `affinity` に持つか、要素の目安のその軸が0.6以上なら `consistent`、0.4以下なら `contrast`、0.4と0.6の間なら `neutral`。目安にその軸がなければ、要素の型が `scene.contrastFamilies` のその種類に入っていれば `contrast`（例: クールの勝負の熱、強気の気遣い）、ほかは `neutral`。
+- 要素の `staged` にその種類があるときは見せ方として行う演出で、係数は1にする（気質の係数を使わない）。舞台裏はいつも演出で係数 0.5 + planning、PON は表のとおり。印象差（EV63）は視聴者の側の出来事で、`origin` を持たない（演出でも自然な反応でもない）。強める札は根拠の多い札で、札の根拠の記録（カードの文）には入れない。
 - 主と副の要素のどちらを使うか: 種類を `affinity` か `staged` に持つ要素（両方なら主）。どちらも持たなければ主。
 - 素の言い回しは、強い驚き（話題・節目）、疲労（耐久配信）、親しい相手（同じ仲間と3件以上）の場面で起こりやすい（34.7）。中の人の性別・年齢・本名・前世・居住地を推測する文を作らない（D7、D9）。
 
@@ -241,6 +247,9 @@ v0.3.0 では、利用者が開いた範囲A（30〜31章、21.7）として、�
 | 決めた人・日付 | 止まる形は利用者、2026-11-25。ほかは Claude（vtl3-expr）、2026-11-25。仕様12.5、12.6、12.9、35.5、CH42、CH44、P-07、P-18、LIFE D15 に基づく。 |
 
 - おまかせ: 重い局面の選択 `expression.topic.heavy` は、生活の重い出来事（`life.heavy.*`）と同じ扱いにし、`omakase` を持たない（おまかせでも止まる。おまかせの設計で利用者が「重い出来事はいつも止まる」を選んだ）。
+- 起こる条件の「公開の記録か公開物」は、場面になる公開の活動の記録（D5）で判定する（表現の記録の有無で決めない。見せ方だけが違う人生で、話題化の日と予定が同じになるように）。文脈には最も新しい公開の表現の記録を使い、なければ公開物を使う。
+- 話題化の日は、公開表現の月初の計画（番号60）が月の確率 `topic.monthly` で引き（鍵はデビューの月を0とする月の番号）、その月の週の始まりの1日に予定する（定義 `expression.topic` は重み0で、核の月ごとの抽選では起こらない。核の抽選は月の中の任意の日に予定する）。その後の予定の日（重い局面の選択、話題が落ち着いた、受け取り方が落ち着いた）は、範囲の日数の後の最初の週の始まりにする。週の始まりは元から境界なので、話題化の有無・対処・見せ方で期間の区切りが変わらず、登録者・再生などの数が変わらない（予定の日は境界を増やし、期間の計算の区切りを変えるため）。
+- 重い局面は止まる重大な選択なので、核の月の上限（`choices.maxMajorPerMonth`）に数える。同じ暦月にほかの重大な選択が来ると、そちらが翌月に送られ、そのときは人生の進み方が変わる（生活の重い出来事と同じ）。
 
 ### D12: 初期の姿の振り返り（EV67）は活動の周年と結果の節で行い、別年代の人生は最初の見せ方を写し、転生は気質と経験を続ける
 
@@ -262,9 +271,9 @@ v0.3.0 では、利用者が開いた範囲A（30〜31章、21.7）として、�
 
 | 読取り | 引数 | 返すもの |
 |---|---|---|
-| `expression.card` | `{ personaId? }`（省けば今の名義） | 名義、見せ方（主と副の id・名前・意味・言い換え、少し素を混ぜたか、始めた日）、安定の段階の文（「まだ慣れない」「馴染んできた」「板についた」。自然体は「自然体」）、負担に気づいているか、初見の印象（受け取られ方の文）、常連の印象（札の文・強さの文・根拠の記録の id と日付と文）、呼び名（語と日付）、見せ方の履歴（日付と文） |
+| `expression.card` | `{ personaId? }`（省けば今の名義） | 名義、見せ方（主と副の id・名前・意味・言い換え、少し素を混ぜたか、始めた日）、安定の段階の文（「まだ慣れない」「馴染んできた」「板についた」。自然体は「自然体」）、負担に気づいているか、初見の印象（受け取られ方の文）、常連の印象（札の文・強さの文・根拠の記録の id と日付と文）、呼び名（語と日付）、見せ方の履歴（日付と文。おまかせの見直しは理由の行も） |
 | `expression.reactions` | `{ ids }`（記録の id の並び。50件まで） | `{ <id>: { origin, label: '架空のコメント', shown } }`。公開表現の公開の記録だけ。ほかの id は入れない |
-| `expression.review` | なし | `{ offered, suggested, successorPossible, current, modes, candidates }`。選択待ちがなければ `offered: false` |
+| `expression.review` | なし | `{ offered, decisionId, choiceId, suggested, note, successorPossible, successorNote, current, modes, candidates }`。`modes` は今の見せ方で選べるものだけ（自然体なら「このまま続ける」と「別の見せ方にする」、少し素を混ぜた後は「少し素を混ぜる」がない）。選択待ちがなければ `offered: false` |
 | `expression.styles`（`setupView`） | なし | 候補表の id・名前・意味・言い換え・型（ゲームを作る前にも読める） |
 
 ### D14: 調整値は `params/expression.json` に、下の名前と値と由来で置く（すべて暫定）
@@ -279,23 +288,25 @@ v0.3.0 では、利用者が開いた範囲A（30〜31章、21.7）として、�
 | 名前 | 値 | 由来 |
 |---|---|---|
 | `styles` | D3 の表（35行） | 30.4、35.2、P-01、P-02、EXPRESSION D3 |
+| `families` | D3 の9つの型 | EXPRESSION D3 |
 | `natural.familyBy` | `{ high: 0.6, low: 0.4 }` | EXPRESSION D7 |
 | `gap.secondaryWeight`、`gap.blendFactor` | 0.3、0.5 | 30.5、EXPRESSION D4 |
 | `acting.expMonths`、`acting.expCarry` | 60、0.5 | 30.6、30.7、EXPRESSION D4 |
 | `stability.practiceRate`、`stability.talkBase`、`stability.talkScale`、`stability.settledAt` | 0.04、0.5、0.005、[0.6, 0.85] | 30.6、EXPRESSION D4 |
 | `strain.rate`、`strain.decayQuiet`、`strain.decayStable`、`strain.stableAt`、`strain.notice`、`strain.after`、`strain.cooldownMonths` | 0.15、0.8、0.9、0.8、1.0、0.5、24 | 30.6、P-11 EV89、EXPRESSION D4 |
 | `scene.rate`、`scene.maxPerMonth`、`scene.kindCooldownMonths` | 1、1、4 | 31.2、EXPRESSION D5 |
-| `scene.base` | `{ slip: 0.25, competitive: 0.3, favorite: 0.15, care: 0.3, ponStaged: 0.2, ponSpontaneous: 0.15, backstage: 0.05, take: 0.06, peers: 0.3, gap: 0.5 }` | 23.6、EXPRESSION D6 |
+| `scene.base` | `{ slip: 0.25, competitive: 0.3, favorite: 0.15, care: 0.3, ponStaged: 0.2, ponSpontaneous: 0.15, backstage: 0.05, take: 0.06, peers: 0.3, gap: 0.03 }` | 23.6、EXPRESSION D6。gap は小さくする（話題・再発見・切り抜きの場面は1人生に数百ある） |
 | `scene.surprise` | `{ buzz: 1, rediscovery: 0.8, clip: 0.6, milestone: 1, debut: 0.8, trial: 0.8, special: 0.6, endurance: 1, collab: 0.5, week: 0.3 }` | 30.6、34.7、EXPRESSION D6 |
-| `scene.firstPersonShare`、`scene.peerFamiliarRecords`、`take.cooldownMonths` | 0.5、3、3 | 34.7、EXPRESSION D6 |
+| `scene.firstPersonShare`、`scene.peerFamiliarRecords`、`scene.peerGapMin`、`take.cooldownMonths` | 0.5、3、0.2、3 | 34.7、EXPRESSION D6 |
+| `scene.contrastFamilies` | `{ slip: [calm, elegant, bold, mystic], competitive: [calm, gentle, tender, elegant], favorite: [calm], care: [bold, calm, mystic], pon: [elegant, calm, explainer], backstage: [playful, bold], peers: [bold, calm, mystic, tender] }` | EXPRESSION D6 |
 | `scene.themeAxes`、`scene.competitiveThemes`、`scene.producedKinds` | 題材の id から軸（例 `game`→`gaming`、`drawing`→`drawing`、`talk`→`talk`、`explain`・`project`→`planning`、歌の題材→`singing`、`dance`→`dance`）、`['game']`、`['video', 'music', 'music_original', 'asmr', 'voice_product']` | 31.1、P-10 EV58、EXPRESSION D6 |
-| `impression.styleMonths`、`impression.recentMonths`、`impression.shown` | 3、24、3 | 30.1、EXPRESSION D8 |
+| `impression.styleMonths`、`impression.recentMonths`、`impression.shown`、`impression.monthsKept` | 3、24、3、12 | 30.1、EXPRESSION D8 |
 | `nickname.minEvidence`、`nickname.minMonths`、`nickname.max`、`nickname.words`、`nickname.extraordinary` | 3、2、2、D8 の候補、`{ subscribers: 1000000, views: 10000000, minEvidence: 1 }` | 34.6、P-10 EV64、EXPRESSION D8 |
-| `reactions.counts`、`reactions.smallAudience` | [0.15, 0.35, 0.3, 0.2]、[10, 100] | 31.3、31.4、EXPRESSION D9 |
+| `reactions.counts`、`reactions.smallAudience`、`reactions.max` | [0.15, 0.35, 0.3, 0.2]、[10, 100]、50 | 31.3、31.4、EXPRESSION D9、D13 |
 | `lookback.years`、`lookback.chance` | [1, 3, 5, 10]、0.7 | P-10 EV67、EXPRESSION D12 |
 | `topic.monthly`、`topic.cooldownMonths` | 0.01、12 | P-18 EV14 |
 | `topic.minSubscribers`、`topic.contextMonths`、`topic.heavyShare`、`topic.delayDays`、`topic.repairDays` | 300、3、0.4、`{ heavy: [7, 14], settle: [14, 42] }`、`{ explain: [14, 28], quiet: [42, 70], consult: [21, 42] }` | 12.5、12.9、EXPRESSION D11 |
-| `review.choiceIds` | D10 の10の id | 30.7、31.2、EXPRESSION D10 |
+| `review.choiceIds`、`review.successorChoiceIds` | D10 の10の id、名義が替わり得る4つの id | 30.7、31.2、EXPRESSION D10 |
 | `omakase.styleReview` | `{ keep: { base: 1, lean: { feedbackSensitivity: -0.4, caution: 0.3 } }, blend: { base: 1, lean: { expressiveness: 0.3, sociability: 0.2 } }, natural: { base: 0.8, lean: { feedbackSensitivity: 0.4 } } }`（核の `score` に渡す規則） | 33.7、OMAKASE D3・D4、EXPRESSION D10 |
 
 人物の `params/person.json` に足す値: `v.personaStyles`（候補表の id・名前・意味・言い換えの写し）、`v.personaStyleDraw`（`{ naturalShare: 0.5, secondaryShare: 0.5 }`）、`v.groups` の「Vの設定」の組に見せたいキャラの2項目。活動の `params/activity.json` に足す値: `comments.impressionMax`（1）、`comments.impressionShare`（0.3）。
@@ -336,7 +347,7 @@ v0.3.0 では、利用者が開いた範囲A（30〜31章、21.7）として、�
 |---|---|---|---|
 | 核 | `src/core/registry.js`、`src/areas.js`、`src/core/params.js`、`test/core/registry.test.js`、`docs/design/ARCHITECTURE.md`（D1、D2、D9、D12）、`README.md`（構成と試験、文書） | `src/expression/index.js`（空の入口）、`params/expression.json`（空の値） | 1 |
 | 人物 | `src/person/items.js`、`choices.js`、`vsetup.js`、`seedcode.js`、`describe.js`、`text.js`、`validate.js`、`successor.js`（後継の名義の `personaStyle` を持たない。見せ方は公開表現の履歴）、`index.js`（版）、`params/person.json`、`test/person/choices.test.js`、`seedcode.test.js`、`vsetup.test.js`、`describe.test.js`、`docs/design/PERSON.md`（D7 の表、「他の領域に渡すもの」に公開表現が読む欄） | `test/person/style.test.js` | 2 |
-| 公開表現 | なし（work 1 の空の入口と値を埋める）。`docs/design/EXPRESSION.md`（実装で分かったことの直し） | `src/expression/` の `state.js`、`styles.js`、`acting.js`、`scenes.js`、`kinds.js`、`impression.js`、`review.js`、`topic.js`、`lines.js`、`reactions.js`、`text.js`、`views.js`、`summary.js`、`test/expression/*.test.js` | 3 |
+| 公開表現 | work 1 の空の入口と値を埋める（`src/expression/index.js`、`params/expression.json`）。`docs/design/EXPRESSION.md`（実装で分かったことの直し）。`test/core/registry.test.js`（公開表現の帯の試験の、実際の入口の行） | `src/expression/` の `common.js`、`state.js`、`styles.js`、`acting.js`、`scenes.js`、`kinds.js`、`impression.js`、`review.js`、`topic.js`、`lines.js`、`reactions.js`、`text.js`、`views.js`、`summary.js`、`test/expression/*.test.js`（補助 `support.js`） | 3 |
 | 名前の台帳（年代） | `names/ledger.json`（呼び名の候補を提供名の下書きとして足す。年代の持ち主の小さな変更として統括が承認済み） | — | 3 |
 | 活動 | `src/activity/comments.js`（呼び名の候補、禁止語の一覧）、`views.js`（その日より前の呼び名の記録を読む）、`index.js`（版）、`params/activity.json`、`test/activity/comments.test.js`、`docs/design/ACTIVITY.md`（D7: 公開表現の呼び名の記録の引数を読む） | `test/activity/impression.test.js` | 4 |
 | 画面 | `ui/app/controller.js`、`ui/app/settings.js`、`ui/app/setup-model.js`、`ui/app/compare-model.js`、`ui/app/labels.js`、`ui/dom/setup.js`、`ui/dom/observe.js`、`ui/dom/works.js`、`ui/dom/app.js`、`ui/dom/ending.js`、`ui/dom/compare.js`、`ui/style.css`、`params/ui.json`、`test/ui/controller.test.js`、`flow.test.js`、`setup.test.js`、`compare.test.js`、`docs/design/UI.md`（D6、D7、D8、D9、D13、D16）、`README.md`（遊び方、まだ無いもの） | `ui/app/expression-model.js`、`ui/dom/expression.js`、`test/ui/expression.test.js` | 5 |

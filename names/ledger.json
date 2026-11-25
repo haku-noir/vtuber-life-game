@@ -109,6 +109,13 @@
       "idKey": "id",
       "textKey": "value",
       "kind": "fan_art_tag"
+    },
+    {
+      "file": "params/expression.json",
+      "entry": "nickname.words",
+      "idKey": "id",
+      "textKey": "value",
+      "kind": "nickname"
     }
   ],
   "records": [
@@ -2429,6 +2436,201 @@
       ],
       "usedIn": [
         "params/person.json#v.fanArtTags"
+      ]
+    },
+    {
+      "id": "NK01",
+      "kind": "nickname",
+      "text": "勝負師",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者から受け取る呼び名の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/expression.json#nickname.words"
+      ]
+    },
+    {
+      "id": "NK02",
+      "kind": "nickname",
+      "text": "燃える人",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者から受け取る呼び名の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/expression.json#nickname.words"
+      ]
+    },
+    {
+      "id": "NK03",
+      "kind": "nickname",
+      "text": "早口の人",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者から受け取る呼び名の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/expression.json#nickname.words"
+      ]
+    },
+    {
+      "id": "NK04",
+      "kind": "nickname",
+      "text": "語りの人",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者から受け取る呼び名の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/expression.json#nickname.words"
+      ]
+    },
+    {
+      "id": "NK05",
+      "kind": "nickname",
+      "text": "お世話係",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者から受け取る呼び名の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/expression.json#nickname.words"
+      ]
+    },
+    {
+      "id": "NK06",
+      "kind": "nickname",
+      "text": "面倒見の人",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者から受け取る呼び名の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/expression.json#nickname.words"
+      ]
+    },
+    {
+      "id": "NK07",
+      "kind": "nickname",
+      "text": "うっかりさん",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者から受け取る呼び名の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/expression.json#nickname.words"
+      ]
+    },
+    {
+      "id": "NK08",
+      "kind": "nickname",
+      "text": "ぽんの人",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者から受け取る呼び名の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/expression.json#nickname.words"
+      ]
+    },
+    {
+      "id": "NK09",
+      "kind": "nickname",
+      "text": "段取りの人",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者から受け取る呼び名の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/expression.json#nickname.words"
+      ]
+    },
+    {
+      "id": "NK10",
+      "kind": "nickname",
+      "text": "職人",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者から受け取る呼び名の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/expression.json#nickname.words"
+      ]
+    },
+    {
+      "id": "NK11",
+      "kind": "nickname",
+      "text": "仲良し担当",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者から受け取る呼び名の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/expression.json#nickname.words"
+      ]
+    },
+    {
+      "id": "NK12",
+      "kind": "nickname",
+      "text": "たまに素の人",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者から受け取る呼び名の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/expression.json#nickname.words"
+      ]
+    },
+    {
+      "id": "NK13",
+      "kind": "nickname",
+      "text": "規格外",
+      "reading": null,
+      "testId": false,
+      "status": "DRAFT",
+      "checks": [],
+      "unchecked": [
+        "全工程（視聴者から受け取る呼び名の、ゲーム用の一般の語の下書き。公開前の確認はまだ）"
+      ],
+      "usedIn": [
+        "params/expression.json#nickname.words"
       ]
     }
   ]

@@ -1,5 +1,399 @@
 {
   "schema": "vtl-params-1",
   "area": "expression",
-  "entries": {}
+  "entries": {
+    "styles": {
+      "value": [
+        {"id": "PT01", "label": "かわいい", "meaning": "親しみや柔らかな反応を見せる", "family": "bright", "profile": {"expressiveness": 0.7, "careOrientation": 0.6}, "affinity": [], "staged": []},
+        {"id": "PT02", "label": "PON", "meaning": "軽い勘違いや言い間違いを、演出として笑いにする", "family": "playful", "profile": {"caution": 0.3, "planning": 0.3}, "affinity": ["pon"], "staged": ["pon"]},
+        {"id": "PT03", "label": "クール", "meaning": "落ち着いた、控えめな感情表現", "family": "calm", "profile": {"expressiveness": 0.2}, "affinity": ["backstage"], "staged": []},
+        {"id": "PT04", "label": "かっこいい", "meaning": "決断と頼もしさ、見せ場で堂々とした反応", "family": "bold", "profile": {"caution": 0.4, "competitiveness": 0.7}, "affinity": ["competitive", "care"], "staged": []},
+        {"id": "PT05", "label": "面白い", "meaning": "ボケとツッコミ、意外な例えと間", "family": "playful", "profile": {"expressiveness": 0.8, "sociability": 0.7}, "affinity": ["pon"], "staged": []},
+        {"id": "PT06", "label": "真面目", "meaning": "丁寧な説明、準備、約束を大事にする見せ方", "family": "elegant", "profile": {"planning": 0.8, "caution": 0.7}, "affinity": ["backstage"], "staged": ["backstage"]},
+        {"id": "PT07", "label": "清楚", "meaning": "上品で穏やか、丁寧な言葉選び", "family": "elegant", "profile": {"expressiveness": 0.4, "caution": 0.7}, "affinity": [], "staged": []},
+        {"id": "PT08", "label": "HENTAI", "meaning": "強いオタク熱量や、全年齢で収まる際どい冗談の演技", "altLabel": "オタク全開", "family": "playful", "profile": {"curiosity": 0.8, "expressiveness": 0.8}, "affinity": ["favorite"], "staged": ["favorite"]},
+        {"id": "PT09", "label": "メンヘラ", "meaning": "さみしがり・反応を気にする、重めの言い回しの演技", "altLabel": "さみしがり", "family": "tender", "profile": {"feedbackSensitivity": 0.8}, "affinity": ["peers"], "staged": []},
+        {"id": "PT10", "label": "ギャル", "meaning": "明るい距離感、くだけた言葉、おしゃれな見せ方", "family": "bright", "profile": {"sociability": 0.8, "expressiveness": 0.8}, "affinity": ["peers"], "staged": []},
+        {"id": "PT11", "label": "破天荒", "meaning": "思いがけない企画、自由な発想、大胆な振る舞い", "family": "bold", "profile": {"caution": 0.2, "planning": 0.2}, "affinity": ["competitive"], "staged": []},
+        {"id": "PT12", "label": "バケモノ", "meaning": "規格外・人外・不思議な存在としての演技", "altLabel": "人外キャラ", "family": "mystic", "profile": {"sociability": 0.4}, "affinity": [], "staged": []},
+        {"id": "PT13", "label": "元気・熱血", "meaning": "勢いと前向きな呼びかけ、熱い応援", "family": "bright", "profile": {"expressiveness": 0.9, "competitiveness": 0.7}, "affinity": ["competitive"], "staged": ["competitive"]},
+        {"id": "PT14", "label": "おっとり・癒やし", "meaning": "ゆっくりした間と、安心できる受け答え", "family": "gentle", "profile": {"expressiveness": 0.3, "caution": 0.6}, "affinity": ["care"], "staged": []},
+        {"id": "PT15", "label": "人見知り・シャイ", "meaning": "初対面には慎重で、少しずつ打ち解ける", "family": "tender", "profile": {"sociability": 0.2}, "affinity": ["peers"], "staged": []},
+        {"id": "PT16", "label": "世話焼き・姉御／兄貴肌", "meaning": "相手を助け、場を整える", "family": "gentle", "profile": {"careOrientation": 0.9}, "affinity": ["care"], "staged": ["care"]},
+        {"id": "PT17", "label": "オタク・研究熱心", "meaning": "好きな題材になると細かく語る", "family": "explainer", "profile": {"curiosity": 0.8}, "affinity": ["favorite"], "staged": ["favorite"]},
+        {"id": "PT18", "label": "お嬢様・王子様", "meaning": "優雅な口調と儀礼的な振る舞い", "family": "elegant", "profile": {"expressiveness": 0.4}, "affinity": [], "staged": []},
+        {"id": "PT19", "label": "厨二・ミステリアス", "meaning": "独自の世界観と、含みのある言い方", "family": "mystic", "profile": {"expressiveness": 0.3}, "affinity": [], "staged": []},
+        {"id": "PT20", "label": "小悪魔・からかい上手", "meaning": "軽い冗談で反応を引き出す", "family": "playful", "profile": {"sociability": 0.7}, "affinity": ["peers"], "staged": []},
+        {"id": "PT21", "label": "ツンデレ", "meaning": "素直でない言い方と気遣いの組み合わせ", "family": "bold", "profile": {"careOrientation": 0.6, "expressiveness": 0.4}, "affinity": ["care"], "staged": ["care"]},
+        {"id": "PT22", "label": "負けず嫌い", "meaning": "勝負への集中と、再挑戦の熱", "family": "bold", "profile": {"competitiveness": 0.9}, "affinity": ["competitive"], "staged": ["competitive"]},
+        {"id": "PT23", "label": "論理派・解説役", "meaning": "順序立てて、仕組みを説明する", "family": "explainer", "profile": {"planning": 0.8, "expressiveness": 0.4}, "affinity": ["backstage"], "staged": []},
+        {"id": "PT24", "label": "ドライ・辛口ツッコミ", "meaning": "短く鋭い返しと、淡々とした笑い", "family": "calm", "profile": {"expressiveness": 0.2, "feedbackSensitivity": 0.3}, "affinity": [], "staged": []},
+        {"id": "PT26", "label": "聞き上手・相談役", "meaning": "視聴者の話を受け止め、まとめて返す", "family": "gentle", "profile": {"careOrientation": 0.7, "sociability": 0.6}, "affinity": ["care"], "staged": []},
+        {"id": "PT27", "label": "メイド・執事", "meaning": "丁寧な敬語と、仕える側の呼びかけ", "family": "elegant", "profile": {"careOrientation": 0.7}, "affinity": ["care"], "staged": []},
+        {"id": "PT28", "label": "おじさん・おばあちゃん系", "meaning": "年長者の口調、昔話、ゆったりした助言", "family": "gentle", "profile": {"caution": 0.6}, "affinity": [], "staged": []},
+        {"id": "PT29", "label": "天然・ふわふわ", "meaning": "柔らかな反応と、意外な連想", "family": "gentle", "profile": {"planning": 0.3}, "affinity": ["pon"], "staged": []},
+        {"id": "PT30", "label": "マイペース・ゆるい", "meaning": "間が長く、予定を急がない", "family": "gentle", "profile": {"planning": 0.3, "competitiveness": 0.2}, "affinity": [], "staged": []},
+        {"id": "PT31", "label": "尊大・王様／女王", "meaning": "偉そうな一人称と口調、寛大な振る舞い", "family": "bold", "profile": {"feedbackSensitivity": 0.2, "expressiveness": 0.7}, "affinity": ["competitive"], "staged": []},
+        {"id": "PT32", "label": "怖がり・ビビり", "meaning": "ホラーなどで驚き、慎重になる", "family": "tender", "profile": {"caution": 0.8, "expressiveness": 0.8}, "affinity": [], "staged": []},
+        {"id": "PT33", "label": "ダウナー・気だるげ", "meaning": "低めのテンションと、ぼそっとした返し", "family": "calm", "profile": {"expressiveness": 0.2, "sociability": 0.3}, "affinity": [], "staged": []},
+        {"id": "PT34", "label": "努力家・ストイック", "meaning": "練習や準備の過程を見せる", "family": "explainer", "profile": {"planning": 0.8, "competitiveness": 0.6}, "affinity": ["backstage"], "staged": ["backstage"]},
+        {"id": "PT35", "label": "自信家・自称かわいい", "meaning": "堂々とした自己紹介と、自画自賛の冗談", "family": "bright", "profile": {"feedbackSensitivity": 0.2, "expressiveness": 0.8}, "affinity": [], "staged": []},
+        {"id": "PT36", "label": "先生・教え役", "meaning": "講義の口調で問題を出し、要点をまとめる", "family": "explainer", "profile": {"planning": 0.7, "careOrientation": 0.6}, "affinity": ["favorite"], "staged": []}
+      ],
+      "from": "30.4、35.2、P-01、P-02、EXPRESSION D3",
+      "class": "ゲーム設定",
+      "provisional": true,
+      "note": "見せたいキャラの候補表の正。人物の v.personaStyles は id・名前・意味・言い換えの写し（試験で一致を確かめる）。profile は「そう見せる」目安で、実在者の測定や人口比ではない"
+    },
+    "families": {
+      "value": ["bright", "calm", "gentle", "elegant", "bold", "playful", "explainer", "mystic", "tender"],
+      "from": "EXPRESSION D3",
+      "class": "ゲーム設定",
+      "provisional": true,
+      "note": "演出の型（発言の頭の言い回しを選ぶ）"
+    },
+    "natural.familyBy": {
+      "value": {"high": 0.6, "low": 0.4},
+      "from": "EXPRESSION D7",
+      "class": "仮置き",
+      "provisional": true,
+      "note": "自然体の人の型: expressiveness が high 以上は bright、low 以下は calm、ほかは gentle"
+    },
+    "gap.secondaryWeight": {
+      "value": 0.3,
+      "from": "30.5、EXPRESSION D4",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "gap.blendFactor": {
+      "value": 0.5,
+      "from": "30.5、EXPRESSION D4",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "acting.expMonths": {
+      "value": 60,
+      "from": "30.6、30.7、EXPRESSION D4",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "acting.expCarry": {
+      "value": 0.5,
+      "from": "30.6、30.7、EXPRESSION D4",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "stability.practiceRate": {
+      "value": 0.04,
+      "from": "30.6、EXPRESSION D4",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "stability.talkBase": {
+      "value": 0.5,
+      "from": "30.6、EXPRESSION D4",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "stability.talkScale": {
+      "value": 0.005,
+      "from": "30.6、EXPRESSION D4",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "stability.settledAt": {
+      "value": [0.6, 0.85],
+      "from": "30.6、P-10 EV66、EXPRESSION D4",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "strain.rate": {
+      "value": 0.15,
+      "from": "30.6、P-11 EV89、EXPRESSION D4",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "strain.decayQuiet": {
+      "value": 0.8,
+      "from": "30.6、EXPRESSION D4",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "strain.decayStable": {
+      "value": 0.9,
+      "from": "30.6、EXPRESSION D4",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "strain.stableAt": {
+      "value": 0.8,
+      "from": "30.6、EXPRESSION D4",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "strain.notice": {
+      "value": 1.0,
+      "from": "P-11 EV89、EXPRESSION D4",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "strain.after": {
+      "value": 0.5,
+      "from": "EXPRESSION D4",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "strain.cooldownMonths": {
+      "value": 24,
+      "from": "P-11 EV89、EXPRESSION D4",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "scene.rate": {
+      "value": 1,
+      "from": "31.2、EXPRESSION D5",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "scene.maxPerMonth": {
+      "value": 1,
+      "from": "31.2、EXPRESSION D5",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "scene.kindCooldownMonths": {
+      "value": 4,
+      "from": "31.2、EXPRESSION D5",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "scene.base": {
+      "value": {"slip": 0.25, "competitive": 0.3, "favorite": 0.15, "care": 0.3, "ponStaged": 0.2, "ponSpontaneous": 0.15, "backstage": 0.05, "take": 0.06, "peers": 0.3, "gap": 0.03},
+      "from": "23.6、EXPRESSION D6",
+      "class": "仮置き",
+      "provisional": true,
+      "note": "gap は小さくする（話題・再発見・切り抜きの場面は1人生に数百あり、大きいと印象差の記録が同じ種類の間隔ごとに並ぶ）"
+    },
+    "scene.surprise": {
+      "value": {"buzz": 1, "rediscovery": 0.8, "clip": 0.6, "milestone": 1, "debut": 0.8, "trial": 0.8, "special": 0.6, "endurance": 1, "collab": 0.5, "week": 0.3},
+      "from": "30.6、34.7、EXPRESSION D6",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "scene.firstPersonShare": {
+      "value": 0.5,
+      "from": "34.7、EXPRESSION D6",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "scene.peerFamiliarRecords": {
+      "value": 3,
+      "from": "34.7、EXPRESSION D6",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "scene.peerGapMin": {
+      "value": 0.2,
+      "from": "EXPRESSION D6",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "scene.contrastFamilies": {
+      "value": {"slip": ["calm", "elegant", "bold", "mystic"], "competitive": ["calm", "gentle", "tender", "elegant"], "favorite": ["calm"], "care": ["bold", "calm", "mystic"], "pon": ["elegant", "calm", "explainer"], "backstage": ["playful", "bold"], "peers": ["bold", "calm", "mystic", "tender"]},
+      "from": "EXPRESSION D6",
+      "class": "ゲーム設定",
+      "provisional": true,
+      "note": "候補の目安に場面の面の軸がないとき、この型なら見せ方と違う面（contrast）にする"
+    },
+    "scene.themeAxes": {
+      "value": {"game": "gaming", "drawing": "drawing", "talk": "talk", "explain": "planning", "project": "planning", "ballad": "singing", "pop": "singing", "classic": "singing", "song": "singing", "dance": "dance"},
+      "from": "31.1、P-10 EV58、EXPRESSION D6",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "scene.competitiveThemes": {
+      "value": ["game"],
+      "from": "EXPRESSION D6",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "scene.producedKinds": {
+      "value": ["video", "music", "music_original", "asmr", "voice_product"],
+      "from": "EXPRESSION D6",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "take.cooldownMonths": {
+      "value": 3,
+      "from": "31.3、EXPRESSION D6",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "impression.styleMonths": {
+      "value": 3,
+      "from": "30.1、EXPRESSION D8",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "impression.recentMonths": {
+      "value": 24,
+      "from": "30.1、EXPRESSION D8",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "impression.shown": {
+      "value": 3,
+      "from": "30.1、EXPRESSION D8",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "impression.monthsKept": {
+      "value": 12,
+      "from": "EXPRESSION D8",
+      "class": "仮置き",
+      "provisional": true,
+      "note": "札ごとに覚える根拠の暦月の数"
+    },
+    "nickname.minEvidence": {
+      "value": 3,
+      "from": "34.6、P-10 EV64、EXPRESSION D8",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "nickname.minMonths": {
+      "value": 2,
+      "from": "P-10 EV64、EXPRESSION D8",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "nickname.max": {
+      "value": 2,
+      "from": "EXPRESSION D8",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "nickname.words": {
+      "value": [
+        {"id": "NK01", "tag": "heated", "value": "勝負師"},
+        {"id": "NK02", "tag": "heated", "value": "燃える人"},
+        {"id": "NK03", "tag": "fastTalk", "value": "早口の人"},
+        {"id": "NK04", "tag": "fastTalk", "value": "語りの人"},
+        {"id": "NK05", "tag": "kind", "value": "お世話係"},
+        {"id": "NK06", "tag": "kind", "value": "面倒見の人"},
+        {"id": "NK07", "tag": "pon", "value": "うっかりさん"},
+        {"id": "NK08", "tag": "pon", "value": "ぽんの人"},
+        {"id": "NK09", "tag": "careful", "value": "段取りの人"},
+        {"id": "NK10", "tag": "careful", "value": "職人"},
+        {"id": "NK11", "tag": "easy", "value": "仲良し担当"},
+        {"id": "NK12", "tag": "peeks", "value": "たまに素の人"},
+        {"id": "NK13", "tag": "extraordinary", "value": "規格外"}
+      ],
+      "from": "34.6、P-10 EV64、EXPRESSION D8",
+      "class": "ゲーム設定",
+      "provisional": true,
+      "note": "視聴者から受け取る呼び名の、架空の一般的な語の下書き。名前の台帳 names/ledger.json（kind nickname）で確認する"
+    },
+    "nickname.extraordinary": {
+      "value": {"subscribers": 1000000, "views": 10000000, "minEvidence": 1},
+      "from": "P-10 EV64、EXPRESSION D8",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "reactions.counts": {
+      "value": [0.15, 0.35, 0.3, 0.2],
+      "from": "31.3、31.4、EXPRESSION D9",
+      "class": "仮置き",
+      "provisional": true,
+      "note": "反応の件数0〜3の重み"
+    },
+    "reactions.smallAudience": {
+      "value": [10, 100],
+      "from": "31.4、EXPRESSION D9",
+      "class": "仮置き",
+      "provisional": true,
+      "note": "登録者がこの数未満なら反応は1件・2件まで"
+    },
+    "reactions.max": {
+      "value": 50,
+      "from": "EXPRESSION D13",
+      "class": "ゲーム設定",
+      "provisional": true,
+      "note": "読取り expression.reactions の1回の id の数の上限"
+    },
+    "lookback.years": {
+      "value": [1, 3, 5, 10],
+      "from": "P-10 EV67、EXPRESSION D12",
+      "class": "ゲーム設定",
+      "provisional": true
+    },
+    "lookback.chance": {
+      "value": 0.7,
+      "from": "P-10 EV67、EXPRESSION D12",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "topic.monthly": {
+      "value": 0.01,
+      "from": "P-18 EV14",
+      "class": "推定",
+      "provisional": true
+    },
+    "topic.cooldownMonths": {
+      "value": 12,
+      "from": "P-18 EV14",
+      "class": "推定",
+      "provisional": true
+    },
+    "topic.minSubscribers": {
+      "value": 300,
+      "from": "12.5、EXPRESSION D11",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "topic.contextMonths": {
+      "value": 3,
+      "from": "12.6、EXPRESSION D11",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "topic.heavyShare": {
+      "value": 0.4,
+      "from": "12.9、EXPRESSION D11",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "topic.delayDays": {
+      "value": {"heavy": [7, 14], "settle": [14, 42]},
+      "from": "12.5、EXPRESSION D11",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "topic.repairDays": {
+      "value": {"explain": [14, 28], "quiet": [42, 70], "consult": [21, 42]},
+      "from": "12.5、EXPRESSION D11",
+      "class": "仮置き",
+      "provisional": true
+    },
+    "review.choiceIds": {
+      "value": ["activity.format_review", "life.job.fulltime", "life.home.move", "life.rest.return", "life.family.return", "life.end.consider", "era.agency.offer", "era.audition", "era.independence", "era.agency.dissolve"],
+      "from": "30.7、31.2、EXPRESSION D10",
+      "class": "ゲーム設定",
+      "provisional": true,
+      "note": "見直しの欄を畳む転換期の重大な選択"
+    },
+    "review.successorChoiceIds": {
+      "value": ["life.end.consider", "era.audition", "era.independence", "era.agency.dissolve"],
+      "from": "30.7、EXPRESSION D10",
+      "class": "ゲーム設定",
+      "provisional": true,
+      "note": "名義が替わり得る選択（見直しは新しい名義に使う）"
+    },
+    "omakase.styleReview": {
+      "value": {"keep": {"base": 1, "lean": {"feedbackSensitivity": -0.4, "caution": 0.3}}, "blend": {"base": 1, "lean": {"expressiveness": 0.3, "sociability": 0.2}}, "natural": {"base": 0.8, "lean": {"feedbackSensitivity": 0.4}}},
+      "from": "33.7、OMAKASE D3・D4、EXPRESSION D10",
+      "class": "仮置き",
+      "provisional": true,
+      "note": "核の score に渡す規則。restyle はおまかせでは選ばない"
+    }
+  }
 }

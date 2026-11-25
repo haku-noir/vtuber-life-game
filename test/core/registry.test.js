@@ -84,10 +84,15 @@ test('core: 公開表現の領域は夢の後に入り、月初 60〜69・月末
     (reg) => reg.summary({ id: 'p', order: 70, build: noop }),
   ];
   for (const register of outside) assert.throws(() => createRegistry().addArea(area('expression', register)), /outside/);
-  // 実際の入口は空の持ち分を登録する。
+  // 実際の入口は持ち分と、月初・月末・境界の出来事・節の処理を帯の中に登録する。
   const real = buildRegistry(AREAS).finalize();
-  assert.deepEqual(real.slices.expression.init({}), {});
-  assert.deepEqual(real.slices.expression.validate({ areas: { expression: {} } }), []);
+  assert.equal(real.slices.expression.area, 'expression');
+  for (const phase of ['monthOpen', 'monthClose', 'events']) {
+    for (const s of real.steps[phase].filter((x) => x.area === 'expression')) {
+      const [lo, hi] = { monthOpen: [60, 69], monthClose: [40, 49], events: [50, 59] }[phase];
+      assert.ok(s.order >= lo && s.order <= hi, `${phase} ${s.order}`);
+    }
+  }
 });
 
 test('core: 持ち主の決まった差込口と、名前の決まり', () => {
