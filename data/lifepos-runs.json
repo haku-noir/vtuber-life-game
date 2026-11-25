@@ -1,6 +1,6 @@
 {
   "schema": "vtl-lifepos-runs/1",
-  "versions": {"saveFormat":3,"game":"0.2.0","core":"3","areas":{"person":"8","era":"3","activity":"8","life":"7","dream":"3","expression":"2"},"paramsHash":"e75a02062ba2552d"},
+  "versions": {"saveFormat":3,"game":"0.3.0","core":"3","areas":{"person":"8","era":"3","activity":"8","life":"7","dream":"3","expression":"2"},"paramsHash":"e75a02062ba2552d"},
   "runsPerYear": 1000,
   "edges": [0,1,2,4,6,10,18,32,57,100,178,317,563,1000,1779,3163,5624,10000,17783,31623,56235,100000,177828,316228,562342,1000000,1778280,3162278,5623414,10000000,17782795,31622777,56234133,100000000],
   "seedRule": "元の値1、2、3…の順に開始設定を作り、開始年ごとに最初の周回を使う（3つのシードは元の値から seedsFromMaster で作る）",
